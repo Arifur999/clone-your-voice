@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import type { TextKey } from "@/lib/i18n/text";
 import { MAX_DIALOGUE_LINES, MAX_TEXT_LENGTH } from "@/lib/limits";
 import { describeResult, runAction } from "@/lib/runAction";
 import { z } from "@/lib/zod";
@@ -11,12 +12,12 @@ import type { ActionResult } from "@/types/tts.types";
 const speechSchema = speechSetupSchema.extend({
   kind: z.enum(["speech", "dialogue"]),
   lines: z
-    .array(z.object({ voiceId: voiceIdSchema, text: z.string().trim().min(1, "Write some text first.") }))
+    .array(z.object({ voiceId: voiceIdSchema, text: z.string().trim().min(1, "Write some text first." satisfies TextKey) }))
     .min(1)
     .max(MAX_DIALOGUE_LINES)
     .refine(
       (lines) => lines.reduce((total, { text }) => total + text.length, 0) <= MAX_TEXT_LENGTH,
-      `Keep the text under ${MAX_TEXT_LENGTH.toLocaleString("en")} characters.`,
+      { error: "Keep the text under {maximum} characters." satisfies TextKey, params: { maximum: MAX_TEXT_LENGTH } },
     ),
 });
 

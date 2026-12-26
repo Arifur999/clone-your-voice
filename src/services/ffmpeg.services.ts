@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { encodeWav } from "@/lib/audio/wav";
+import type { AppText } from "@/lib/i18n/text";
 import { IS_CLOUD } from "@/lib/limits";
 import { logger } from "@/lib/logger";
 import { ProviderError } from "@/services/providers/http";
@@ -117,7 +118,7 @@ interface Dub {
   mp3: Buffer;
   // Null for an audio file, or when the video could not be made.
   video: Buffer | null;
-  videoProblem: string | null;
+  videoProblem: AppText | null;
 }
 
 // Puts the clips on one track and lays it over the source. The speech is paid for by now, so
@@ -147,7 +148,7 @@ export const mixDub = async ({ source, clips, seconds, keepsOriginal }: DubMix):
       return { mp3, video: await readFile(path.join(folder, "dub.mp4")), videoProblem: null };
     } catch (error) {
       if (!(error instanceof ProviderError)) throw error;
-      return { mp3, video: null, videoProblem: `Only the sound could be made. ${error.message}` };
+      return { mp3, video: null, videoProblem: { key: "Only the sound could be made. {reason}", values: { reason: { text: error.text } } } };
     }
   });
 };

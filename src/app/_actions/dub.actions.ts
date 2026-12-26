@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import type { TextKey } from "@/lib/i18n/text";
 import { LANGUAGE_CODES } from "@/lib/languages";
 import { MAX_DUB_LINES, MAX_VIDEO_BYTES, PIECE_LENGTH } from "@/lib/limits";
 import { describeResult, runFormAction } from "@/lib/runAction";
@@ -17,7 +18,7 @@ const readSchema = z.object({
   recording,
   from: z.enum(LANGUAGE_CODES),
   to: z.enum(LANGUAGE_CODES),
-  transcriberId: z.uuid("Choose an API for the speech to text."),
+  transcriberId: z.uuid("Choose an API for the speech to text." satisfies TextKey),
   // Left out when the user writes the translation.
   translatorId: z.uuid().optional(),
 });
@@ -35,7 +36,7 @@ const linesSchema = z
   .max(MAX_DUB_LINES)
   // An emptied line stays silent.
   .transform((lines) => lines.filter((line) => line.translation))
-  .refine((lines) => lines.length > 0, "Write a translation first.");
+  .refine((lines) => lines.length > 0, "Write a translation first." satisfies TextKey);
 
 // A FormData only holds text and files, so the lines arrive as JSON.
 const parseJson = (value: unknown): unknown => {

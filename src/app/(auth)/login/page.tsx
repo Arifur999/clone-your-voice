@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/modules/Auth/AuthCard";
 import { SignUpLink } from "@/components/modules/Auth/AuthLinks";
 import { LoginForm } from "@/components/modules/Auth/LoginForm";
+import { pageTitle } from "@/lib/i18n/server";
 import { getSettings } from "@/services/settings.services";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const generateMetadata = pageTitle("Sign in");
 
 async function SignUpWhenOpen() {
   // The owner can open and close this at any time.
@@ -16,7 +16,7 @@ async function SignUpWhenOpen() {
 
 export default function LoginPage() {
   return (
-    <AuthCard title="Voice TTS" description="Sign in to use your voice.">
+    <AuthCard title="Sign in" description="Sign in to use your voice.">
       <LoginForm />
       <Suspense>
         <SignUpWhenOpen />

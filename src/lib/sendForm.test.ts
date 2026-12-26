@@ -12,7 +12,7 @@ const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
 vi.stubGlobal("fetch", fetchMock);
 afterEach(() => vi.clearAllMocks());
 
-const action = vi.fn(async (): Promise<ActionResult> => ({ status: "success", message: "done" }));
+const action = vi.fn(async (): Promise<ActionResult> => ({ status: "success", message: "Audio ready" }));
 const formWith = (file: File) => {
   const form = new FormData();
   form.set("audio", file);

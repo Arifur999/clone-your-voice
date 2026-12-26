@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { VoiceChangerForm } from "@/components/modules/VoiceChanger/VoiceChangerForm";
 import { HistoryList } from "@/components/shared/HistoryList";
@@ -6,10 +5,11 @@ import { NoApiYet } from "@/components/shared/NoApiYet";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { requireUser } from "@/lib/auth";
+import { pageTitle } from "@/lib/i18n/server";
 import { listApiOptions, listWorkspaces } from "@/services/connections.services";
 import { listGenerations } from "@/services/generations.services";
 
-export const metadata: Metadata = { title: "Voice changer" };
+export const generateMetadata = pageTitle("Voice changer");
 
 async function VoiceChanger() {
   const user = await requireUser();

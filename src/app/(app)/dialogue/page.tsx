@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SpeechStudio } from "@/components/modules/Speech/SpeechStudio";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { pageTitle } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Dialogue" };
+export const generateMetadata = pageTitle("Dialogue");
 
 export default function DialoguePage() {
   return (

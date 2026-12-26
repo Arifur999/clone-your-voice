@@ -1,17 +1,18 @@
 import "server-only";
+import { TRANSLATORS, type AppText } from "@/lib/i18n/text";
 import { IS_CLOUD } from "@/lib/limits";
 import { logger } from "@/lib/logger";
 import { describeProviderError } from "@/lib/providers/providerError";
 import type { Connection } from "@/types/tts.types";
 import { PRIVATE_ADDRESS, publicNetwork } from "./publicNetwork";
 
-// `message` is always safe to show to the user.
+// `text` is always safe to show to the user, and `message` is the same in English for the log.
 export class ProviderError extends Error {
   constructor(
-    message: string,
+    readonly text: AppText,
     readonly httpStatus?: number,
   ) {
-    super(message);
+    super(TRANSLATORS.en(text));
   }
 }
 
@@ -45,19 +46,22 @@ export const callUrl = async (
     const reason = error instanceof Error ? error.name : "unknown";
     if ((error as { cause?: { code?: string } }).cause?.code === PRIVATE_ADDRESS) {
       logger.warn("Kept a user off the private network", { api: apiName });
-      throw new ProviderError(`${apiName} is on a private network, which only the owner of this app can use.`);
+      throw new ProviderError({ key: "{api} is on a private network, which only the owner of this app can use.", values: { api: apiName } });
     }
     logger.warn("Provider request failed", { api: apiName, path, reason });
     throw new ProviderError(
-      reason === "TimeoutError" ? `${apiName} took too long to answer.` : `Could not reach ${apiName}. Check the internet connection and the base URL.`,
+      {
+        key: reason === "TimeoutError" ? "{api} took too long to answer." : "Could not reach {api}. Check the internet connection and the base URL.",
+        values: { api: apiName },
+      },
     );
   }
 
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
-    const message = describeProviderError(apiName, response.status, body);
-    logger.warn("Provider returned an error", { api: apiName, path, status: response.status, message });
-    throw new ProviderError(message, response.status);
+    const error = new ProviderError(describeProviderError(apiName, response.status, body), response.status);
+    logger.warn("Provider returned an error", { api: apiName, path, status: response.status, message: error.message });
+    throw error;
   }
   return response;
 };

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Figtree, Hind_Siliguri } from "next/font/google";
+import { Suspense, type ReactNode } from "react";
+import { LanguageProvider } from "@/components/shared/Language";
 import { Toaster } from "@/components/ui/sonner";
+import { getUiLanguage } from "@/lib/i18n/server";
 import "./globals.css";
 
 const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
@@ -11,12 +14,18 @@ export const metadata: Metadata = {
   description: "Turn text into speech in your own voice.",
 };
 
+async function InChosenLanguage({ children }: { children: ReactNode }) {
+  return <LanguageProvider initial={await getUiLanguage()}>{children}</LanguageProvider>;
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${figtree.variable} ${hindSiliguri.variable} h-full antialiased`}>
       {/* suppressHydrationWarning: browser extensions add attributes to <body>. */}
       <body className="flex min-h-full flex-col" suppressHydrationWarning>
-        {children}
+        <Suspense>
+          <InChosenLanguage>{children}</InChosenLanguage>
+        </Suspense>
         <Toaster position="top-center" />
       </body>
     </html>

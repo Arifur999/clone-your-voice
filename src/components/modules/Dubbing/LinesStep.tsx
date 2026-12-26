@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { makeDubAction } from "@/app/_actions/dub.actions";
 import { ApiModelFields } from "@/components/shared/ApiModelFields";
 import { Field } from "@/components/shared/Field";
+import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
 import { SubmitButton } from "@/components/shared/SubmitButton";
 import { VoiceSelect } from "@/components/shared/VoiceSelect";
@@ -27,6 +28,7 @@ interface LinesStepProps {
 
 // Step 2: correct the lines, give each speaker a voice, and make the dub.
 export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps) {
+  const t = useT();
   const engine = useEngine(workspaces, start);
   const [lines, setLines] = useState(script.lines);
   // The chosen voice id of each speaker.
@@ -57,14 +59,18 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <p className="mr-auto min-w-0 text-sm break-all text-muted-foreground">
-          {script.recording.name}, {languageLabel(script.from)} to {languageLabel(script.to)}
+          {t("{file}, {from} to {to}", { file: script.recording.name, from: t(languageLabel(script.from)), to: t(languageLabel(script.to)) })}
         </p>
         <Button type="button" variant="outline" onClick={onBack} disabled={isPending}>
-          Use another recording
+          {t("Use another recording")}
         </Button>
       </div>
       {script.translationProblem && (
-        <Message isError>{script.translationProblem} The lines are below, so you can write the translation yourself, or go back and try again.</Message>
+        <Message isError>
+          {t("{reason} The lines are below, so you can write the translation yourself, or go back and try again.", {
+            reason: { text: script.translationProblem },
+          })}
+        </Message>
       )}
 
       <ol className="space-y-3">
@@ -85,7 +91,7 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
       <div className="grid gap-5 sm:grid-cols-2">
         <ApiModelFields choice={engine.choice} />
         {speakers.map((speaker) => (
-          <Field key={speaker} id={`voice-${speaker}`} label={speakers.length === 1 ? "Voice" : `Voice for speaker ${speaker}`}>
+          <Field key={speaker} id={`voice-${speaker}`} label={speakers.length === 1 ? t("Voice") : t("Voice for speaker {number}", { number: speaker })}>
             <VoiceSelect
               id={`voice-${speaker}`}
               voices={engine.voices}
@@ -95,26 +101,26 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
           </Field>
         ))}
       </div>
-      {engine.workspace?.error && <Message isError>{engine.workspace.error}</Message>}
+      {engine.workspace?.error && <Message isError>{t(engine.workspace.error)}</Message>}
 
       <label className="flex items-start gap-3 text-sm">
         <input type="checkbox" name="keepsOriginal" className="mt-0.5 size-4 shrink-0 accent-primary" />
-        Keep the original sound quietly underneath. This also keeps its music, but you still hear the old voice a little.
+        {t("Keep the original sound quietly underneath. This also keeps its music, but you still hear the old voice a little.")}
       </label>
 
-      {problem && <Message isError={problem.status === "error"}>{problem.message}</Message>}
+      {problem && <Message isError={problem.status === "error"}>{t(problem.message)}</Message>}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <SubmitButton
-          label="Make the dub"
-          pendingLabel="Dubbing..."
+          label={t("Make the dub")}
+          pendingLabel={t("Dubbing...")}
           isPending={isPending}
           disabled={engine.voices.length === 0 || emptyLines === lines.length}
         />
         <p className="text-sm text-muted-foreground">
           {emptyLines > 0 && emptyLines < lines.length
-            ? `${emptyLines} of ${lines.length} lines are empty and stay silent.`
-            : "Lines are spoken one by one, so a long recording takes a few minutes."}
+            ? t("{empty} of {total} lines are empty and stay silent.", { empty: emptyLines, total: lines.length })
+            : t("Lines are spoken one by one, so a long recording takes a few minutes.")}
         </p>
       </div>
     </form>

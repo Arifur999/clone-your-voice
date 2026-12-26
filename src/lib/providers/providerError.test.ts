@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TRANSLATORS } from "@/lib/i18n/text";
 import { describeProviderError } from "./providerError";
 
 describe("describeProviderError", () => {
@@ -16,7 +17,7 @@ describe("describeProviderError", () => {
     [422, { detail: [] }, "error 422"],
     [400, [{ error: { code: 400, message: "API key not valid. Please pass a valid API key." } }], "rejected the API key"],
   ])("%i %j", (status, body, expected) => {
-    const message = describeProviderError("My API", status, body);
+    const message = TRANSLATORS.en(describeProviderError("My API", status, body));
     expect(message).toContain(expected);
     expect(message).toMatch(/^My API /);
   });

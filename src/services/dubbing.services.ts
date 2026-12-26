@@ -2,6 +2,7 @@ import "server-only";
 import { planTimeline } from "@/lib/dub/planTimeline";
 import { toDubLines } from "@/lib/dub/toDubLines";
 import { parseTranslations } from "@/lib/dub/translation";
+import type { AppText } from "@/lib/i18n/text";
 import type { LanguageCode } from "@/lib/languages";
 import { MAX_DUB_LINES, MAX_DUB_SECONDS } from "@/lib/limits";
 import type { Connection, DubLine, SpeechOptions, Voice } from "@/types/tts.types";
@@ -32,7 +33,7 @@ const translateAll = async (translator: Connection, texts: string[], from: Langu
   for (let start = 0; start < texts.length; start += LINES_PER_TRANSLATION) {
     const batch = texts.slice(start, start + LINES_PER_TRANSLATION);
     const answer = parseTranslations(await translate(translator, { texts: batch, from, to }), batch.length);
-    if (!answer) throw new ProviderError(`${translator.name} did not translate every line.`);
+    if (!answer) throw new ProviderError({ key: "{api} did not translate every line.", values: { api: translator.name } });
     translations.push(...answer);
   }
   return translations;
@@ -41,20 +42,22 @@ const translateAll = async (translator: Connection, texts: string[], from: Langu
 export interface ReadLinesResult {
   lines: DubLine[];
   // Why the lines came back untranslated. The transcript is kept, because it is already paid for.
-  translationProblem: string | null;
+  translationProblem: AppText | null;
 }
 
 export const readLines = async ({ recording, from, to, transcriber, translator }: ReadLinesInput): Promise<ReadLinesResult> => {
   const source = Buffer.from(await recording.arrayBuffer());
   if ((await getSeconds(source)) > MAX_DUB_SECONDS) {
-    throw new ProviderError(`Keep the recording under ${MAX_DUB_SECONDS / 60} minutes.`);
+    throw new ProviderError({ key: "Keep the recording under {minutes} minutes.", values: { minutes: MAX_DUB_SECONDS / 60 } });
   }
 
   // Only the sound is sent, which is much smaller than a video.
   const audio = new File([new Uint8Array(await toMp3(source))], "audio.mp3", { type: "audio/mpeg" });
   const lines = toDubLines(await providerMethod(transcriber, "transcribeTimed")(transcriber, { audio, language: from }));
   if (lines.length === 0) throw new ProviderError("No speech was found in that recording.");
-  if (lines.length > MAX_DUB_LINES) throw new ProviderError(`That recording has over ${MAX_DUB_LINES} sentences. Use a shorter one.`);
+  if (lines.length > MAX_DUB_LINES) {
+    throw new ProviderError({ key: "That recording has over {count} sentences. Use a shorter one.", values: { count: MAX_DUB_LINES } });
+  }
 
   const texts = lines.map((line) => line.text);
   // The same language on both sides gives the same words in another voice.
@@ -65,7 +68,7 @@ export const readLines = async ({ recording, from, to, transcriber, translator }
     return { lines: lines.map((line, index) => ({ ...line, translation: translations[index] ?? "" })), translationProblem: null };
   } catch (error) {
     if (!(error instanceof ProviderError)) throw error;
-    return { lines, translationProblem: error.message };
+    return { lines, translationProblem: error.text };
   }
 };
 

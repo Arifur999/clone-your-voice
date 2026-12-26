@@ -7,6 +7,7 @@ import { AudioSourceInput } from "@/components/shared/AudioSourceInput";
 import { Field } from "@/components/shared/Field";
 import { FileNote } from "@/components/shared/FileNote";
 import { FilePlayer } from "@/components/shared/FilePlayer";
+import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
 import { OptionSelect } from "@/components/shared/OptionSelect";
 import { SubmitButton } from "@/components/shared/SubmitButton";
@@ -21,6 +22,7 @@ import type { Workspace } from "@/types/tts.types";
 const MAX_RECORDING_SECONDS = 300;
 
 export function VoiceChangerForm({ changers, workspaces }: { changers: ApiOption[]; workspaces: Workspace[] }) {
+  const t = useT();
   const changer = useApiChoice(changers);
   const [recording, setRecording] = useState<File | null>(null);
   const [speakerId, setSpeakerId] = useState("");
@@ -47,29 +49,29 @@ export function VoiceChangerForm({ changers, workspaces }: { changers: ApiOption
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="space-y-2">
-        <p className="text-sm font-medium">Your recording</p>
-        <AudioSourceInput label="Your recording" maxSeconds={MAX_RECORDING_SECONDS} onSelect={setRecording} />
-        <FileNote file={recording} maxBytes={MAX_UPLOAD_BYTES} emptyText="Speech up to 50 MB. The words, the tone and the timing stay the same." />
-        {recording && <FilePlayer file={recording} label="Your recording" />}
+        <p className="text-sm font-medium">{t("Your recording")}</p>
+        <AudioSourceInput label={t("Your recording")} maxSeconds={MAX_RECORDING_SECONDS} onSelect={setRecording} />
+        <FileNote file={recording} maxBytes={MAX_UPLOAD_BYTES} emptyText={t("Speech up to {megabytes} MB. The words, the tone and the timing stay the same.", { megabytes: MAX_UPLOAD_BYTES / 1024 / 1024 })} />
+        {recording && <FilePlayer file={recording} label={t("Your recording")} />}
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <OptionSelect
           id="speaker-api"
-          label="Voices from"
+          label={t("Voices from")}
           value={speaker?.connection.id ?? ""}
           options={workspaces.map(({ connection }) => ({ value: connection.id, label: connection.name }))}
           onChange={setSpeakerId}
         />
-        <Field id="voice" label="New voice" hint={speaker && `${speaker.connection.name} speaks one short sentence in this voice first, as an example.`}>
+        <Field id="voice" label={t("New voice")} hint={speaker && t("{api} speaks one short sentence in this voice first, as an example.", { api: speaker.connection.name })}>
           <VoiceSelect id="voice" voices={speaker?.voices ?? []} value={voice?.id ?? ""} onChange={setVoiceId} />
         </Field>
         <ApiModelFields choice={changer} />
       </div>
-      {speaker?.error && <Message isError>{speaker.error}</Message>}
-      {problem && <Message isError>{problem.message}</Message>}
+      {speaker?.error && <Message isError>{t(speaker.error)}</Message>}
+      {problem && <Message isError>{t(problem.message)}</Message>}
 
-      <SubmitButton label="Change voice" pendingLabel="Changing..." isPending={isPending} disabled={!recording || isTooBig || !voice} />
+      <SubmitButton label={t("Change voice")} pendingLabel={t("Changing...")} isPending={isPending} disabled={!recording || isTooBig || !voice} />
     </form>
   );
 }

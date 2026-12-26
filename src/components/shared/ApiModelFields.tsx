@@ -1,19 +1,21 @@
 "use client";
 
+import { useT } from "@/components/shared/Language";
 import { OptionSelect } from "@/components/shared/OptionSelect";
 import type { ApiChoice } from "@/hooks/useApiChoice";
 
 export function ApiModelFields({ choice: { apis, api, model, setApiId, setModelId } }: { choice: ApiChoice }) {
+  const t = useT();
   if (!api || !model) return null;
 
   return (
     <>
-      <OptionSelect id="api" label="API" value={api.id} options={apis.map(({ id, name }) => ({ value: id, label: name }))} onChange={setApiId} />
+      <OptionSelect id="api" label={t("API")} value={api.id} options={apis.map(({ id, name }) => ({ value: id, label: name }))} onChange={setApiId} />
       <OptionSelect
         id="model"
-        label="Model"
+        label={t("Model")}
         value={model.id}
-        options={api.models.map(({ id, label, hint }) => ({ value: id, label, hint }))}
+        options={api.models.map(({ id, label, hint }) => ({ value: id, label, hint: hint && t(hint) }))}
         onChange={setModelId}
       />
     </>

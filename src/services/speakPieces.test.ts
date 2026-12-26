@@ -10,7 +10,9 @@ vi.mock("./providers", async () => ({ ProviderError: (await import("./providers/
 const speak = async (...texts: string[]) =>
   speakPieces({} as Connection, {} as SpeechOptions, texts.map((text) => ({ text, voice: { id: "v" } as Voice })));
 const audio = Buffer.from("mp3");
-const tooFast = new ProviderError("busy", 429);
+const busy = { key: "{api} is busy, or its request limit is used up. Try again in a minute.", values: { api: "Fish" } } as const;
+const tooSlow = { key: "{api} took too long to answer.", values: { api: "Fish" } } as const;
+const tooFast = new ProviderError(busy, 429);
 
 beforeEach(() => {
   synthesize.mockReset();
@@ -30,18 +32,18 @@ it("gives up waiting in the end and keeps the finished pieces", async () => {
   synthesize.mockResolvedValueOnce(audio).mockRejectedValue(tooFast);
   const result = speak("a", "b", "c");
   await vi.runAllTimersAsync();
-  await expect(result).resolves.toEqual({ audio: [audio], stoppedBy: "busy" });
+  await expect(result).resolves.toEqual({ audio: [audio], stoppedBy: busy });
   expect(synthesize).toHaveBeenCalledTimes(6);
 });
 
 it("never repeats a request that may have been charged", async () => {
-  synthesize.mockResolvedValueOnce(audio).mockRejectedValue(new ProviderError("took too long"));
-  await expect(speak("a", "b", "c")).resolves.toEqual({ audio: [audio], stoppedBy: "took too long" });
+  synthesize.mockResolvedValueOnce(audio).mockRejectedValue(new ProviderError(tooSlow));
+  await expect(speak("a", "b", "c")).resolves.toEqual({ audio: [audio], stoppedBy: tooSlow });
   expect(synthesize).toHaveBeenCalledTimes(2);
 });
 
 it("fails at once when the first piece is refused", async () => {
   synthesize.mockRejectedValue(tooFast);
-  await expect(speak("a", "b")).rejects.toThrow("busy");
+  await expect(speak("a", "b")).rejects.toThrow("Fish is busy");
   expect(synthesize).toHaveBeenCalledTimes(1);
 });

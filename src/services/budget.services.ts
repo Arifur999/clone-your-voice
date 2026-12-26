@@ -37,8 +37,12 @@ export const assertRoom = async (user: User) => {
   const { files, bytes } = toUsage(await storage.readJson(KEY));
 
   if (!user.isOwner) {
-    if ((bytes[user.id] ?? 0) >= EACH_USER.bytes) throw new ProviderError(`Your ${EACH_USER.bytes / MB} MB here is full. Download and delete some audio first.`);
-    if ((files[user.id] ?? 0) >= EACH_USER.files) throw new ProviderError(`You reached this month's limit of ${EACH_USER.files} files. It starts again next month.`);
+    if ((bytes[user.id] ?? 0) >= EACH_USER.bytes) {
+      throw new ProviderError({ key: "Your {megabytes} MB here is full. Download and delete some audio first.", values: { megabytes: EACH_USER.bytes / MB } });
+    }
+    if ((files[user.id] ?? 0) >= EACH_USER.files) {
+      throw new ProviderError({ key: "You reached this month's limit of {count} files. It starts again next month.", values: { count: EACH_USER.files } });
+    }
   }
   const isCounted = (id: string) => user.isOwner || id !== "owner";
   const limit = user.isOwner ? EVERYONE : ALL_USERS;

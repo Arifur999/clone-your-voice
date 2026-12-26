@@ -1,3 +1,4 @@
+import type { AppText } from "@/lib/i18n/text";
 import type { LanguageCode } from "@/lib/languages";
 import type { ProviderId } from "@/lib/providers/catalog";
 
@@ -24,7 +25,7 @@ export type PublicConnection = Omit<Connection, "apiKey" | "isLocalAllowed"> & {
 export interface ModelOption {
   id: string;
   label: string;
-  hint?: string;
+  hint?: AppText;
   // False when the API refuses any speed but the normal one.
   hasSpeed: boolean;
 }
@@ -53,7 +54,7 @@ export interface Workspace {
   models: ModelOption[];
   voices: Voice[];
   // Why the voices could not be loaded.
-  error: string | null;
+  error: AppText | null;
 }
 
 export interface SpeechOptions {
@@ -109,6 +110,6 @@ export interface DubLine {
 export interface ActionResult<T = undefined> {
   // "partial": some of a long text was generated and saved before an error stopped it.
   status: "success" | "partial" | "error";
-  message: string;
+  message: AppText;
   data?: T;
 }

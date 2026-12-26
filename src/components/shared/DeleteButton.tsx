@@ -3,6 +3,7 @@
 import { Trash2 } from "lucide-react";
 import { useTransition } from "react";
 import { toast } from "sonner";
+import { useT } from "@/components/shared/Language";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,13 +27,14 @@ interface DeleteButtonProps {
 }
 
 export function DeleteButton({ label, title, consequence, action }: DeleteButtonProps) {
+  const t = useT();
   const [isPending, startTransition] = useTransition();
 
   const handleDelete = () =>
     startTransition(async () => {
       const result = await action().catch(() => null);
-      if (result?.status === "success") toast.success(result.message);
-      else toast.error(result?.message ?? "Could not reach the app. Check that it is still running.");
+      if (result?.status === "success") toast.success(t(result.message));
+      else toast.error(t(result?.message ?? "Could not reach the app. Check that it is still running."));
     });
 
   return (
@@ -48,7 +50,7 @@ export function DeleteButton({ label, title, consequence, action }: DeleteButton
           <AlertDialogDescription>{consequence}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={handleDelete}>
             {label}
           </AlertDialogAction>

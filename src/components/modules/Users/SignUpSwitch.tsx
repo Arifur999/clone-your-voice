@@ -1,11 +1,13 @@
 "use client";
 
 import { setSignUpOpenAction } from "@/app/_actions/user.actions";
+import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
 import { Switch } from "@/components/ui/switch";
 import { useAction } from "@/hooks/useAction";
 
 export function SignUpSwitch({ isOpen }: { isOpen: boolean }) {
+  const t = useT();
   const { run, isPending, problem } = useAction();
 
   return (
@@ -13,10 +15,10 @@ export function SignUpSwitch({ isOpen }: { isOpen: boolean }) {
       <div className="flex items-start gap-4">
         <div className="mr-auto">
           <label htmlFor="sign-up" className="font-medium">
-            Anyone can create an account
+            {t("Anyone can create an account")}
           </label>
           <p id="sign-up-hint" className="text-sm text-muted-foreground">
-            {isOpen ? "The sign-in page has a link for it." : "Nobody can join unless you add them below."}
+            {t(isOpen ? "The sign-in page has a link for it." : "Nobody can join unless you add them below.")}
           </p>
         </div>
         <Switch
@@ -28,7 +30,7 @@ export function SignUpSwitch({ isOpen }: { isOpen: boolean }) {
           onCheckedChange={(next) => run(() => setSignUpOpenAction(next))}
         />
       </div>
-      {problem && <Message isError>{problem.message}</Message>}
+      {problem && <Message isError>{t(problem.message)}</Message>}
     </div>
   );
 }

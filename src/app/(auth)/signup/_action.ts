@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { startSession } from "@/lib/auth";
+import { firstProblem } from "@/lib/i18n/firstProblem";
+import type { AppText } from "@/lib/i18n/text";
 import { isRepeatedRight, newPasswordFields, NOT_THE_SAME } from "@/lib/password";
 import { userNameSchema } from "@/lib/userName";
 import { z } from "@/lib/zod";
@@ -14,12 +16,12 @@ const signUpSchema = z.object({ name: userNameSchema, ...newPasswordFields }).re
 const PROBLEMS = {
   taken: "That name is taken. Choose another.",
   full: "This app has as many accounts as it can hold.",
-};
+} as const;
 
-// Resolves to an error message. Success signs the user in and redirects instead.
-export const signUpAction = async (_previous: string | null, formData: FormData): Promise<string | null> => {
+// Resolves to what went wrong. Success signs the user in and redirects instead.
+export const signUpAction = async (_previous: AppText | null, formData: FormData): Promise<AppText | null> => {
   const { data, error } = signUpSchema.safeParse(Object.fromEntries(formData));
-  if (!data) return error.issues[0]?.message ?? "Check the form and try again.";
+  if (!data) return firstProblem(error);
   if (!(await getSettings()).isSignUpOpen) return "New accounts are closed. Ask the owner for an invite link.";
   if (!(await takeTry("signUp", await getVisitor()))) return "Too many new accounts from here today. Try again tomorrow.";
 

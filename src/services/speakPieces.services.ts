@@ -1,4 +1,5 @@
 import "server-only";
+import type { AppText } from "@/lib/i18n/text";
 import { IS_CLOUD } from "@/lib/limits";
 import type { Connection, SpeechOptions, Voice } from "@/types/tts.types";
 import { ProviderError, providerMethod } from "./providers";
@@ -8,7 +9,7 @@ const MAX_WAITS = 4;
 // Vercel ends every request after 5 minutes, and with it everything that is not saved yet. No
 // new piece starts after this, which leaves time for the last one, the mixing and the saving.
 const MAX_MS = IS_CLOUD ? 150_000 : Infinity;
-const OUT_OF_TIME = "This took as long as one job may take here. Make the rest separately.";
+const OUT_OF_TIME: AppText = "This took as long as one job may take here. Make the rest separately.";
 
 export interface SpokenLine {
   voice: Voice;
@@ -29,9 +30,15 @@ const speakWhenAllowed = async (speak: () => Promise<Buffer>, endsAt: number): P
   }
 };
 
+interface SpokenPieces {
+  audio: Buffer[];
+  // Why it stopped early. Null when every piece was spoken.
+  stoppedBy: AppText | null;
+}
+
 // Pieces run one after another, which stays inside every plan's limit on parallel requests.
 // If one fails, the finished pieces are returned anyway because they are already paid for.
-export const speakPieces = async (connection: Connection, options: SpeechOptions, pieces: SpokenLine[]) => {
+export const speakPieces = async (connection: Connection, options: SpeechOptions, pieces: SpokenLine[]): Promise<SpokenPieces> => {
   const synthesize = providerMethod(connection, "synthesize");
   const audio: Buffer[] = [];
   const endsAt = Date.now() + MAX_MS;
@@ -44,7 +51,7 @@ export const speakPieces = async (connection: Connection, options: SpeechOptions
       audio.push(audio.length === 0 ? await speak() : await speakWhenAllowed(speak, endsAt));
     } catch (error) {
       if (audio.length === 0 || !(error instanceof ProviderError)) throw error;
-      return { audio, stoppedBy: error.message };
+      return { audio, stoppedBy: error.text };
     }
   }
   return { audio, stoppedBy: null };

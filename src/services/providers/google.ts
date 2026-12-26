@@ -105,7 +105,7 @@ export const googleProvider: SpeechProvider = {
       TIMEOUT_MS.speech,
     );
     const audio = content.findLast((part) => part.type === "audio")?.data;
-    if (!audio) throw new ProviderError(`${connection.name} sent no audio back. Change the text a little and try again.`);
+    if (!audio) throw new ProviderError({ key: "{api} sent no audio back. Change the text a little and try again.", values: { api: connection.name } });
     return toMp3(Buffer.from(audio, "base64"));
   },
 

@@ -20,7 +20,7 @@ export const PROVIDER_CLIENTS: Record<ProviderId, SpeechProvider> = {
 // The provider's function for one job, or an error the user can act on when it has none.
 export const providerMethod = <M extends keyof SpeechProvider>(connection: Connection, method: M) => {
   const run = PROVIDER_CLIENTS[connection.provider][method];
-  if (!run) throw new ProviderError(`${connection.name} cannot do this. Choose another API.`);
+  if (!run) throw new ProviderError({ key: "{api} cannot do this. Choose another API.", values: { api: connection.name } });
   return run as NonNullable<SpeechProvider[M]>;
 };
 

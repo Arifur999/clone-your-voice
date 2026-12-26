@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import type { TextKey } from "@/lib/i18n/text";
 import { LANGUAGE_CODES } from "@/lib/languages";
 import { runAction, runFormAction } from "@/lib/runAction";
 import { uploadedFile } from "@/lib/uploadedFile";
@@ -10,12 +11,12 @@ import { providerMethod } from "@/services/providers";
 import type { ActionResult, ClonedVoice } from "@/types/tts.types";
 
 const cloneSchema = z.object({
-  connectionId: z.uuid("Choose an API first."),
-  name: z.string().trim().min(1, "Give the voice a name.").max(60, "Keep the name under 60 characters."),
+  connectionId: z.uuid("Choose an API first." satisfies TextKey),
+  name: z.string().trim().min(1, "Give the voice a name." satisfies TextKey).max(60, "Keep the name under {maximum} characters." satisfies TextKey),
   language: z.enum(LANGUAGE_CODES),
   clip: uploadedFile(),
   consentClip: uploadedFile().optional(),
-  hasConsent: z.literal("on", { error: "Confirm that you may clone this voice." }),
+  hasConsent: z.literal("on", { error: "Confirm that you may clone this voice." satisfies TextKey }),
 });
 
 export const cloneVoiceAction = async (form: FormData): Promise<ActionResult<ClonedVoice>> =>
@@ -25,7 +26,7 @@ export const cloneVoiceAction = async (form: FormData): Promise<ActionResult<Clo
     refresh();
     return {
       status: "success",
-      message: isReady ? `${input.name} is ready to use` : `${input.name} is being prepared`,
+      message: { key: isReady ? "{name} is ready to use" : "{name} is being prepared", values: { name: input.name } },
       data: { id, name: input.name, isReady, connectionId },
     };
   });
@@ -40,7 +41,7 @@ export const deleteVoiceAction = async (values: unknown): Promise<ActionResult> 
     return { status: "success", message: "Voice deleted" };
   });
 
-const transcribeSchema = z.object({ connectionId: z.uuid("Choose an API first."), language: z.enum(LANGUAGE_CODES), audio: uploadedFile() });
+const transcribeSchema = z.object({ connectionId: z.uuid("Choose an API first." satisfies TextKey), language: z.enum(LANGUAGE_CODES), audio: uploadedFile() });
 
 export const transcribeAction = async (form: FormData): Promise<ActionResult<string>> =>
   runFormAction(transcribeSchema, form, "The audio could not be turned into text.", async ({ connectionId, ...input }, user) => {

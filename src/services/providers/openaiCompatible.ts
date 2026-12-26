@@ -13,7 +13,7 @@ interface OpenAiTranscript {
 
 const requestTranscript = async (connection: Connection, { audio, language }: TranscribeInput, options: Record<string, string> = {}) => {
   if (!connection.transcribeModel) {
-    throw new ProviderError(`Add a speech-to-text model to ${connection.name} in API settings first.`);
+    throw new ProviderError({ key: "Add a speech-to-text model to {api} in API settings first.", values: { api: connection.name } });
   }
   const form = new FormData();
   form.set("file", audio);
@@ -64,12 +64,15 @@ export const openaiCompatibleProvider: SpeechProvider = {
     if (words?.length) return singleSpeaker(text, words);
     // Some servers only time whole sentences.
     if (segments?.length) return { turns: segments.map((segment) => ({ ...segment, speaker: "" })), words: [] };
-    throw new ProviderError(`${connection.name} did not say when each word was spoken, which dubbing needs. Choose another API.`);
+    throw new ProviderError({
+      key: "{api} did not say when each word was spoken, which dubbing needs. Choose another API.",
+      values: { api: connection.name },
+    });
   },
 
   async translate(connection, input) {
     if (!connection.translateModel) {
-      throw new ProviderError(`Add a translation model to ${connection.name} in API settings first.`);
+      throw new ProviderError({ key: "Add a translation model to {api} in API settings first.", values: { api: connection.name } });
     }
     const response = await callProvider(connection, "/chat/completions", {
       ...jsonBody({

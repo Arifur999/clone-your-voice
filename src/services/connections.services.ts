@@ -102,7 +102,7 @@ export const listWorkspaces = async (user: User): Promise<Workspace[]> =>
           return { ...base, voices: await listVoices(connection), error: null };
         } catch (error) {
           if (!(error instanceof ProviderError)) throw error;
-          return { ...base, voices: [], error: error.message };
+          return { ...base, voices: [], error: error.text };
         }
       }),
   );

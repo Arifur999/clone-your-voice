@@ -11,7 +11,7 @@ import type { ActionResult } from "@/types/tts.types";
 const runOwnerAction = async <S extends z.ZodType, T>(
   schema: S,
   values: unknown,
-  fallback: string,
+  fallback: Parameters<typeof runAction>[2],
   run: (input: z.output<S>) => Promise<ActionResult<T>>,
 ): Promise<ActionResult<T>> =>
   runAction(schema, values, fallback, async (input, user) => (user.isOwner ? run(input) : failure("Only the owner of this app can do that.")));
@@ -22,7 +22,7 @@ export const addUserAction = async (name: string): Promise<ActionResult<string>>
     const token = await addUser(newName);
     if (!token) return failure("That name is taken. Choose another.");
     refresh();
-    return { status: "success", message: `${newName} is added`, data: token };
+    return { status: "success", message: { key: "{name} is added", values: { name: newName } }, data: token };
   });
 
 export const renewInviteAction = async (id: string): Promise<ActionResult<string>> =>

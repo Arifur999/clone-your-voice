@@ -1,3 +1,4 @@
+import type { AppText } from "@/lib/i18n/text";
 import type { LanguageCode } from "@/lib/languages";
 import type { ModelOption, PublicConnection } from "@/types/tts.types";
 import { GOOGLE_CONSENT } from "./googleVoices";
@@ -12,7 +13,7 @@ export type ModelTask = Extract<Task, "speak" | "changeVoice" | "soundEffects">;
 
 interface ProviderInfo {
   label: string;
-  summary: string;
+  summary: AppText;
   defaultBaseUrl: string;
   keyUrl: string | null;
   tasks: readonly Task[];
@@ -24,7 +25,7 @@ interface ProviderInfo {
   // The sentence a speaker has to read aloud before this API clones their voice.
   consentSentence?: Record<LanguageCode, string>;
   // What to know before cloning with it.
-  cloneNote?: string;
+  cloneNote?: AppText;
   // Used until the user types another model name. Empty when they have to.
   transcribeModel: string;
   translateModel: string;
@@ -97,13 +98,13 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     tasks: ["changeVoice", "soundEffects"],
     models: {
       changeVoice: [
-        { id: "resemble-ai/chatterboxhd/speech-to-speech", label: "Chatterbox HD", hint: "About $0.02 a minute", hasSpeed: false },
-        { id: "fal-ai/chatterbox/speech-to-speech", label: "Chatterbox", hint: "About $0.015 a minute", hasSpeed: false },
+        { id: "resemble-ai/chatterboxhd/speech-to-speech", label: "Chatterbox HD", hint: { key: "About {price} a minute", values: { price: "$0.02" } }, hasSpeed: false },
+        { id: "fal-ai/chatterbox/speech-to-speech", label: "Chatterbox", hint: { key: "About {price} a minute", values: { price: "$0.015" } }, hasSpeed: false },
       ],
       soundEffects: [
-        { id: "cassetteai/sound-effects-generator", label: "CassetteAI", hint: "About $0.01 each", hasSpeed: false },
-        { id: "sonilo/v1.1/text-to-sound-effects", label: "Sonilo 1.1", hint: "About $0.002 a second", hasSpeed: false },
-        { id: "fal-ai/stable-audio-3/small/sfx/text-to-audio", label: "Stable Audio 3 SFX", hint: "About $0.02 each", hasSpeed: false },
+        { id: "cassetteai/sound-effects-generator", label: "CassetteAI", hint: { key: "About {price} each", values: { price: "$0.01" } }, hasSpeed: false },
+        { id: "sonilo/v1.1/text-to-sound-effects", label: "Sonilo 1.1", hint: { key: "About {price} a second", values: { price: "$0.002" } }, hasSpeed: false },
+        { id: "fal-ai/stable-audio-3/small/sfx/text-to-audio", label: "Stable Audio 3 SFX", hint: { key: "About {price} each", values: { price: "$0.02" } }, hasSpeed: false },
       ],
     },
     addedModelsFor: "soundEffects",

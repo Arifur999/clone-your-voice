@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useT } from "@/components/shared/Language";
+import type { AppText } from "@/lib/i18n/text";
 import { cn } from "@/lib/utils";
 
-const LINKS = [
+const LINKS: { href: string; label: AppText }[] = [
   { href: "/", label: "Text to speech" },
   { href: "/voices", label: "Clone voice" },
   { href: "/dialogue", label: "Dialogue" },
@@ -15,14 +17,15 @@ const LINKS = [
   { href: "/settings", label: "API settings" },
 ];
 
-const OWNER_LINKS = [...LINKS, { href: "/users", label: "Users" }];
+const OWNER_LINKS: typeof LINKS = [...LINKS, { href: "/users", label: "Users" }];
 
 export function AppNav({ isOwner }: { isOwner: boolean }) {
+  const t = useT();
   const pathname = usePathname();
   const links = isOwner ? OWNER_LINKS : LINKS;
 
   return (
-    <nav aria-label="Main" className="mx-auto w-full max-w-4xl px-4">
+    <nav aria-label={t("Main")} className="mx-auto w-full max-w-4xl px-4">
       <ul className="-mx-3 flex flex-wrap">
         {links.map(({ href, label }) => {
           const isCurrent = pathname === href;
@@ -36,7 +39,7 @@ export function AppNav({ isOwner }: { isOwner: boolean }) {
                   isCurrent ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
-                {label}
+                {t(label)}
               </Link>
             </li>
           );

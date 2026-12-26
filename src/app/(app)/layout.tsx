@@ -1,12 +1,14 @@
 import { AudioLines } from "lucide-react";
 import { Suspense } from "react";
 import { AppNav } from "@/components/shared/AppNav";
+import { T } from "@/components/shared/Language";
+import { LanguageSwitch } from "@/components/shared/LanguageSwitch";
 import { Button } from "@/components/ui/button";
 import { getUser } from "@/lib/auth";
 
 async function UserName() {
   const user = await getUser();
-  return <p className="truncate text-sm text-muted-foreground">{user?.name}</p>;
+  return <p className="hidden truncate text-sm text-muted-foreground sm:block">{user?.name}</p>;
 }
 
 async function UserNav() {
@@ -26,9 +28,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <Suspense>
             <UserName />
           </Suspense>
+          <LanguageSwitch />
           <form action="/logout" method="post">
             <Button type="submit" variant="ghost" size="sm">
-              Sign out
+              <T text="Sign out" />
             </Button>
           </form>
         </div>

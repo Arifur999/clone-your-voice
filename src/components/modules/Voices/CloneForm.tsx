@@ -7,6 +7,7 @@ import { EngineFields } from "@/components/modules/Speech/EngineFields";
 import { AudioSourceInput } from "@/components/shared/AudioSourceInput";
 import { Field } from "@/components/shared/Field";
 import { FilePlayer } from "@/components/shared/FilePlayer";
+import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
 import { SpokenTextField } from "@/components/shared/SpokenTextField";
 import { SubmitButton } from "@/components/shared/SubmitButton";
@@ -25,6 +26,7 @@ const MAX_CONSENT_SECONDS = 30;
 
 // A sample and a text in, the text in that voice out.
 export function CloneForm({ workspaces, start }: { workspaces: Workspace[]; start: EngineStart }) {
+  const t = useT();
   const engine = useEngine(workspaces, start);
   const [clip, setClip] = useState<PreparedClip | null>(null);
   const [consentClip, setConsentClip] = useState<File | null>(null);
@@ -86,8 +88,8 @@ export function CloneForm({ workspaces, start }: { workspaces: Workspace[]; star
       {voice && (
         <Message>
           {voice.isReady
-            ? `This sample is saved as ${voice.name}. Change the text as often as you like, it is not cloned again.`
-            : `${voice.name} is being prepared. Generate the audio in a minute.`}
+            ? t("This sample is saved as {name}. Change the text as often as you like, it is not cloned again.", { name: voice.name })
+            : t("{name} is being prepared. Generate the audio in a minute.", { name: voice.name })}
         </Message>
       )}
 
@@ -95,41 +97,42 @@ export function CloneForm({ workspaces, start }: { workspaces: Workspace[]; star
 
       <EngineFields engine={engine}>
         {!voice && (
-          <Field id="name" label="Voice name">
-            <Input id="name" name="name" defaultValue="My voice" maxLength={60} autoComplete="off" />
+          <Field id="name" label={t("Voice name")}>
+            <Input id="name" name="name" defaultValue={t("My voice")} maxLength={60} autoComplete="off" />
           </Field>
         )}
       </EngineFields>
 
-      {!voice && cloneNote && <Message>{cloneNote}</Message>}
+      {!voice && cloneNote && <Message>{t(cloneNote)}</Message>}
 
       {!voice && sentence && (
         <div className="space-y-3">
           <div className="space-y-2">
-            <p className="text-sm font-medium">Consent recording</p>
+            <p className="text-sm font-medium">{t("Consent recording")}</p>
             <p className="text-sm text-muted-foreground">
-              {api.name} only clones a voice after the same person reads this sentence aloud, word for word. It uses the first 30 seconds of the
-              sample.
+              {t("{api} only clones a voice after the same person reads this sentence aloud, word for word. It uses the first 30 seconds of the sample.", {
+                api: api.name,
+              })}
             </p>
           </div>
           <ReadAloud text={sentence} language={engine.language} />
-          <AudioSourceInput label="Consent recording" maxSeconds={MAX_CONSENT_SECONDS} onSelect={setConsentClip} />
-          {consentClip && <FilePlayer file={consentClip} label="Your consent recording" />}
+          <AudioSourceInput label={t("Consent recording")} maxSeconds={MAX_CONSENT_SECONDS} onSelect={setConsentClip} />
+          {consentClip && <FilePlayer file={consentClip} label={t("Your consent recording")} />}
         </div>
       )}
 
       {!voice && (
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" name="hasConsent" className="mt-0.5 size-4 shrink-0 accent-primary" />
-          This is my own voice, or this person clearly agreed to have it cloned.
+          {t("This is my own voice, or this person clearly agreed to have it cloned.")}
         </label>
       )}
 
-      {problem && <Message isError={problem.status === "error"}>{problem.message}</Message>}
+      {problem && <Message isError={problem.status === "error"}>{t(problem.message)}</Message>}
 
       <SubmitButton
-        label={voice ? "Generate audio" : cloneLabel}
-        pendingLabel={voice ? "Generating..." : "Cloning..."}
+        label={t(voice ? "Generate audio" : cloneLabel)}
+        pendingLabel={t(voice ? "Generating..." : "Cloning...")}
         isPending={isPending}
         disabled={!voice && !isSampleReady}
       />

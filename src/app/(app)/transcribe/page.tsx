@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TranscribeForm } from "@/components/modules/Transcribe/TranscribeForm";
 import { NoApiYet } from "@/components/shared/NoApiYet";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { requireUser } from "@/lib/auth";
+import { pageTitle } from "@/lib/i18n/server";
 import { listConnectionsFor } from "@/services/connections.services";
 
-export const metadata: Metadata = { title: "Speech to text" };
+export const generateMetadata = pageTitle("Speech to text");
 
 async function Transcribe() {
   const user = await requireUser();

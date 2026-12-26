@@ -1,4 +1,5 @@
 import "server-only";
+import type { TextKey } from "@/lib/i18n/text";
 import { LANGUAGE_CODES } from "@/lib/languages";
 import { SPEED } from "@/lib/limits";
 import { getModels } from "@/lib/providers/catalog";
@@ -10,12 +11,12 @@ import { ProviderError } from "./providers";
 
 // What every form with a speaking voice sends. Speed arrives as text from a FormData.
 export const speechSetupSchema = z.object({
-  connectionId: z.uuid("Choose an API first."),
-  modelId: z.string().min(1, "Choose a model first."),
+  connectionId: z.uuid("Choose an API first." satisfies TextKey),
+  modelId: z.string().min(1, "Choose a model first." satisfies TextKey),
   language: z.enum(LANGUAGE_CODES),
   speed: z.coerce.number().min(SPEED.min).max(SPEED.max),
 });
-export const voiceIdSchema = z.string().min(1, "Choose a voice first.");
+export const voiceIdSchema = z.string().min(1, "Choose a voice first." satisfies TextKey);
 
 interface SpeechSetup {
   connection: Connection;
@@ -37,7 +38,12 @@ export const loadSpeechSetup = async (
   const available = new Map((await listVoices(connection)).map((voice) => [voice.id, voice]));
   const voices = voiceIds.map((id) => {
     const voice = available.get(id);
-    if (!voice) throw new ProviderError(`A chosen voice is not in ${connection.name}. If you just cloned it, try again in a minute. If you deleted it, reload the page.`);
+    if (!voice) {
+      throw new ProviderError({
+        key: "A chosen voice is not in {api}. If you just cloned it, try again in a minute. If you deleted it, reload the page.",
+        values: { api: connection.name },
+      });
+    }
     return voice;
   });
   return { connection, options: { modelId, language, speed: model.hasSpeed ? speed : SPEED.normal }, voices };

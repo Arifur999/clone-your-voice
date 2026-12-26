@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { signUpAction } from "@/app/(auth)/signup/_action";
 import { Field } from "@/components/shared/Field";
+import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,13 +11,14 @@ import { MAX_NAME_LENGTH } from "@/lib/userName";
 import { NewPasswordFields } from "./NewPasswordFields";
 
 export function SignUpForm() {
+  const t = useT();
   const [error, submit, isPending] = useActionState(signUpAction, null);
   // React empties a form after its action, and the name should survive a wrong password.
   const [name, setName] = useState("");
 
   return (
     <form action={submit} className="space-y-4">
-      <Field id="name" label="Name" hint="You sign in with this name.">
+      <Field id="name" label={t("Name")} hint={t("You sign in with this name.")}>
         <Input
           id="name"
           name="name"
@@ -30,10 +32,10 @@ export function SignUpForm() {
         />
       </Field>
       <NewPasswordFields />
-      <p className="text-sm text-muted-foreground">Keep the password safe. Only the owner of this app can give you a new one.</p>
-      {error && <Message isError>{error}</Message>}
+      <p className="text-sm text-muted-foreground">{t("Keep the password safe. Only the owner of this app can give you a new one.")}</p>
+      {error && <Message isError>{t(error)}</Message>}
       <Button type="submit" className="w-full" disabled={isPending}>
-        {isPending ? "Creating..." : "Create account"}
+        {t(isPending ? "Creating..." : "Create account")}
       </Button>
     </form>
   );

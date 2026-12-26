@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { generateAudioAction } from "@/app/_actions/speech.actions";
+import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
 import { SubmitButton } from "@/components/shared/SubmitButton";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ interface Line {
 }
 
 export function DialogueForm({ workspaces, start }: { workspaces: Workspace[]; start: EngineStart }) {
+  const t = useT();
   const engine = useEngine(workspaces, start);
   const [lines, setLines] = useState<Line[]>([
     { key: 1, voiceId: "", text: "" },
@@ -74,19 +76,19 @@ export function DialogueForm({ workspaces, start }: { workspaces: Workspace[]; s
             <div className="flex items-center gap-1">
               <div className="mr-auto w-full max-w-64 min-w-0">
                 <VoiceSelect
-                  label={`Voice for line ${index + 1}`}
+                  label={t("Voice for line {number}", { number: index + 1 })}
                   voices={engine.voices}
                   value={voiceIdOf(line)}
                   onChange={(voiceId) => updateLine(line.key, { voiceId })}
                 />
               </div>
-              <Button type="button" variant="ghost" size="icon-sm" disabled={index === 0} onClick={() => moveLine(index, index - 1)} aria-label={`Move line ${index + 1} up`}>
+              <Button type="button" variant="ghost" size="icon-sm" disabled={index === 0} onClick={() => moveLine(index, index - 1)} aria-label={t("Move line {number} up", { number: index + 1 })}>
                 <ArrowUp aria-hidden="true" />
               </Button>
-              <Button type="button" variant="ghost" size="icon-sm" disabled={index === lines.length - 1} onClick={() => moveLine(index, index + 1)} aria-label={`Move line ${index + 1} down`}>
+              <Button type="button" variant="ghost" size="icon-sm" disabled={index === lines.length - 1} onClick={() => moveLine(index, index + 1)} aria-label={t("Move line {number} down", { number: index + 1 })}>
                 <ArrowDown aria-hidden="true" />
               </Button>
-              <Button type="button" variant="ghost" size="icon-sm" disabled={lines.length === 1} onClick={() => removeLine(line.key)} aria-label={`Remove line ${index + 1}`}>
+              <Button type="button" variant="ghost" size="icon-sm" disabled={lines.length === 1} onClick={() => removeLine(line.key)} aria-label={t("Remove line {number}", { number: index + 1 })}>
                 <X aria-hidden="true" />
               </Button>
             </div>
@@ -94,21 +96,21 @@ export function DialogueForm({ workspaces, start }: { workspaces: Workspace[]; s
               value={line.text}
               onChange={(event) => updateLine(line.key, { text: event.target.value })}
               maxLength={MAX_TEXT_LENGTH}
-              aria-label={`Line ${index + 1}`}
-              placeholder="এই জন কী বলবে?"
+              aria-label={t("Line {number}", { number: index + 1 })}
+              placeholder={t("What does this person say?")}
               className="min-h-16 text-base leading-relaxed md:text-base"
             />
           </li>
         ))}
       </ol>
 
-      {problem && <Message isError={problem.status === "error"}>{problem.message}</Message>}
+      {problem && <Message isError={problem.status === "error"}>{t(problem.message)}</Message>}
 
       <div className="flex flex-wrap gap-3">
-        <SubmitButton label="Generate dialogue" pendingLabel="Generating..." isPending={isPending} disabled={engine.voices.length === 0} />
+        <SubmitButton label={t("Generate dialogue")} pendingLabel={t("Generating...")} isPending={isPending} disabled={engine.voices.length === 0} />
         <Button type="button" variant="outline" size="lg" onClick={addLine} disabled={lines.length >= MAX_DIALOGUE_LINES}>
           <Plus aria-hidden="true" />
-          Add line
+          {t("Add line")}
         </Button>
       </div>
     </form>

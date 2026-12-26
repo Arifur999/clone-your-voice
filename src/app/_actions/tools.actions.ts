@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import type { TextKey } from "@/lib/i18n/text";
 import { MAX_SOUND_PROMPT, SOUND_SECONDS } from "@/lib/limits";
 import { runAction, runFormAction } from "@/lib/runAction";
 import { uploadedFile } from "@/lib/uploadedFile";
@@ -10,7 +11,7 @@ import { loadSpeechSetup, speechSetupSchema, voiceIdSchema } from "@/services/sp
 import { changeVoice, makeSound } from "@/services/tools.services";
 import type { ActionResult } from "@/types/tts.types";
 
-const toolSchema = z.object({ toolId: z.uuid("Choose an API first."), toolModelId: z.string().min(1, "Choose a model first.") });
+const toolSchema = z.object({ toolId: z.uuid("Choose an API first." satisfies TextKey), toolModelId: z.string().min(1, "Choose a model first." satisfies TextKey) });
 
 const changeSchema = speechSetupSchema
   .omit({ language: true, speed: true })
@@ -26,7 +27,11 @@ export const changeVoiceAction = async (form: FormData): Promise<ActionResult> =
   });
 
 const soundSchema = toolSchema.extend({
-  prompt: z.string().trim().min(1, "Describe the sound first.").max(MAX_SOUND_PROMPT, `Keep the description under ${MAX_SOUND_PROMPT} characters.`),
+  prompt: z
+    .string()
+    .trim()
+    .min(1, "Describe the sound first." satisfies TextKey)
+    .max(MAX_SOUND_PROMPT, "Keep the description under {maximum} characters." satisfies TextKey),
   seconds: z.number().int().min(SOUND_SECONDS.min).max(SOUND_SECONDS.max),
 });
 

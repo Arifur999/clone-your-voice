@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { deleteConnectionAction } from "@/app/_actions/connection.actions";
 import { DeleteButton } from "@/components/shared/DeleteButton";
+import { useT } from "@/components/shared/Language";
 import { Button } from "@/components/ui/button";
 import { getAllModels, PROVIDERS } from "@/lib/providers/catalog";
 import type { PublicConnection } from "@/types/tts.types";
 import { ConnectionForm } from "./ConnectionForm";
 
 export function ConnectionCard({ connection }: { connection: PublicConnection }) {
+  const t = useT();
   const [isEditing, setIsEditing] = useState(false);
   const needsKey = !connection.hasKey && !PROVIDERS[connection.provider].isCustom;
 
@@ -22,17 +24,17 @@ export function ConnectionCard({ connection }: { connection: PublicConnection })
               .map((model) => model.label)
               .join(", ")}
           </p>
-          {needsKey && <p className="text-sm text-destructive">The saved key can no longer be read. Enter it again.</p>}
+          {needsKey && <p className="text-sm text-destructive">{t("The saved key can no longer be read. Enter it again.")}</p>}
         </div>
         {!isEditing && (
           <Button variant="outline" onClick={() => setIsEditing(true)}>
-            Edit
+            {t("Edit")}
           </Button>
         )}
         <DeleteButton
-          label="Remove API"
-          title={`Remove ${connection.name}?`}
-          consequence="The saved key is deleted from the app. Voices in your account there and audio you already made stay."
+          label={t("Remove API")}
+          title={t("Remove {name}?", { name: connection.name })}
+          consequence={t("The saved key is deleted from the app. Voices in your account there and audio you already made stay.")}
           action={() => deleteConnectionAction(connection.id)}
         />
       </div>

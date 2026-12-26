@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { makeSoundAction } from "@/app/_actions/tools.actions";
 import { ApiModelFields } from "@/components/shared/ApiModelFields";
 import { Field } from "@/components/shared/Field";
+import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
 import { SubmitButton } from "@/components/shared/SubmitButton";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,7 +12,11 @@ import { useAction } from "@/hooks/useAction";
 import { useApiChoice, type ApiOption } from "@/hooks/useApiChoice";
 import { MAX_SOUND_PROMPT, SOUND_SECONDS } from "@/lib/limits";
 
+// Not translated, because the models want English.
+const EXAMPLE = "Heavy rain on a tin roof, distant thunder";
+
 export function SoundForm({ apis, start }: { apis: ApiOption[]; start?: { connectionId: string; modelId: string } }) {
+  const t = useT();
   const choice = useApiChoice(apis, start);
   const [prompt, setPrompt] = useState("");
   const [seconds, setSeconds] = useState(SOUND_SECONDS.normal);
@@ -24,13 +29,13 @@ export function SoundForm({ apis, start }: { apis: ApiOption[]; start?: { connec
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <Field id="prompt" label="Sound" hint="Describe it in English, which these models understand best.">
+      <Field id="prompt" label={t("Sound")} hint={t("Describe it in English, which these models understand best.")}>
         <Textarea
           id="prompt"
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
           maxLength={MAX_SOUND_PROMPT}
-          placeholder="Heavy rain on a tin roof, distant thunder"
+          placeholder={EXAMPLE}
           className="min-h-24 text-base leading-relaxed md:text-base"
         />
       </Field>
@@ -40,7 +45,7 @@ export function SoundForm({ apis, start }: { apis: ApiOption[]; start?: { connec
           id="seconds"
           label={
             <>
-              Length <span className="font-normal text-muted-foreground tabular-nums">{seconds} seconds</span>
+              {t("Length")} <span className="font-normal text-muted-foreground tabular-nums">{t("{count} seconds", { count: seconds })}</span>
             </>
           }
         >
@@ -55,8 +60,8 @@ export function SoundForm({ apis, start }: { apis: ApiOption[]; start?: { connec
           />
         </Field>
       </div>
-      {problem && <Message isError>{problem.message}</Message>}
-      <SubmitButton label="Make sound" pendingLabel="Making..." isPending={isPending} disabled={!prompt.trim()} />
+      {problem && <Message isError>{t(problem.message)}</Message>}
+      <SubmitButton label={t("Make sound")} pendingLabel={t("Making...")} isPending={isPending} disabled={!prompt.trim()} />
     </form>
   );
 }

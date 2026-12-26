@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { AudioSourceInput } from "@/components/shared/AudioSourceInput";
 import { FilePlayer } from "@/components/shared/FilePlayer";
+import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
 import { prepareClip, type PreparedClip } from "@/lib/audio/prepareClip";
+import type { AppText } from "@/lib/i18n/text";
 import { CLIP_SECONDS } from "@/lib/limits";
 import { ReadAloud } from "./ReadAloud";
 
@@ -13,16 +15,20 @@ const READING_SCRIPT =
   "আজ সকালে ঘুম থেকে উঠে দেখি আকাশটা বেশ মেঘলা। ভাবলাম, এক কাপ গরম চা হাতে বারান্দায় একটু বসি। রাস্তায় তখন মানুষের ভিড় বাড়ছে, কেউ অফিসে যাচ্ছে, কেউ বাজারে। পাশের বাসার ছোট ছেলেটা জিজ্ঞেস করল, আজ কি বৃষ্টি হবে? আমি হেসে বললাম, হতেও পারে! ছাতাটা সঙ্গে রেখো। দিনের শুরুটা এমন শান্ত হলে মনটাও ভালো থাকে, কাজেও মন বসে। তারপর ল্যাপটপ খুলে নতুন একটা প্রজেক্ট শুরু করলাম।";
 
 function ClipPreview({ clip }: { clip: PreparedClip }) {
+  const t = useT();
+  const count = Math.round(clip.seconds);
+
   return (
     <div className="space-y-2">
-      <FilePlayer file={clip.file} label="Your sample" />
+      <FilePlayer file={clip.file} label={t("Your sample")} />
       <p className="text-sm text-muted-foreground tabular-nums">
-        {Math.round(clip.seconds)} seconds
-        {clip.wasTrimmed && `, cut to the first ${CLIP_SECONDS.max / 60} minutes`}
+        {clip.wasTrimmed
+          ? t("{count} seconds, cut to the first {minutes} minutes", { count, minutes: CLIP_SECONDS.max / 60 })
+          : t("{count} seconds", { count })}
       </p>
-      {clip.isTooShort && <Message isError>This is too short. A clone needs at least {CLIP_SECONDS.min} seconds of speech.</Message>}
+      {clip.isTooShort && <Message isError>{t("This is too short. A clone needs at least {seconds} seconds of speech.", { seconds: CLIP_SECONDS.min })}</Message>}
       {clip.warnings.map((warning) => (
-        <Message key={warning}>{warning}</Message>
+        <Message key={t(warning)}>{t(warning)}</Message>
       ))}
     </div>
   );
@@ -34,7 +40,8 @@ interface SampleFieldProps {
 }
 
 export function SampleField({ clip, onChange }: SampleFieldProps) {
-  const [error, setError] = useState<string | null>(null);
+  const t = useT();
+  const [error, setError] = useState<AppText | null>(null);
 
   const handleAudio = async (audio: File) => {
     setError(null);
@@ -49,16 +56,18 @@ export function SampleField({ clip, onChange }: SampleFieldProps) {
   return (
     <div className="space-y-3">
       <div className="space-y-2">
-        <p className="text-sm font-medium">Voice sample</p>
+        <p className="text-sm font-medium">{t("Voice sample")}</p>
         <p className="text-sm text-muted-foreground">
-          30 to 60 seconds of one person speaking in a quiet room. Your text is spoken in the same voice and tone.
+          {t("30 to 60 seconds of one person speaking in a quiet room. Your text is spoken in the same voice and tone.")}
         </p>
       </div>
-      <AudioSourceInput label="Voice sample" maxSeconds={CLIP_SECONDS.max} onSelect={handleAudio} />
-      {error && <Message isError>{error}</Message>}
+      <AudioSourceInput label={t("Voice sample")} maxSeconds={CLIP_SECONDS.max} onSelect={handleAudio} />
+      {error && <Message isError>{t(error)}</Message>}
       {clip && <ClipPreview clip={clip} />}
       <details className="space-y-3">
-        <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">Something to read aloud when you record</summary>
+        <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
+          {t("Something to read aloud when you record")}
+        </summary>
         <ReadAloud text={READING_SCRIPT} language="bn" />
       </details>
     </div>

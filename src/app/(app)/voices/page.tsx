@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CloneForm } from "@/components/modules/Voices/CloneForm";
 import { MyVoices } from "@/components/modules/Voices/MyVoices";
@@ -7,12 +6,13 @@ import { NoApiYet } from "@/components/shared/NoApiYet";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { requireUser } from "@/lib/auth";
+import { pageTitle } from "@/lib/i18n/server";
 import { canDo } from "@/lib/providers/catalog";
 import { pickStart } from "@/lib/tts/pickStart";
 import { listWorkspaces } from "@/services/connections.services";
 import { listGenerations } from "@/services/generations.services";
 
-export const metadata: Metadata = { title: "Clone voice" };
+export const generateMetadata = pageTitle("Clone voice");
 
 async function Voices() {
   const user = await requireUser();

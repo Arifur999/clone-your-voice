@@ -64,22 +64,22 @@ const runModel = async (connection: Connection, modelId: string, input: object):
   // The key only goes to the address the user entered, whatever the answer says.
   const { origin } = new URL(connection.baseUrl);
   if ([status_url, response_url].some((url) => new URL(url).origin !== origin)) {
-    throw new ProviderError(`${name} answered with an unexpected address. Check the base URL.`);
+    throw new ProviderError({ key: "{api} answered with an unexpected address. Check the base URL.", values: { api: name } });
   }
 
   const startedAt = Date.now();
   for (;;) {
     const response = await callUrl(connection, status_url, { headers: authOf(connection) });
     const { status, error } = (await response.json()) as { status: string; error?: string };
-    if (error) throw new ProviderError(`${name} could not finish: ${error}`);
+    if (error) throw new ProviderError({ key: "{api} could not finish: {reason}", values: { api: name, reason: error } });
     if (status === "COMPLETED") break;
-    if (Date.now() - startedAt > MAX_WAIT_MS) throw new ProviderError(`${name} took too long to finish.`);
+    if (Date.now() - startedAt > MAX_WAIT_MS) throw new ProviderError({ key: "{api} took too long to finish.", values: { api: name } });
     await sleep(POLL_EVERY_MS);
   }
 
   const result = await callUrl(connection, response_url, { headers: authOf(connection) });
   const audioUrl = findAudioUrl((await result.json()) as Record<string, unknown>);
-  if (!audioUrl) throw new ProviderError(`${name} sent no audio back. Try another model.`);
+  if (!audioUrl) throw new ProviderError({ key: "{api} sent no audio back. Try another model.", values: { api: name } });
   return toMp3(await readAudio(await callUrl(connection, audioUrl, { timeoutMs: TIMEOUT_MS.clone })));
 };
 

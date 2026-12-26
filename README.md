@@ -1,6 +1,6 @@
 # Voice TTS
 
-A personal text-to-speech app that speaks in your own cloned voice. You bring the API: add, change or remove voice providers inside the app, and switch models from a dropdown.
+A personal text-to-speech app that speaks in your own cloned voice. You bring the API: add, change or remove voice providers inside the app, and switch models from a dropdown. The screens are in English and Bangla, with a switch at the top.
 
 | Screen | What it does |
 |---|---|
@@ -94,6 +94,10 @@ On your computer everything is in `DATA_DIR` (default `./data`): audio and its d
 1. Add it to `src/lib/providers/catalog.ts`, with the `tasks` it can do.
 2. Write its client next to `src/services/providers/fish.ts`, following `provider.types.ts`.
 3. List the client in `src/services/providers/index.ts`. A test checks that its functions match its `tasks`.
+
+## Change or add a text
+
+Every text on the screen is in `src/lib/i18n/bn.ts`, the English next to the Bangla. In the code the English is the name of the text: `t("Delete {name}?", { name })`. A text that is missing there, or a missing `{name}`, is a type error.
 
 ## License
 

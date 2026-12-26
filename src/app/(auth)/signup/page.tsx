@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/modules/Auth/AuthCard";
 import { SignInLink } from "@/components/modules/Auth/AuthLinks";
 import { SignUpForm } from "@/components/modules/Auth/SignUpForm";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { pageTitle } from "@/lib/i18n/server";
 import { getSettings } from "@/services/settings.services";
 
-export const metadata: Metadata = { title: "Create an account" };
+export const generateMetadata = pageTitle("Create an account");
 
 async function SignUp() {
   // The owner can open and close this at any time.

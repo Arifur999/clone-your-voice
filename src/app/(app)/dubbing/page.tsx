@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DubbingStudio } from "@/components/modules/Dubbing/DubbingStudio";
 import { HistoryList } from "@/components/shared/HistoryList";
@@ -6,11 +5,12 @@ import { NoApiYet } from "@/components/shared/NoApiYet";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { requireUser } from "@/lib/auth";
+import { pageTitle } from "@/lib/i18n/server";
 import { pickStart } from "@/lib/tts/pickStart";
 import { listConnectionsFor, listWorkspaces } from "@/services/connections.services";
 import { listGenerations } from "@/services/generations.services";
 
-export const metadata: Metadata = { title: "Dubbing" };
+export const generateMetadata = pageTitle("Dubbing");
 
 async function Dubbing() {
   const user = await requireUser();

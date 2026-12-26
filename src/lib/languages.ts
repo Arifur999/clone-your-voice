@@ -1,10 +1,12 @@
+import type { TextKey } from "./i18n/text";
+
 export const LANGUAGES = [
   { code: "bn", label: "Bangla", locale: "bn-BD" },
   { code: "en", label: "English", locale: "en-US" },
   { code: "hi", label: "Hindi", locale: "hi-IN" },
   { code: "ur", label: "Urdu", locale: "ur-PK" },
   { code: "ar", label: "Arabic", locale: "ar-EG" },
-] as const;
+] as const satisfies { code: string; label: TextKey; locale: string }[];
 
 export type LanguageCode = (typeof LANGUAGES)[number]["code"];
 

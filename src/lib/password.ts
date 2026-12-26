@@ -1,4 +1,5 @@
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import type { TextKey } from "./i18n/text";
 import { z } from "./zod";
 
 export const PASSWORD_LENGTH = { min: 8, max: 200 };
@@ -7,12 +8,12 @@ export const PASSWORD_LENGTH = { min: 8, max: 200 };
 export const newPasswordFields = {
   password: z
     .string()
-    .min(PASSWORD_LENGTH.min, `Use at least ${PASSWORD_LENGTH.min} characters.`)
-    .max(PASSWORD_LENGTH.max, `Use at most ${PASSWORD_LENGTH.max} characters.`),
+    .min(PASSWORD_LENGTH.min, "Use at least {minimum} characters." satisfies TextKey)
+    .max(PASSWORD_LENGTH.max, "Use at most {maximum} characters." satisfies TextKey),
   repeated: z.string(),
 };
 export const isRepeatedRight = ({ password, repeated }: { password: string; repeated: string }) => password === repeated;
-export const NOT_THE_SAME = "The two passwords are not the same.";
+export const NOT_THE_SAME: TextKey = "The two passwords are not the same.";
 
 // Slow on purpose (OWASP's scrypt settings), so a stolen users.json is hard to guess from.
 const COST = { N: 2 ** 15, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };

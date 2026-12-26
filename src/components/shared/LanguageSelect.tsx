@@ -1,9 +1,8 @@
 "use client";
 
+import { useT } from "@/components/shared/Language";
 import { OptionSelect } from "@/components/shared/OptionSelect";
 import { LANGUAGES, type LanguageCode } from "@/lib/languages";
-
-const OPTIONS = LANGUAGES.map(({ code, label }) => ({ value: code, label }));
 
 interface LanguageSelectProps {
   id?: string;
@@ -12,6 +11,9 @@ interface LanguageSelectProps {
   onChange: (language: LanguageCode) => void;
 }
 
-export function LanguageSelect({ id = "language", label = "Language", value, onChange }: LanguageSelectProps) {
-  return <OptionSelect id={id} label={label} value={value} options={OPTIONS} onChange={(code) => onChange(code as LanguageCode)} />;
+export function LanguageSelect({ id = "language", label, value, onChange }: LanguageSelectProps) {
+  const t = useT();
+  const options = LANGUAGES.map((language) => ({ value: language.code, label: t(language.label) }));
+
+  return <OptionSelect id={id} label={label ?? t("Language")} value={value} options={options} onChange={(code) => onChange(code as LanguageCode)} />;
 }

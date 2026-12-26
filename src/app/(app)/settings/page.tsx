@@ -1,13 +1,14 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ConnectionCard } from "@/components/modules/Settings/ConnectionCard";
 import { ConnectionForm } from "@/components/modules/Settings/ConnectionForm";
+import { T } from "@/components/shared/Language";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { requireUser } from "@/lib/auth";
+import { pageTitle } from "@/lib/i18n/server";
 import { listPublicConnections } from "@/services/connections.services";
 
-export const metadata: Metadata = { title: "API settings" };
+export const generateMetadata = pageTitle("API settings");
 
 async function Connections() {
   const user = await requireUser();
@@ -24,7 +25,7 @@ async function Connections() {
       )}
       <section aria-labelledby="add-title" className="space-y-4">
         <h2 id="add-title" className="text-lg font-semibold">
-          Add an API
+          <T text="Add an API" />
         </h2>
         <ConnectionForm />
       </section>

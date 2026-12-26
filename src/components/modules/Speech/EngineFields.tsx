@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { ApiModelFields } from "@/components/shared/ApiModelFields";
 import { Field } from "@/components/shared/Field";
+import { useT } from "@/components/shared/Language";
 import { LanguageSelect } from "@/components/shared/LanguageSelect";
 import { Message } from "@/components/shared/Message";
 import type { Engine } from "@/hooks/useEngine";
@@ -10,6 +11,7 @@ import { SPEED } from "@/lib/limits";
 
 // `children` is the voice field, which only plain speech has here.
 export function EngineFields({ engine, children }: { engine: Engine; children?: ReactNode }) {
+  const t = useT();
   const { workspace, model, speed } = engine;
   if (!workspace || !model) return null;
 
@@ -23,10 +25,10 @@ export function EngineFields({ engine, children }: { engine: Engine; children?: 
           id="speed"
           label={
             <>
-              Speed <span className="font-normal text-muted-foreground tabular-nums">{speed.toFixed(2)}x</span>
+              {t("Speed")} <span className="font-normal text-muted-foreground tabular-nums">{`${speed.toFixed(2)}x`}</span>
             </>
           }
-          hint={model.hasSpeed ? undefined : `${model.label} only speaks at normal speed.`}
+          hint={model.hasSpeed ? undefined : t("{model} only speaks at normal speed.", { model: model.label })}
         >
           <input
             id="speed"
@@ -41,7 +43,7 @@ export function EngineFields({ engine, children }: { engine: Engine; children?: 
           />
         </Field>
       </div>
-      {workspace.error && <Message isError>{workspace.error}</Message>}
+      {workspace.error && <Message isError>{t(workspace.error)}</Message>}
     </div>
   );
 }

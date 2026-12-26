@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { AppText } from "@/lib/i18n/text";
 
 // Phone-call clean-up changes how a voice sounds, which a clone would copy.
 const RAW_MIC: MediaTrackConstraints = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
@@ -8,7 +9,7 @@ const RAW_MIC: MediaTrackConstraints = { echoCancellation: false, noiseSuppressi
 export function useRecorder({ maxSeconds, onDone }: { maxSeconds: number; onDone: (recording: File) => void }) {
   const [isRecording, setIsRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppText | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
 
   // Leaving the page turns the mic off and drops the unfinished recording.

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SoundForm } from "@/components/modules/SoundEffects/SoundForm";
 import { HistoryList } from "@/components/shared/HistoryList";
@@ -6,10 +5,11 @@ import { NoApiYet } from "@/components/shared/NoApiYet";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { requireUser } from "@/lib/auth";
+import { pageTitle } from "@/lib/i18n/server";
 import { listApiOptions } from "@/services/connections.services";
 import { listGenerations } from "@/services/generations.services";
 
-export const metadata: Metadata = { title: "Sound effects" };
+export const generateMetadata = pageTitle("Sound effects");
 
 async function SoundEffects() {
   const user = await requireUser();

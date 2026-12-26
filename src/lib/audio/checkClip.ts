@@ -1,3 +1,4 @@
+import type { AppText } from "@/lib/i18n/text";
 import { CLIP_SECONDS } from "@/lib/limits";
 
 const QUIET_PEAK = 0.1;
@@ -8,7 +9,7 @@ export interface ClipReport {
   seconds: number;
   isTooShort: boolean;
   // Things that make a clone worse but do not stop it.
-  warnings: string[];
+  warnings: AppText[];
 }
 
 export const checkClip = (samples: Float32Array, sampleRate: number): ClipReport => {
@@ -21,7 +22,7 @@ export const checkClip = (samples: Float32Array, sampleRate: number): ClipReport
   }
 
   const seconds = samples.length / sampleRate;
-  const warnings: string[] = [];
+  const warnings: AppText[] = [];
   if (peak < QUIET_PEAK) warnings.push("This is very quiet. Move closer to the mic and record again.");
   if (clipped / samples.length > MAX_CLIPPED_SHARE) warnings.push("This is too loud and distorts. Move back from the mic and record again.");
   return { seconds, isTooShort: seconds < CLIP_SECONDS.min, warnings };

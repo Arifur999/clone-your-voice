@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import type { AppText } from "@/lib/i18n/text";
 import { PIECE_LENGTH } from "@/lib/limits";
 import { joinMp3 } from "@/lib/tts/joinMp3";
 import { splitText } from "@/lib/tts/splitText";
@@ -80,7 +81,7 @@ export interface GenerateResult {
   piecesDone: number;
   piecesTotal: number;
   // Why it stopped early. Null when everything was generated.
-  stoppedBy: string | null;
+  stoppedBy: AppText | null;
 }
 
 const toHistoryText = (kind: GenerateInput["kind"], lines: SpokenLine[]) =>
