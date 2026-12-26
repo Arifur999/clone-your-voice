@@ -100,4 +100,8 @@ export const localStorage: Storage = {
   async removeFolder(folder) {
     await rm(toPath(folder), { recursive: true, force: true });
   },
+
+  async check() {
+    await mkdir(toPath("."), { recursive: true });
+  },
 };

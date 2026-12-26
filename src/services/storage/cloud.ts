@@ -1,7 +1,7 @@
 import "server-only";
 import { neon } from "@neondatabase/serverless";
 import { getEnv } from "@/env";
-import { linkToBlob, removeBlobFolder, removeBlobs, saveBlob } from "./blobs";
+import { checkBlobs, linkToBlob, removeBlobFolder, removeBlobs, saveBlob } from "./blobs";
 import { createDocuments, type RunQuery } from "./documents";
 import type { Storage } from "./storage.types";
 
@@ -23,5 +23,9 @@ export const cloudStorage: Storage = {
   async removeFolder(folder) {
     await documents.removeFolder(folder);
     await removeBlobFolder(folder);
+  },
+
+  async check() {
+    await Promise.all([documents.readJson("settings.json"), checkBlobs()]);
   },
 };

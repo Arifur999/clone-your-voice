@@ -17,6 +17,10 @@ const getReadToken = async () => {
   return readToken;
 };
 
+export const checkBlobs = async () => {
+  await getReadToken();
+};
+
 export const saveBlob = async (key: string, data: Buffer) => {
   await put(key, data, { access: "private", addRandomSuffix: false });
 };

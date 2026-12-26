@@ -12,7 +12,7 @@ const schema = z.object({
   USERS_MAY_USE_LOCAL_APIS: z.preprocess(emptyToUndefined, z.stringbool().default(false)),
   // Only used on Vercel, which has no disk for DATA_DIR. Both come from the project's storage.
   DATABASE_URL: IS_CLOUD ? z.string().min(1) : z.string().optional(),
-  BLOB_STORE_ID: IS_CLOUD ? z.string().min(1) : z.string().optional(),
+  BLOB_READ_WRITE_TOKEN: IS_CLOUD ? z.string().min(1) : z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

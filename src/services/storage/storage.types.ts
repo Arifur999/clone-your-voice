@@ -13,6 +13,8 @@ export interface Storage {
   serveFile(key: string, request: Request, downloadName: string | null): Promise<Response>;
   remove(...keys: string[]): Promise<void>;
   removeFolder(folder: string): Promise<void>;
+  // Throws when something cannot be reached.
+  check(): Promise<void>;
 }
 
 export const NOT_FOUND = () => Response.json({ message: "File not found" }, { status: 404 });

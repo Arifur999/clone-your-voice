@@ -7,7 +7,7 @@ const SIGNED_OUT_PAGES = ["/login", "/signup"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/logout" || pathname.startsWith("/invite/")) return NextResponse.next();
+  if (pathname === "/logout" || pathname === "/api/health" || pathname.startsWith("/invite/")) return NextResponse.next();
 
   const user = await findUserByToken(request.cookies.get(SESSION_COOKIE)?.value);
   if (SIGNED_OUT_PAGES.includes(pathname)) {

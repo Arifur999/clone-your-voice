@@ -52,6 +52,10 @@ const runTool = async (tool: "ffmpeg" | "ffprobe", folder: string, args: string[
 
 const ffmpeg = async (folder: string, ...args: string[]) => runTool("ffmpeg", folder, ["-y", ...args]);
 
+export const checkTools = async () => {
+  for (const tool of ["ffmpeg", "ffprobe"]) await execute(`${TOOLS.folder}${tool}`, ["-version"], { env: TOOLS.env, windowsHide: true });
+};
+
 // ffmpeg works on files, so each job gets a folder that is always removed afterwards.
 const inTempFolder = async <T>(job: (folder: string) => Promise<T>): Promise<T> => {
   const folder = await mkdtemp(path.join(/* turbopackIgnore: true */ tmpdir(), "voice-tts-"));

@@ -66,9 +66,10 @@ People can make their own account with **Create an account** on the sign-in page
 The app runs on Vercel's free Hobby plan, which is for personal use only. It needs two kinds of storage, because Vercel has no disk:
 
 1. Import the GitHub repository as a Vercel project.
-2. Under **Storage**, connect a Neon Postgres database (gives `DATABASE_URL`) and a **private** Blob store (gives `BLOB_STORE_ID`), both in Singapore like the app (`vercel.json`).
+2. Under **Storage**, connect a Neon Postgres database (gives `DATABASE_URL`) and a **private** Blob store (gives `BLOB_READ_WRITE_TOKEN`), both in Singapore like the app (`vercel.json`).
 3. Add `APP_PASSWORD` and `SESSION_SECRET` under **Settings > Environment Variables**. Take new ones, not those of your computer. Anyone on the internet can try the password, so make it long.
-4. Deploy. `scripts/prepare-cloud.mjs` makes the table and adds ffmpeg.
+4. Add `ENABLE_EXPERIMENTAL_COREPACK=1` as well, so Vercel uses this project's pnpm version.
+5. Deploy. `scripts/prepare-cloud.mjs` makes the table and adds ffmpeg. `/api/health` then says whether the storage and ffmpeg work.
 
 It is a separate app with its own accounts, keys and audio. Nothing is copied from your computer.
 
