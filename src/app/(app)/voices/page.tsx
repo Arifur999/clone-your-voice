@@ -9,7 +9,7 @@ import { requireUser } from "@/lib/auth";
 import { canDo } from "@/lib/providers/catalog";
 import { listWorkspaces } from "@/services/connections.services";
 
-export const metadata: Metadata = { title: "Voices" };
+export const metadata: Metadata = { title: "Clone voice" };
 
 async function Voices() {
   const user = await requireUser();
@@ -27,7 +27,7 @@ async function Voices() {
 export default function VoicesPage() {
   return (
     <>
-      <PageHeader title="Voices" description="Clone your voice from a short recording." />
+      <PageHeader title="Clone voice" description="Make a copy of your voice from a short recording." />
       <Suspense fallback={<PageSkeleton />}>
         <Voices />
       </Suspense>

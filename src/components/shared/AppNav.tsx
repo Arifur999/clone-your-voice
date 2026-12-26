@@ -6,12 +6,12 @@ import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/", label: "Text to speech" },
+  { href: "/voices", label: "Clone voice" },
   { href: "/dialogue", label: "Dialogue" },
   { href: "/voice-changer", label: "Voice changer" },
   { href: "/sound-effects", label: "Sound effects" },
   { href: "/dubbing", label: "Dubbing" },
   { href: "/transcribe", label: "Speech to text" },
-  { href: "/voices", label: "Voices" },
   { href: "/settings", label: "API settings" },
 ];
 

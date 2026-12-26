@@ -9,7 +9,7 @@ A personal text-to-speech app that speaks in your own cloned voice. You bring th
 | Voice changer | Keeps the words, tone and timing of a recording, in another voice |
 | Sound effects | Makes a sound of 1 to 30 seconds from a description |
 | Dubbing | Gives a video or recording (up to 15 minutes, 200 MB) a new voice, in the same or another language |
-| Voices | Clone a voice from an uploaded file or a recording made in the browser |
+| Clone voice | Clones a voice from an uploaded file or a recording made in the browser |
 | Speech to text | Turns a recording into text |
 | API settings | Add providers, change keys and base URLs, add new model ids |
 
@@ -48,7 +48,7 @@ Needs Node 22+, pnpm and [ffmpeg](https://ffmpeg.org/download.html). Google Gemi
 2. Copy `.env.example` to `.env.local` and fill in `APP_PASSWORD` and `SESSION_SECRET`.
 3. `npm run build && npm run start`, open http://localhost:3000 and sign in with the name `admin` and `APP_PASSWORD`. (`npm run dev` is for changing the code. It shows warnings on the page that normal use does not need, for example about browser extensions.)
 4. Open **API settings**, choose a provider and paste its key. The app tests the key before saving it.
-5. Open **Voices** and clone your voice.
+5. Open **Clone voice** and clone your voice.
 
 Recording works on `localhost` and on https pages, because browsers block the mic elsewhere.
 
