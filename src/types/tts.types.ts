@@ -1,0 +1,106 @@
+import type { LanguageCode } from "@/lib/languages";
+import type { ProviderId } from "@/lib/providers/catalog";
+
+// One API the user added in "API settings". The key only exists on the server.
+export interface Connection {
+  id: string;
+  name: string;
+  provider: ProviderId;
+  baseUrl: string;
+  apiKey: string;
+  // Model ids typed by the user, on top of the ones the catalog knows.
+  models: string[];
+  // Voice names typed by the user. Only for providers that cannot list their voices.
+  voices: string[];
+  transcribeModel: string;
+  translateModel: string;
+  // Not saved. False keeps this API away from localhost and the home network.
+  isLocalAllowed: boolean;
+}
+
+// What the browser may see.
+export type PublicConnection = Omit<Connection, "apiKey" | "isLocalAllowed"> & { hasKey: boolean };
+
+export interface ModelOption {
+  id: string;
+  label: string;
+  hint?: string;
+  // False when the API refuses any speed but the normal one.
+  hasSpeed: boolean;
+}
+
+export interface Voice {
+  id: string;
+  name: string;
+  // Cloned or made by the user, as opposed to the provider's own library.
+  isMine: boolean;
+  // False while the provider is still preparing a new clone.
+  isReady: boolean;
+  previewUrl: string | null;
+}
+
+// A connection with everything a screen needs to offer it.
+export interface Workspace {
+  connection: PublicConnection;
+  models: ModelOption[];
+  voices: Voice[];
+  // Why the voices could not be loaded.
+  error: string | null;
+}
+
+export interface SpeechOptions {
+  modelId: string;
+  language: LanguageCode;
+  speed: number;
+}
+
+export const GENERATION_KINDS = ["speech", "dialogue", "changed", "sound", "dub"] as const;
+export type GenerationKind = (typeof GENERATION_KINDS)[number];
+
+export interface Generation {
+  id: string;
+  createdAt: string;
+  kind: GenerationKind;
+  text: string;
+  characters: number;
+  connectionId: string;
+  connectionName: string;
+  modelId: string;
+  voiceId: string;
+  voiceName: string;
+  // A dubbed video is saved next to its audio.
+  hasVideo: boolean;
+  // The audio and the video together.
+  bytes: number;
+}
+
+// Something that was said, with its place in the recording in seconds.
+export interface TimedText {
+  text: string;
+  start: number;
+  end: number;
+  speaker: string;
+}
+
+export interface TimedTranscript {
+  // Who spoke when, with punctuation.
+  turns: TimedText[];
+  // Single words. Some providers leave their punctuation out.
+  words: TimedText[];
+}
+
+export interface DubLine {
+  // Counted from 1 in the order the speakers are first heard.
+  speaker: number;
+  start: number;
+  end: number;
+  text: string;
+  translation: string;
+}
+
+export interface ActionResult<T = undefined> {
+  // "partial": some of a long text was generated and saved before an error stopped it.
+  status: "success" | "partial" | "error";
+  message: string;
+  data?: T;
+}

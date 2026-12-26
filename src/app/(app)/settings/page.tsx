@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { ConnectionCard } from "@/components/modules/Settings/ConnectionCard";
+import { ConnectionForm } from "@/components/modules/Settings/ConnectionForm";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { requireUser } from "@/lib/auth";
+import { listPublicConnections } from "@/services/connections.services";
+
+export const metadata: Metadata = { title: "API settings" };
+
+async function Connections() {
+  const user = await requireUser();
+  const connections = await listPublicConnections(user);
+
+  return (
+    <div className="space-y-8">
+      {connections.length > 0 && (
+        <ul className="space-y-3">
+          {connections.map((connection) => (
+            <ConnectionCard key={connection.id} connection={connection} />
+          ))}
+        </ul>
+      )}
+      <section aria-labelledby="add-title" className="space-y-4">
+        <h2 id="add-title" className="text-lg font-semibold">
+          Add an API
+        </h2>
+        <ConnectionForm />
+      </section>
+    </div>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <>
+      <PageHeader title="API settings" description="Add the voice APIs you want to use, change their keys, or switch models." />
+      <Suspense fallback={<PageSkeleton />}>
+        <Connections />
+      </Suspense>
+    </>
+  );
+}

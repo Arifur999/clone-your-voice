@@ -1,0 +1,6 @@
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+# Flat node_modules. pnpm's default nested layout goes past Windows' 260-character path
+# limit when the project sits in a deep folder, and Node then fails to read package.json files.
+nodeLinker: hoisted

@@ -1,0 +1,95 @@
+# Voice TTS
+
+A personal text-to-speech app that speaks in your own cloned voice. You bring the API: add, change or remove voice providers inside the app, and switch models from a dropdown.
+
+| Screen | What it does |
+|---|---|
+| Text to speech | Up to 20,000 characters. Long text is made in parts and joined into one MP3 |
+| Dialogue | Several lines, each with its own voice, as one MP3 |
+| Voice changer | Keeps the words, tone and timing of a recording, in another voice |
+| Sound effects | Makes a sound of 1 to 30 seconds from a description |
+| Dubbing | Gives a video or recording (up to 15 minutes, 200 MB) a new voice, in the same or another language |
+| Voices | Clone a voice from an uploaded file or a recording made in the browser |
+| Speech to text | Turns a recording into text |
+| API settings | Add providers, change keys and base URLs, add new model ids |
+
+## Providers
+
+| Provider | Speech | Cloning | Speech to text | Translation | Voice changer, sound effects |
+|---|---|---|---|---|---|
+| [Fish Audio](https://fish.audio/app/api-keys) | Yes | Yes | Yes | No | No |
+| [Google Gemini](https://aistudio.google.com/apikey) | Yes | Paid tier | Yes | Yes | No |
+| [Cartesia](https://play.cartesia.ai/keys) | Yes | Paid plan | Yes | No | No |
+| [fal.ai](https://fal.ai/dashboard/keys) | No | No | No | No | Yes |
+| Other (OpenAI format) | Yes | No | Yes | Yes | No |
+
+- Fish Audio's `s3-pro-free` model is $0 with fair-use limits. Its other models are paid.
+- Google Gemini has a free tier, where Google may use what you send to improve its products. Cloning needs a paid tier and a second recording, in which the same person reads a consent sentence.
+- fal.ai is paid per use, about $0.02 for a minute of voice changing and $0.01 for a sound.
+- "Other" is any API or local server with `/audio/speech`. Speech to text and translation work if it also has `/audio/transcriptions` and `/chat/completions`.
+
+Prices and limits change. Check the provider's own page.
+
+## How dubbing works
+
+1. The recording is turned into lines, each with its time and speaker, and the lines are translated.
+2. You correct the lines and pick a voice for each speaker. Nothing has been spoken yet.
+3. Each line is spoken and placed where the original was. A line that is too long is sped up by at most 35%, and after that the next line waits.
+
+Each line is one request, and free plans allow only a few a minute. When an API says "too fast", the app waits 20 seconds and goes on, up to 4 times for a line. So a long dub on a free plan can take many minutes: keep the page open.
+
+A video comes back as an MP4 with the new sound, and always as an MP3 too. The lips do not change. Choosing the same language on both sides keeps the words and only changes the voice.
+
+## Run it
+
+Needs Node 22+, pnpm and [ffmpeg](https://ffmpeg.org/download.html). Google Gemini, the voice changer, sound effects and dubbing do not work without ffmpeg.
+
+1. `pnpm install`
+2. Copy `.env.example` to `.env.local` and fill in `APP_PASSWORD` and `SESSION_SECRET`.
+3. `npm run build && npm run start`, open http://localhost:3000 and sign in with the name `admin` and `APP_PASSWORD`. (`npm run dev` is for changing the code. It shows warnings on the page that normal use does not need, for example about browser extensions.)
+4. Open **API settings**, choose a provider and paste its key. The app tests the key before saving it.
+5. Open **Voices** and clone your voice.
+
+Recording works on `localhost` and on https pages, because browsers block the mic elsewhere.
+
+## Other users
+
+People can make their own account with **Create an account** on the sign-in page. You (`admin`) can close that under **Users**, and add people there yourself. Someone you add gets an invite link, which works once and for 7 days, and chooses their own password there. A forgotten password is replaced the same way, with **Reset password**.
+
+- Every user adds their own API keys, so each pays for their own use. Nobody sees another user's keys, voices or audio in the app.
+- Whoever runs the app has the saved data and `SESSION_SECRET`, so they could read the saved keys. Tell your users that.
+- Users can only add APIs on the internet. An API on localhost or the home network is for `admin`, unless `USERS_MAY_USE_LOCAL_APIS=true`.
+- Someone on the same network can open `http://<this computer's IP>:3000`, but browsers block the mic there, so they can only upload. Everyone else needs the app online.
+
+## Online, on Vercel
+
+The app runs on Vercel's free Hobby plan, which is for personal use only. It needs two kinds of storage, because Vercel has no disk:
+
+1. Import the GitHub repository as a Vercel project.
+2. Under **Storage**, connect a Neon Postgres database (gives `DATABASE_URL`) and a **private** Blob store (gives `BLOB_STORE_ID`), both in Singapore like the app (`vercel.json`).
+3. Add `APP_PASSWORD` and `SESSION_SECRET` under **Settings > Environment Variables**. Take new ones, not those of your computer. Anyone on the internet can try the password, so make it long.
+4. Deploy. `scripts/prepare-cloud.mjs` makes the table and adds ffmpeg.
+
+It is a separate app with its own accounts, keys and audio. Nothing is copied from your computer.
+
+| | On your computer | On Vercel |
+|---|---|---|
+| Dubbing | 15 minutes, 200 MB | 5 minutes, 100 MB |
+| One job | no limit | stops after about 3 minutes and saves what is done |
+| Space for a user | no limit | 100 MB, and 200 saved files a month |
+
+The free Blob store holds 1 GB and takes 2,000 saved files a month. Past that Vercel stops it for 30 days, so the app stops saving a little earlier by itself. The numbers are in `src/services/budget.services.ts`. Recordings over 4 MB go straight to Blob, and are deleted there after a day or two.
+
+## Where things are stored
+
+On your computer everything is in `DATA_DIR` (default `./data`): audio and its details in `generations/`, providers in `connections.json`, users in `users.json` (passwords only as scrypt hashes). Every user but `admin` has their own folder in `users/<id>/`, with the same two names in it. API keys are encrypted with `SESSION_SECRET`. If you change that secret, enter the keys again.
+
+## Try it without an account
+
+`npm run dev:mock` starts the app with fake providers that return test tones. The password is in `.env.mock`, and the base URLs to use are at the top of `scripts/dev-mock.mjs`.
+
+## Add a provider in code
+
+1. Add it to `src/lib/providers/catalog.ts`, with the `tasks` it can do.
+2. Write its client next to `src/services/providers/fish.ts`, following `provider.types.ts`.
+3. List the client in `src/services/providers/index.ts`. A test checks that its functions match its `tasks`.

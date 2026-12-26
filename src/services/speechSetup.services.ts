@@ -1,0 +1,44 @@
+import "server-only";
+import { LANGUAGE_CODES } from "@/lib/languages";
+import { SPEED } from "@/lib/limits";
+import { getModels } from "@/lib/providers/catalog";
+import { z } from "@/lib/zod";
+import type { Connection, SpeechOptions, Voice } from "@/types/tts.types";
+import type { User } from "@/types/user.types";
+import { getConnection, listVoices } from "./connections.services";
+import { ProviderError } from "./providers";
+
+// What every form with a speaking voice sends. Speed arrives as text from a FormData.
+export const speechSetupSchema = z.object({
+  connectionId: z.uuid("Choose an API first."),
+  modelId: z.string().min(1, "Choose a model first."),
+  language: z.enum(LANGUAGE_CODES),
+  speed: z.coerce.number().min(SPEED.min).max(SPEED.max),
+});
+export const voiceIdSchema = z.string().min(1, "Choose a voice first.");
+
+interface SpeechSetup {
+  connection: Connection;
+  options: SpeechOptions;
+  // In the order of the ids.
+  voices: Voice[];
+}
+
+// Checks that the chosen API, model and voices still exist before anything is paid for.
+export const loadSpeechSetup = async (
+  user: User,
+  { connectionId, modelId, language, speed }: z.output<typeof speechSetupSchema>,
+  voiceIds: string[],
+): Promise<SpeechSetup> => {
+  const connection = await getConnection(user, connectionId);
+  const model = getModels(connection, "speak").find((item) => item.id === modelId);
+  if (!model) throw new ProviderError("That model is no longer in API settings. Reload the page and choose another.");
+
+  const available = new Map((await listVoices(connection)).map((voice) => [voice.id, voice]));
+  const voices = voiceIds.map((id) => {
+    const voice = available.get(id);
+    if (!voice) throw new ProviderError(`A chosen voice is no longer in ${connection.name}. Reload the page and choose another.`);
+    return voice;
+  });
+  return { connection, options: { modelId, language, speed: model.hasSpeed ? speed : SPEED.normal }, voices };
+};

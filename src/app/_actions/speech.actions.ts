@@ -1,0 +1,41 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { MAX_DIALOGUE_LINES, MAX_TEXT_LENGTH } from "@/lib/limits";
+import { describeResult, runAction } from "@/lib/runAction";
+import { z } from "@/lib/zod";
+import { deleteGeneration, generateAudio } from "@/services/generations.services";
+import { loadSpeechSetup, speechSetupSchema, voiceIdSchema } from "@/services/speechSetup.services";
+import type { ActionResult } from "@/types/tts.types";
+
+const speechSchema = speechSetupSchema.extend({
+  kind: z.enum(["speech", "dialogue"]),
+  lines: z
+    .array(z.object({ voiceId: voiceIdSchema, text: z.string().trim().min(1, "Write some text first.") }))
+    .min(1)
+    .max(MAX_DIALOGUE_LINES)
+    .refine(
+      (lines) => lines.reduce((total, { text }) => total + text.length, 0) <= MAX_TEXT_LENGTH,
+      `Keep the text under ${MAX_TEXT_LENGTH.toLocaleString("en")} characters.`,
+    ),
+});
+
+export const generateAudioAction = async (values: unknown): Promise<ActionResult> =>
+  runAction(speechSchema, values, "The audio could not be generated or saved.", async ({ kind, lines, ...setup }, user) => {
+    const { connection, options, voices } = await loadSpeechSetup(user, setup, lines.map((line) => line.voiceId));
+    const result = await generateAudio(user, {
+      kind,
+      connection,
+      options,
+      lines: lines.map(({ text }, index) => ({ text, voice: voices[index]! })),
+    });
+    refresh();
+    return describeResult(result, "Audio ready");
+  });
+
+export const deleteGenerationAction = async (id: string): Promise<ActionResult> =>
+  runAction(z.uuid(), id, "The audio could not be deleted.", async (generationId, user) => {
+    await deleteGeneration(user, generationId);
+    refresh();
+    return { status: "success", message: "Audio deleted" };
+  });

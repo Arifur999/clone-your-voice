@@ -1,0 +1,27 @@
+"use client";
+
+import { useActionState } from "react";
+import { acceptInviteAction } from "@/app/(auth)/invite/[token]/_action";
+import { Field } from "@/components/shared/Field";
+import { Message } from "@/components/shared/Message";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NewPasswordFields } from "./NewPasswordFields";
+
+export function InviteForm({ token, name }: { token: string; name: string }) {
+  const [error, submit, isPending] = useActionState(acceptInviteAction, null);
+
+  return (
+    <form action={submit} className="space-y-4">
+      <input type="hidden" name="token" value={token} />
+      <Field id="name" label="Name">
+        <Input id="name" value={name} autoComplete="username" readOnly />
+      </Field>
+      <NewPasswordFields />
+      {error && <Message isError>{error}</Message>}
+      <Button type="submit" className="w-full" disabled={isPending}>
+        {isPending ? "Saving..." : "Save and open the app"}
+      </Button>
+    </form>
+  );
+}

@@ -1,0 +1,116 @@
+"use client";
+
+import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { generateAudioAction } from "@/app/_actions/speech.actions";
+import { Message } from "@/components/shared/Message";
+import { SubmitButton } from "@/components/shared/SubmitButton";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useAction } from "@/hooks/useAction";
+import { MAX_DIALOGUE_LINES, MAX_TEXT_LENGTH } from "@/lib/limits";
+import { pickVoice, type EngineStart } from "@/lib/tts/pickStart";
+import type { Workspace } from "@/types/tts.types";
+import { EngineFields } from "./EngineFields";
+import { useEngine } from "@/hooks/useEngine";
+import { VoiceSelect } from "@/components/shared/VoiceSelect";
+
+interface Line {
+  key: number;
+  voiceId: string;
+  text: string;
+}
+
+export function DialogueForm({ workspaces, start }: { workspaces: Workspace[]; start: EngineStart }) {
+  const engine = useEngine(workspaces, start);
+  const [lines, setLines] = useState<Line[]>([
+    { key: 1, voiceId: "", text: "" },
+    { key: 2, voiceId: "", text: "" },
+  ]);
+  const { run, isPending, problem } = useAction();
+
+  const voiceIdOf = (line: Line) => pickVoice(engine.voices, line.voiceId)?.id ?? "";
+
+  const updateLine = (key: number, change: Partial<Line>) =>
+    setLines((current) => current.map((line) => (line.key === key ? { ...line, ...change } : line)));
+
+  const removeLine = (key: number) => setLines((current) => current.filter((line) => line.key !== key));
+
+  // In most conversations two people take turns, so a new line gets the voice from two lines up.
+  const addLine = () =>
+    setLines((current) => [
+      ...current,
+      { key: Math.max(0, ...current.map((line) => line.key)) + 1, voiceId: current.at(-2)?.voiceId ?? "", text: "" },
+    ]);
+
+  const moveLine = (from: number, to: number) =>
+    setLines((current) => {
+      const next = [...current];
+      next.splice(to, 0, ...next.splice(from, 1));
+      return next;
+    });
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    run(() =>
+      generateAudioAction({
+        kind: "dialogue",
+        connectionId: engine.workspace?.connection.id,
+        modelId: engine.model?.id,
+        language: engine.language,
+        speed: engine.speed,
+        lines: lines.map((line) => ({ voiceId: voiceIdOf(line), text: line.text })),
+      }),
+    );
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <EngineFields engine={engine} />
+
+      <ol className="space-y-3">
+        {lines.map((line, index) => (
+          <li key={line.key} className="space-y-2 rounded-lg border p-3">
+            <div className="flex items-center gap-1">
+              <div className="mr-auto w-full max-w-64 min-w-0">
+                <VoiceSelect
+                  label={`Voice for line ${index + 1}`}
+                  voices={engine.voices}
+                  value={voiceIdOf(line)}
+                  onChange={(voiceId) => updateLine(line.key, { voiceId })}
+                />
+              </div>
+              <Button type="button" variant="ghost" size="icon-sm" disabled={index === 0} onClick={() => moveLine(index, index - 1)} aria-label={`Move line ${index + 1} up`}>
+                <ArrowUp aria-hidden="true" />
+              </Button>
+              <Button type="button" variant="ghost" size="icon-sm" disabled={index === lines.length - 1} onClick={() => moveLine(index, index + 1)} aria-label={`Move line ${index + 1} down`}>
+                <ArrowDown aria-hidden="true" />
+              </Button>
+              <Button type="button" variant="ghost" size="icon-sm" disabled={lines.length === 1} onClick={() => removeLine(line.key)} aria-label={`Remove line ${index + 1}`}>
+                <X aria-hidden="true" />
+              </Button>
+            </div>
+            <Textarea
+              value={line.text}
+              onChange={(event) => updateLine(line.key, { text: event.target.value })}
+              maxLength={MAX_TEXT_LENGTH}
+              aria-label={`Line ${index + 1}`}
+              placeholder="এই জন কী বলবে?"
+              className="min-h-16 text-base leading-relaxed md:text-base"
+            />
+          </li>
+        ))}
+      </ol>
+
+      {problem && <Message isError={problem.status === "error"}>{problem.message}</Message>}
+
+      <div className="flex flex-wrap gap-3">
+        <SubmitButton label="Generate dialogue" pendingLabel="Generating..." isPending={isPending} disabled={engine.voices.length === 0} />
+        <Button type="button" variant="outline" size="lg" onClick={addLine} disabled={lines.length >= MAX_DIALOGUE_LINES}>
+          <Plus aria-hidden="true" />
+          Add line
+        </Button>
+      </div>
+    </form>
+  );
+}

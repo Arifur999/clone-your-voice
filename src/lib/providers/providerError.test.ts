@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { describeProviderError } from "./providerError";
+
+describe("describeProviderError", () => {
+  it.each([
+    [401, { status: 401, message: "Invalid Token" }, "rejected the API key"],
+    [402, { status: 402, message: "x" }, "not enough credit"],
+    [403, { error_code: "quota_exceeded", message: "x" }, "not enough credit"],
+    [429, { error: { code: "insufficient_quota", message: "x" } }, "not enough credit"],
+    [429, null, "Try again in a minute"],
+    [503, "not json", "problem on its side"],
+    [403, { error_code: "plan_upgrade_required", message: "Upgrade to clone voices" }, "Upgrade to clone voices"],
+    [400, { error: { message: "Unknown voice" } }, "Unknown voice"],
+    [404, { detail: "Not Found" }, "Not Found"],
+    [422, { detail: [{ msg: "Prompt is too long" }] }, "Prompt is too long"],
+    [422, { detail: [] }, "error 422"],
+    [400, [{ error: { code: 400, message: "API key not valid. Please pass a valid API key." } }], "rejected the API key"],
+  ])("%i %j", (status, body, expected) => {
+    const message = describeProviderError("My API", status, body);
+    expect(message).toContain(expected);
+    expect(message).toMatch(/^My API /);
+  });
+});
