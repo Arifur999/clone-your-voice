@@ -93,3 +93,7 @@ On your computer everything is in `DATA_DIR` (default `./data`): audio and its d
 1. Add it to `src/lib/providers/catalog.ts`, with the `tasks` it can do.
 2. Write its client next to `src/services/providers/fish.ts`, following `provider.types.ts`.
 3. List the client in `src/services/providers/index.ts`. A test checks that its functions match its `tasks`.
+
+## License
+
+[MIT](LICENSE). On Vercel the app downloads a build of [FFmpeg](https://ffmpeg.org), which has its own license (GPL).
