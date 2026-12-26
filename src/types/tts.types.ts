@@ -39,6 +39,14 @@ export interface Voice {
   previewUrl: string | null;
 }
 
+// A new clone, and the connection it was made with.
+export interface ClonedVoice {
+  id: string;
+  name: string;
+  isReady: boolean;
+  connectionId: string;
+}
+
 // A connection with everything a screen needs to offer it.
 export interface Workspace {
   connection: PublicConnection;

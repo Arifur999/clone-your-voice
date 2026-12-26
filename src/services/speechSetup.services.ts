@@ -37,7 +37,7 @@ export const loadSpeechSetup = async (
   const available = new Map((await listVoices(connection)).map((voice) => [voice.id, voice]));
   const voices = voiceIds.map((id) => {
     const voice = available.get(id);
-    if (!voice) throw new ProviderError(`A chosen voice is no longer in ${connection.name}. Reload the page and choose another.`);
+    if (!voice) throw new ProviderError(`A chosen voice is not in ${connection.name}. If you just cloned it, try again in a minute. If you deleted it, reload the page.`);
     return voice;
   });
   return { connection, options: { modelId, language, speed: model.hasSpeed ? speed : SPEED.normal }, voices };

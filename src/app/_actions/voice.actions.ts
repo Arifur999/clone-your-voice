@@ -7,7 +7,7 @@ import { uploadedFile } from "@/lib/uploadedFile";
 import { z } from "@/lib/zod";
 import { getConnection } from "@/services/connections.services";
 import { providerMethod } from "@/services/providers";
-import type { ActionResult } from "@/types/tts.types";
+import type { ActionResult, ClonedVoice } from "@/types/tts.types";
 
 const cloneSchema = z.object({
   connectionId: z.uuid("Choose an API first."),
@@ -18,14 +18,15 @@ const cloneSchema = z.object({
   hasConsent: z.literal("on", { error: "Confirm that you may clone this voice." }),
 });
 
-export const cloneVoiceAction = async (form: FormData): Promise<ActionResult> =>
+export const cloneVoiceAction = async (form: FormData): Promise<ActionResult<ClonedVoice>> =>
   runFormAction(cloneSchema, form, "The voice could not be cloned.", async ({ connectionId, ...input }, user) => {
     const connection = await getConnection(user, connectionId);
-    const { isReady } = await providerMethod(connection, "cloneVoice")(connection, input);
+    const { id, isReady } = await providerMethod(connection, "cloneVoice")(connection, input);
     refresh();
     return {
       status: "success",
-      message: isReady ? `${input.name} is ready to use` : `${input.name} is being prepared. Reload in a minute.`,
+      message: isReady ? `${input.name} is ready to use` : `${input.name} is being prepared`,
+      data: { id, name: input.name, isReady, connectionId },
     };
   });
 

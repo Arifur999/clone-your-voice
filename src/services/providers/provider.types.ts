@@ -41,7 +41,7 @@ export interface SpeechProvider {
   listVoices?(connection: Connection): Promise<Voice[]>;
   // Always an MP3, and always the same format for one connection, so pieces can be joined.
   synthesize?(connection: Connection, input: SynthesizeInput): Promise<Buffer>;
-  cloneVoice?(connection: Connection, input: CloneInput): Promise<{ isReady: boolean }>;
+  cloneVoice?(connection: Connection, input: CloneInput): Promise<{ id: string; isReady: boolean }>;
   deleteVoice?(connection: Connection, voiceId: string): Promise<void>;
   transcribe?(connection: Connection, input: TranscribeInput): Promise<string>;
   transcribeTimed?(connection: Connection, input: TranscribeInput): Promise<TimedTranscript>;

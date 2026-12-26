@@ -96,13 +96,13 @@ export const cartesiaProvider: SpeechProvider = {
     form.set("name", name);
     form.set("language", language);
     form.set("access", "private");
-    await callProvider(connection, "/voices/clone", {
+    const response = await callProvider(connection, "/voices/clone", {
       method: "POST",
       headers: VERSION_HEADER,
       body: form,
       timeoutMs: TIMEOUT_MS.clone,
     });
-    return { isReady: true };
+    return { id: ((await response.json()) as { id: string }).id, isReady: true };
   },
 
   async deleteVoice(connection, voiceId) {

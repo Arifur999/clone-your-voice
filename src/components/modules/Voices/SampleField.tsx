@@ -1,0 +1,66 @@
+"use client";
+
+import { useState } from "react";
+import { AudioSourceInput } from "@/components/shared/AudioSourceInput";
+import { FilePlayer } from "@/components/shared/FilePlayer";
+import { Message } from "@/components/shared/Message";
+import { prepareClip, type PreparedClip } from "@/lib/audio/prepareClip";
+import { CLIP_SECONDS } from "@/lib/limits";
+import { ReadAloud } from "./ReadAloud";
+
+// About 40 seconds aloud, with a question and an exclamation so the clone learns both.
+const READING_SCRIPT =
+  "আজ সকালে ঘুম থেকে উঠে দেখি আকাশটা বেশ মেঘলা। ভাবলাম, এক কাপ গরম চা হাতে বারান্দায় একটু বসি। রাস্তায় তখন মানুষের ভিড় বাড়ছে, কেউ অফিসে যাচ্ছে, কেউ বাজারে। পাশের বাসার ছোট ছেলেটা জিজ্ঞেস করল, আজ কি বৃষ্টি হবে? আমি হেসে বললাম, হতেও পারে! ছাতাটা সঙ্গে রেখো। দিনের শুরুটা এমন শান্ত হলে মনটাও ভালো থাকে, কাজেও মন বসে। তারপর ল্যাপটপ খুলে নতুন একটা প্রজেক্ট শুরু করলাম।";
+
+function ClipPreview({ clip }: { clip: PreparedClip }) {
+  return (
+    <div className="space-y-2">
+      <FilePlayer file={clip.file} label="Your sample" />
+      <p className="text-sm text-muted-foreground tabular-nums">
+        {Math.round(clip.seconds)} seconds
+        {clip.wasTrimmed && `, cut to the first ${CLIP_SECONDS.max / 60} minutes`}
+      </p>
+      {clip.isTooShort && <Message isError>This is too short. A clone needs at least {CLIP_SECONDS.min} seconds of speech.</Message>}
+      {clip.warnings.map((warning) => (
+        <Message key={warning}>{warning}</Message>
+      ))}
+    </div>
+  );
+}
+
+interface SampleFieldProps {
+  clip: PreparedClip | null;
+  onChange: (clip: PreparedClip | null) => void;
+}
+
+export function SampleField({ clip, onChange }: SampleFieldProps) {
+  const [error, setError] = useState<string | null>(null);
+
+  const handleAudio = async (audio: File) => {
+    setError(null);
+    try {
+      onChange(await prepareClip(audio));
+    } catch {
+      onChange(null);
+      setError("This file has no sound the browser can read. Try an MP3, WAV or M4A.");
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-2">
+        <p className="text-sm font-medium">Voice sample</p>
+        <p className="text-sm text-muted-foreground">
+          30 to 60 seconds of one person speaking in a quiet room. Your text is spoken in the same voice and tone.
+        </p>
+      </div>
+      <AudioSourceInput label="Voice sample" maxSeconds={CLIP_SECONDS.max} onSelect={handleAudio} />
+      {error && <Message isError>{error}</Message>}
+      {clip && <ClipPreview clip={clip} />}
+      <details className="space-y-3">
+        <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">Something to read aloud when you record</summary>
+        <ReadAloud text={READING_SCRIPT} language="bn" />
+      </details>
+    </div>
+  );
+}

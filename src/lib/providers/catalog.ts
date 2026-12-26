@@ -23,6 +23,8 @@ interface ProviderInfo {
   isCustom: boolean;
   // The sentence a speaker has to read aloud before this API clones their voice.
   consentSentence?: Record<LanguageCode, string>;
+  // What to know before cloning with it.
+  cloneNote?: string;
   // Used until the user types another model name. Empty when they have to.
   transcribeModel: string;
   translateModel: string;
@@ -64,12 +66,14 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     addedModelsFor: "speak",
     isCustom: false,
     consentSentence: GOOGLE_CONSENT,
+    cloneNote: "Google only clones voices for projects on a paid tier. With a free key, use another API here, such as Fish Audio.",
     transcribeModel: "gemini-transcribe-1",
     translateModel: "gemini-3.8-flash",
   },
   cartesia: {
     label: "Cartesia",
     summary: "Speaks Bangla and turns speech into text. Cloning needs a paid plan.",
+    cloneNote: "Cartesia only clones voices on a paid plan.",
     defaultBaseUrl: "https://api.cartesia.ai",
     keyUrl: "https://play.cartesia.ai/keys",
     tasks: ["speak", "clone", "transcribe"],

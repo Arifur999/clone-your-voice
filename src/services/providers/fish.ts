@@ -103,7 +103,8 @@ export const fishProvider: SpeechProvider = {
     form.set("title", name);
     form.set("voices", clip);
     const response = await callProvider(connection, "/model", { method: "POST", body: form, timeoutMs: TIMEOUT_MS.clone });
-    return { isReady: ((await response.json()) as FishVoice).state === "trained" };
+    const { id, isReady } = toVoice((await response.json()) as FishVoice, true);
+    return { id, isReady };
   },
 
   async deleteVoice(connection, voiceId) {

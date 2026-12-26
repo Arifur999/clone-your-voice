@@ -150,7 +150,7 @@ export const googleProvider: SpeechProvider = {
       return { mime_type: "audio/wav", data: wav.toString("base64") };
     };
     const [source_audio, consent_audio] = await Promise.all([toPart(clip), toPart(consentClip)]);
-    await request(connection, "/voices", {
+    const response = await request(connection, "/voices", {
       ...jsonBody({
         store: true,
         voice: {
@@ -162,7 +162,7 @@ export const googleProvider: SpeechProvider = {
       }),
       timeoutMs: TIMEOUT_MS.clone,
     });
-    return { isReady: true };
+    return { id: ((await response.json()) as GoogleVoice).id, isReady: true };
   },
 
   async deleteVoice(connection, voiceId) {
