@@ -1,0 +1,87 @@
+# Builds the Windows app on GitHub's own computers, straight from helper/. Started by hand, it
+# also has the app signed by SignPath and puts the signed file on the website.
+# helper/SIGNING.md says how to set that up. Until then it only builds.
+name: Windows app
+
+on:
+  push:
+    branches: [main]
+    paths: [helper/**, .github/workflows/windows-app.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      is-signed: ${{ steps.sign.outcome == 'success' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build
+        id: build
+        shell: bash
+        run: |
+          node helper/build.mjs
+          echo "version=$(node -p "require('./src/lib/computer/helperFile.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Keep the unsigned app
+        id: unsigned
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned
+          path: public/Voice-TTS.exe
+          if-no-files-found: error
+      # It waits here until somebody approves the request on SignPath.
+      - name: Sign
+        id: sign
+        if: github.event_name == 'workflow_dispatch' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: clone-your-voice
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          parameters: |
+            version: "${{ steps.build.outputs.version }}"
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+      - name: Check the signature
+        if: steps.sign.outcome == 'success'
+        shell: bash
+        run: |
+          cp signed/Voice-TTS.exe public/Voice-TTS.exe
+          node helper/describe.mjs --signed
+      - name: Keep the signed app
+        if: steps.sign.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: signed
+          path: |
+            public/Voice-TTS.exe
+            src/lib/computer/helperFile.json
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: needs.build.outputs.is-signed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: signed
+      # Vercel puts every commit on main online.
+      - name: Put it on the website
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/Voice-TTS.exe src/lib/computer/helperFile.json
+          git commit -m "Offer the signed Windows app"
+          git push

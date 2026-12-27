@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import type { AppText } from "@/lib/i18n/text";
 import { TERMS_PAGE } from "@/lib/terms";
 import { cn } from "@/lib/utils";
+import { LEARNING_VIDEO } from "@/lib/welcome";
 
 interface NavLink {
   href: string;
@@ -130,9 +131,10 @@ export function AppHeader({ userName, isOwner = false }: AppHeaderProps) {
             {t("Sign out")}
           </Button>
         </form>
-        <Link href={TERMS_PAGE} className="-mt-3 pb-1 pl-3 text-xs text-muted-foreground underline-offset-4 outline-none hover:underline focus-visible:underline">
-          {t("Terms and privacy")}
-        </Link>
+        <p className="-mt-3 flex flex-wrap gap-x-4 pb-1 pl-3 text-xs text-muted-foreground [&_a]:underline-offset-4 [&_a]:outline-none [&_a:focus-visible]:underline [&_a:hover]:underline">
+          <Link href={LEARNING_VIDEO}>{t("Learning video")}</Link>
+          <Link href={TERMS_PAGE}>{t("Terms and privacy")}</Link>
+        </p>
       </div>
     </header>
   );

@@ -3,7 +3,7 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HELPER_VERSION } from "@/lib/computer/helperVersion";
+import { HELPER } from "@/lib/computer/helperVersion";
 import { planVersion } from "@/lib/tts/version";
 import type { HelperAnswer, HelperTask, StudioPower } from "@/types/computer.types";
 import type { User } from "@/types/user.types";
@@ -479,7 +479,7 @@ describe("files on the computer", () => {
     const token = await link(RAHIM);
     await ask(token);
     expect(await readComputerView(RAHIM)).toMatchObject({ folders: null, hasOldHelper: true });
-    await ask(token, "off", [], { version: HELPER_VERSION, folders: [folder] });
+    await ask(token, "off", [], { version: HELPER.version, folders: [folder] });
     expect(await readComputerView(RAHIM)).toMatchObject({ folders: [folder], hasOldHelper: false });
   });
 

@@ -6,6 +6,7 @@ import { useT } from "@/components/shared/Language";
 import { Button } from "@/components/ui/button";
 import type { AppText } from "@/lib/i18n/text";
 import { findNextStep, SETUP_STEPS, type SetupStep } from "@/lib/local/setup";
+import { LEARNING_VIDEO } from "@/lib/welcome";
 import { Done } from "./Done";
 import { StepList } from "./StepList";
 
@@ -26,9 +27,14 @@ function Welcome({ next }: { next: SetupStep }) {
           </li>
         ))}
       </ul>
-      <Button asChild size="lg">
-        <Link href={SETUP_STEPS[next.id].href}>{t("Start")}</Link>
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button asChild size="lg">
+          <Link href={SETUP_STEPS[next.id].href}>{t("Start")}</Link>
+        </Button>
+        <Button asChild size="lg" variant="outline">
+          <Link href={LEARNING_VIDEO}>{t("Watch how it is done")}</Link>
+        </Button>
+      </div>
     </section>
   );
 }

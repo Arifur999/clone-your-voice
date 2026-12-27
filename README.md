@@ -2,8 +2,11 @@
 
 A personal text-to-speech app that speaks in your own cloned voice, as a website and as a Windows app with the same panel. The voice comes from free models on your own computer, or from a voice API with your own key. Nothing is sold here: no credits and no payments. The screens are in English and Bangla, with a switch at the top.
 
+**[See what it does, hear an example and watch the learning video](https://clone-your-voice.vercel.app/welcome)**, or open the [learning video](public/learn/en.mp4) here ([বাংলায়](public/learn/bn.mp4)).
+
 | Screen | What it does |
 |---|---|
+| Welcome | What somebody sees who is not signed in: an example to hear, the learning video, the Windows app and answers to common questions |
 | Voice panel | Choose a ready voice, one you gave before or a new one, then a model, and write up to 20,000 characters, from 0.7x to 1.3x speed. Long text is made in parts and joined into one MP3 |
 | Change audio | Opens finished speech or a dialogue again. Correct a text, let a part be spoken again, add or remove parts. Only those parts are made, and the old audio stays. When a long text stopped halfway, the rest is made here too |
 | Dialogue | Several lines, each with its own voice, as one MP3 |
@@ -40,7 +43,7 @@ VoiceStudio is a separate, free app (AGPL-3.0) that runs open voice models. It t
 
 ### With the Windows app, also from your phone
 
-1. Download **Voice TTS** on the page **On your computer** and open it (Windows 10 or 11, 1.4 MB). Windows does not know it, so it may warn you: press **More info** and **Run anyway**. It installs itself for your Windows account only.
+1. Download **Voice TTS** on the first page or on the page **On your computer** and open it (Windows 10 or 11, 1.4 MB). Windows does not know it, so it may warn you: press **More info** and **Run anyway**. It installs itself for your Windows account only.
 2. Sign in inside the app, with the same account as on the website, and press **Connect**. If VoiceStudio is missing, one more click downloads and installs it. The first time, VoiceStudio asks its own questions in its own window.
 3. The page **Voice model** shows what your computer has (processor, memory, graphics card, free space), recommends the model with the best result on it, and lists every other voice model of VoiceStudio. Download one, or cancel or delete it, with one click. A few need steps by hand or another kind of computer, and say so.
 4. From then on everything works in the app and on the website, from any device: give a voice, write a text, listen, change it.
@@ -132,7 +135,9 @@ A linked computer is in `computer.json`, with its token only as a hash, and its 
 
 `npm run dev:mock` starts the app with fake providers that return test tones. The password is in `.env.mock`, and the base URLs to use are at the top of `scripts/dev-mock.mjs`. `node scripts/mock-voicestudio.mjs` is a fake VoiceStudio, for the page **On your computer**.
 
-The Windows app is in `helper/`, in C# for the .NET Framework that every Windows 10 and 11 has. It shows the website in Microsoft's WebView2, which Windows 11 and most of Windows 10 have. Without it, the app has a small window of its own and is connected with a code. `npm run build:helper` compiles it to `public/Voice-TTS.exe` with the compiler that comes with Windows. `--portable <folder>` starts it without installing anything, to try it.
+The Windows app is in `helper/`, in C# for the .NET Framework that every Windows 10 and 11 has. It shows the website in Microsoft's WebView2, which Windows 11 and most of Windows 10 have. Without it, the app has a small window of its own and is connected with a code. `npm run build:helper` compiles it to `public/Voice-TTS.exe` with the compiler that comes with Windows. `--portable <folder>` starts it without installing anything, to try it. On GitHub, `windows-app.yml` builds it again for every change in `helper/`.
+
+It is not signed yet, because a certificate needs the identity of a person. [helper/SIGNING.md](helper/SIGNING.md) has the two ways to get one, and `npm run sign:helper` signs with it.
 
 ## Add a provider in code
 
@@ -146,4 +151,4 @@ Every text on the screen is in `src/lib/i18n/bn.ts`, the English next to the Ban
 
 ## License
 
-[MIT](LICENSE). On Vercel the app downloads a build of [FFmpeg](https://ffmpeg.org), which has its own license (GPL). The Windows app contains Microsoft's WebView2, whose license is in `helper/webview2/LICENSE.txt`.
+[MIT](LICENSE). On Vercel the app downloads a build of [FFmpeg](https://ffmpeg.org), which has its own license (GPL). The Windows app contains Microsoft's WebView2, whose license is in `helper/webview2/LICENSE.txt`. The voices in `public/learn/` were made with [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice), a model for non-commercial use (CC BY-NC 4.0), so use those recordings and videos only that way.

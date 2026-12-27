@@ -8,6 +8,7 @@
     "dev:mock": "node --env-file=.env.mock scripts/dev-mock.mjs",
     "build": "next build",
     "build:helper": "node helper/build.mjs",
+    "sign:helper": "node helper/sign.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",

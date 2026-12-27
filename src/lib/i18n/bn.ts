@@ -929,4 +929,78 @@ export const bn = {
   "You reached this month's limit of {count} files. It starts again next month.": "এই মাসের {count}টি ফাইলের সীমা শেষ। আগামী মাসে আবার শুরু হবে।",
   "The storage of this app is full. Delete some audio, or ask the owner.": "এই অ্যাপের জায়গা ভরে গেছে। কিছু অডিও মুছুন, নয়তো মালিককে জানান।",
   "This app saved as many files as it may this month. It starts again next month.": "এই মাসে অ্যাপটি যত ফাইল সেভ করতে পারে তা শেষ। আগামী মাসে আবার শুরু হবে।",
+
+  // The page for people who do not know the app yet
+  "Any text, in your own voice": "যেকোনো লেখা, আপনার নিজের গলায়",
+  "Give a short recording once. After that you only type, and your own computer speaks it in your voice, for free.":
+    "একবার ছোট একটি রেকর্ডিং দিন। এরপর শুধু লিখবেন, আর আপনার নিজের কম্পিউটার তা আপনার গলায় পড়ে শোনাবে, বিনা খরচে।",
+  "Download for Windows": "Windows-এর জন্য ডাউনলোড করুন",
+  "The app is for Windows 10 and 11. The website works in every browser, also on a phone.":
+    "অ্যাপটি Windows 10 ও 11-এর জন্য। ওয়েবসাইট যেকোনো ব্রাউজারে চলে, ফোনেও।",
+  "Listen to an example": "একটি উদাহরণ শুনুন",
+  "The recording that was given": "যে রেকর্ডিং দেওয়া হয়েছে",
+  "A typed text, in the same voice": "একই গলায়, লেখা থেকে বানানো",
+  "Listen: {title}": "শুনুন: {title}",
+  "Stop: {title}": "থামান: {title}",
+  "A computer made both voices, so no real person is heard here. The second one comes from OmniVoice, a free model that can run on your computer.":
+    "দুটি গলাই কম্পিউটারে বানানো, এখানে কোনো আসল মানুষের গলা নেই। পরেরটি বানিয়েছে OmniVoice, একটি ফ্রি মডেল যা আপনার কম্পিউটারেও চলতে পারে।",
+  "Learning video": "শেখার ভিডিও",
+  "Learn it in two minutes": "দুই মিনিটে শিখে নিন",
+  "From the first account to your own voice, step by step. The waiting is left out.": "অ্যাকাউন্ট খোলা থেকে নিজের গলা পাওয়া পর্যন্ত, ধাপে ধাপে। অপেক্ষার সময়টুকু বাদ দেওয়া হয়েছে।",
+  "Watch how it is done": "কীভাবে করবেন, ভিডিওতে দেখুন",
+  "Parts of the video": "ভিডিওর অংশগুলো",
+  "Make an account": "অ্যাকাউন্ট খোলা",
+  "Install the Windows app": "Windows অ্যাপ বসানো",
+  "Clone your voice": "নিজের ভয়েস ক্লোন করা",
+  "Hear the result": "ফল শোনা",
+  "Use it again, also from your phone": "আবার ব্যবহার করা, ফোন থেকেও",
+  "What you can make": "যা যা বানাতে পারবেন",
+  "Give a recording of 30 to 60 seconds, and any text is spoken in that voice.": "30 থেকে 60 সেকেন্ডের একটি রেকর্ডিং দিন, এরপর যেকোনো লেখা সেই গলায় শুনুন।",
+  "Write up to 20,000 characters. Correct a sentence later, and only that part is made again.":
+    "20,000 অক্ষর পর্যন্ত লিখুন। পরে একটি বাক্য ঠিক করলে শুধু সেই অংশটুকু আবার বানানো হয়।",
+  "Two ways to make the voice": "ভয়েস বানানোর দুটি উপায়",
+  "Take one of them or both. You can change at any time.": "যেকোনো একটি নিন, বা দুটোই। যখন খুশি বদলাতে পারবেন।",
+  "On your own computer": "নিজের কম্পিউটারে",
+  "With a voice API": "ভয়েস API দিয়ে",
+  Price: "খরচ",
+  Free: "ফ্রি",
+  "What the API asks. Some have a free plan": "API যা নেয়। কোনো কোনোটির ফ্রি প্ল্যান আছে",
+  "You need": "যা লাগবে",
+  "Windows 10 or 11, and about 10 GB of free space": "Windows 10 বা 11, আর প্রায় 10 GB খালি জায়গা",
+  "The key of a voice API, such as Google Gemini or Fish Audio": "কোনো ভয়েস API-এর key, যেমন Google Gemini বা Fish Audio",
+  "A sentence takes": "একটি বাক্যে সময় লাগে",
+  "A few seconds with a strong graphics card, a minute or more without one": "শক্তিশালী গ্রাফিক্স কার্ড থাকলে কয়েক সেকেন্ড, না থাকলে এক মিনিট বা বেশি",
+  "A few seconds": "কয়েক সেকেন্ড",
+  "Yes, with the model OmniVoice, but not to earn money with": "হ্যাঁ, OmniVoice মডেলে, তবে টাকা আয়ের কাজে নয়",
+  "Depends on the API": "API-এর ওপর নির্ভর করে",
+  "The Windows app": "Windows অ্যাপ",
+  "It shows this same panel in a window of its own, and lets your computer make the voices. It is only installed for your own Windows account, and you remove it like any other program.":
+    "এই একই প্যানেল অ্যাপটির নিজের উইন্ডোতে দেখা যায়, আর এটি থাকলেই আপনার কম্পিউটার ভয়েস বানাতে পারে। শুধু আপনার Windows অ্যাকাউন্টের জন্য বসে, আর অন্য যেকোনো প্রোগ্রামের মতোই সরানো যায়।",
+  For: "কোথায় চলবে",
+  "Windows 10 and 11": "Windows 10 ও 11",
+  Version: "সংস্করণ",
+  Signature: "ডিজিটাল সই",
+  "Signed by {name}": "সই করেছে {name}",
+  "Not signed yet": "এখনো সই করা হয়নি",
+  "When Windows warns you": "Windows সতর্ক করলে",
+  "Only do that with the file from this website. To be sure, type this in PowerShell, in the folder of the file. It has to show the same SHA-256 as above.":
+    "শুধু এই ওয়েবসাইট থেকে নেওয়া ফাইলেই এমন করবেন। নিশ্চিত হতে চাইলে ফাইলটির ফোল্ডারে PowerShell খুলে এটি লিখুন। ওপরের SHA-256-এর সাথে হুবহু মিলতে হবে।",
+  "Code signing policy": "সই করার নিয়ম",
+  "The app is made from the public source code, and only the owner of that project may bring out a new version.":
+    "অ্যাপটি সবার জন্য খোলা সোর্স কোড থেকে বানানো, আর নতুন সংস্করণ শুধু সেই প্রজেক্টের মালিকই বের করতে পারেন।",
+  "See the source code on GitHub": "GitHub-এ সোর্স কোড দেখুন",
+  "Common questions": "সাধারণ কিছু প্রশ্ন",
+  "Is it really free?": "সত্যিই কি ফ্রি?",
+  "Yes. Nothing is sold here, and the free models run on your own computer. If you use a voice API, you pay that company and not this app.":
+    "হ্যাঁ। এখানে কিছু বিক্রি হয় না, আর ফ্রি মডেলগুলো আপনার নিজের কম্পিউটারেই চলে। কোনো ভয়েস API ব্যবহার করলে টাকা সেই কোম্পানি নেবে, এই অ্যাপ নয়।",
+  "Whose voice may I clone?": "কার গলা ক্লোন করতে পারব?",
+  "Who can reach my computer?": "আমার কম্পিউটার কে দেখতে পাবে?",
+  "Only you, with your account. You choose the folders yourself, and their recordings can be opened but not changed or deleted.":
+    "শুধু আপনি, নিজের অ্যাকাউন্ট দিয়ে। কোন ফোল্ডার দেখা যাবে তা আপনিই ঠিক করেন। সেখানকার রেকর্ডিং খোলা যায়, কিন্তু বদলানো বা মোছা যায় না।",
+  "What if my computer is off?": "কম্পিউটার বন্ধ থাকলে কী হবে?",
+  "Then the work waits, and is done when the computer is on with the app open. With a voice API you do not need the computer.":
+    "কাজটি অপেক্ষা করবে। কম্পিউটার আর অ্যাপ চালু হলেই হয়ে যাবে। ভয়েস API দিয়ে করলে কম্পিউটার লাগে না।",
+  "Do my texts and recordings stay on my computer?": "আমার লেখা আর রেকর্ডিং কি শুধু আমার কম্পিউটারেই থাকে?",
+  "The voice is made on your computer, but the text and the audio pass through this website, and the audio is saved in your account until you delete it. The terms list everything that is saved.":
+    "ভয়েস আপনার কম্পিউটারেই তৈরি হয়, তবে লেখা আর অডিও এই ওয়েবসাইট হয়ে যায়, আর অডিওটি আপনি না মোছা পর্যন্ত আপনার অ্যাকাউন্টে সেভ থাকে। কী কী সেভ হয়, তার পুরো তালিকা শর্তের পাতায় আছে।",
 };

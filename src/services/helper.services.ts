@@ -1,5 +1,5 @@
 import "server-only";
-import { HELPER_VERSION } from "@/lib/computer/helperVersion";
+import { HELPER } from "@/lib/computer/helperVersion";
 import type { HelperAnswer, HelperOrders } from "@/types/computer.types";
 import type { User } from "@/types/user.types";
 import { listCalls, saveCallAnswer } from "./computerCalls.services";
@@ -44,7 +44,7 @@ export const giveOrders = async (user: User, computer: SavedComputer, { busy, ..
     isIdle: lookSeconds !== null,
     idleSeconds: lookSeconds ?? computer.lookSeconds,
     wake: computer.wake,
-    newestVersion: HELPER_VERSION,
+    newestVersion: HELPER.version,
   };
 };
 

@@ -7,10 +7,10 @@ import { execFileSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { describeProgram, PROGRAM } from "./describe.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const compiler = path.join(process.env.SystemRoot ?? "C:/Windows", "Microsoft.NET/Framework64/v4.0.30319/csc.exe");
-const output = path.resolve(here, "../public/Voice-TTS.exe");
 const webview = path.join(here, "webview2");
 const parts = readdirSync(webview).filter((file) => file.endsWith(".dll"));
 const libraries = ["System", "System.Core", "System.Drawing", "System.Net.Http", "System.Security", "System.Web.Extensions", "System.Windows.Forms"];
@@ -24,7 +24,7 @@ execFileSync(
     "/optimize+",
     "/warnaserror+",
     "/codepage:65001",
-    `/out:${output}`,
+    `/out:${PROGRAM}`,
     `/win32icon:${path.join(here, "app.ico")}`,
     `/win32manifest:${path.join(here, "app.manifest")}`,
     ...libraries.map((name) => `/reference:${name}.dll`),
@@ -34,4 +34,5 @@ execFileSync(
   ],
   { stdio: "inherit" },
 );
-console.log(`Made ${path.relative(process.cwd(), output)}`);
+const { version } = describeProgram();
+console.log(`Made ${path.relative(process.cwd(), PROGRAM)}, version ${version}, without a signature`);
