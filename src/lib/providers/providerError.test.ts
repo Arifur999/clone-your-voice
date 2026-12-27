@@ -13,6 +13,7 @@ describe("describeProviderError", () => {
     [503, "not json", "overloaded"],
     [403, { error_code: "plan_upgrade_required", message: "Upgrade to clone voices" }, "Upgrade to clone voices"],
     [400, { error: { message: "Unknown voice" } }, "Unknown voice"],
+    [403, { code: "api_key_scope_forbidden", required_scope: "models:write", message: "This API key is missing required scope: models:write." }, "turn on models:write"],
     [404, { detail: "Not Found" }, "Not Found"],
     [422, { detail: [{ msg: "Prompt is too long" }] }, "Prompt is too long"],
     [422, { detail: [] }, "error 422"],

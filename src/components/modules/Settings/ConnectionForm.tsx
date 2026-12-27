@@ -108,6 +108,7 @@ export function ConnectionForm({ connection, onClose }: ConnectionFormProps) {
                   {t("Get a {api} key", { api: info.label })}
                 </a>
               )}
+              {info.keyNote && <span className="mt-1 block">{t(info.keyNote)}</span>}
             </>
           }
         >

@@ -1,7 +1,7 @@
 import type { AppText } from "@/lib/i18n/text";
 
 // Turns any provider's error response into one sentence that says what to do.
-// Shapes seen: Fish { status, message }, Cartesia { error_code, title, message },
+// Shapes seen: Fish { status, message } or { code, required_scope, message }, Cartesia { error_code, title, message },
 // OpenAI { error: { message, code } }, Google the same but sometimes inside a list,
 // fal { detail: "..." } or { detail: [{ msg }] }.
 
@@ -11,6 +11,7 @@ const readBody = (body: unknown) => {
   const root = ((Array.isArray(body) ? body[0] : body) ?? {}) as Record<string, unknown>;
   const nested = (typeof root.error === "object" && root.error !== null ? root.error : {}) as Record<string, unknown>;
   return {
+    missingScope: readString(root.required_scope),
     code: readString(root.error_code) ?? readString(nested.code),
     message: readString(nested.message) ?? readString(root.message) ?? readString(root.error) ?? readString(root.detail) ?? readString((root.detail as { msg?: unknown }[] | undefined)?.[0]?.msg),
   };
@@ -19,7 +20,10 @@ const readBody = (body: unknown) => {
 const NO_CREDIT_CODES = new Set(["quota_exceeded", "insufficient_quota", "insufficient_balance"]);
 
 export const describeProviderError = (api: string, httpStatus: number, body: unknown): AppText => {
-  const { code, message } = readBody(body);
+  const { missingScope, code, message } = readBody(body);
+  if (missingScope) {
+    return { key: "{api} did not give this key the permission {scope}. Edit the key on their site, turn on {scope}, save it, and try again in a minute.", values: { api, scope: missingScope } };
+  }
   if (httpStatus === 402 || NO_CREDIT_CODES.has(code ?? "")) return { key: "{api} says there is not enough credit for this.", values: { api } };
   // Google answers a wrong key with 400 instead of 401.
   if (httpStatus === 401 || message?.startsWith("API key not valid")) return { key: "{api} rejected the API key. Check it in API settings.", values: { api } };

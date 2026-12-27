@@ -16,6 +16,8 @@ interface ProviderInfo {
   summary: AppText;
   defaultBaseUrl: string;
   keyUrl: string | null;
+  // What the key must be allowed to do, when its site lets people choose that.
+  keyNote?: AppText;
   tasks: readonly Task[];
   models: Partial<Record<ModelTask, ModelOption[]>>;
   // Where model ids that the user adds in API settings show up.
@@ -39,6 +41,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     summary: "Speaks Bangla, clones voices, turns speech into text. Has a free model with fair-use limits.",
     defaultBaseUrl: "https://api.fish.audio",
     keyUrl: "https://fish.audio/app/api-keys",
+    keyNote: "The key needs these permissions: tts:write, models:read, models:write and stt:write. Without models:write it cannot clone a voice.",
     tasks: ["speak", "clone", "transcribe"],
     models: {
       speak: [

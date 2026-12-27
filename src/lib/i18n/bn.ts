@@ -320,6 +320,8 @@ export const bn = {
   "API key (optional)": "API key (না দিলেও চলে)",
   "Leave empty to keep the saved key.": "খালি রাখলে আগের key-ই থাকবে।",
   "Stored encrypted on the server that runs this app.": "অ্যাপটি যে সার্ভারে চলে, সেখানে এনক্রিপ্ট করে রাখা হয়।",
+  "The key needs these permissions: tts:write, models:read, models:write and stt:write. Without models:write it cannot clone a voice.":
+    "key-তে এই অনুমতিগুলো লাগবে: tts:write, models:read, models:write আর stt:write। models:write না থাকলে ভয়েস ক্লোন হবে না।",
   "Get a {api} key": "{api}-এর key নিন",
   Voices: "ভয়েস",
   "The voice names this API accepts, separated with commas.": "এই API যেসব ভয়েসের নাম নেয়, কমা দিয়ে আলাদা করে লিখুন।",
@@ -392,6 +394,8 @@ export const bn = {
   "{api} says there is not enough credit for this.": "{api} জানাচ্ছে, এর জন্য যথেষ্ট ক্রেডিট নেই।",
   "{api} rejected the API key. Check it in API settings.": "{api} এই API key নেয়নি। API সেটিংসে গিয়ে দেখুন।",
   "{api} is busy, or its request limit is used up. Try again in a minute.": "{api} এখন ব্যস্ত, নয়তো ব্যবহারের সীমা শেষ। এক মিনিট পরে আবার চেষ্টা করুন।",
+  "{api} did not give this key the permission {scope}. Edit the key on their site, turn on {scope}, save it, and try again in a minute.":
+    "{api}-এর এই key-তে {scope} অনুমতি নেই। ওদের সাইটে key-টি এডিট করে {scope} চালু করুন, সেভ করুন, তারপর এক মিনিট পরে আবার চেষ্টা করুন।",
   "{api} is overloaded right now. It is not about your key or plan. Try again in a minute.":
     "{api}-এ এখন খুব চাপ। এটি আপনার key বা প্ল্যানের সমস্যা নয়। এক মিনিট পরে আবার চেষ্টা করুন।",
   "{api} had a problem on its side. Try again in a minute.": "{api}-এর নিজের দিকে সমস্যা হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।",
