@@ -4,10 +4,10 @@ import { Download, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
+import { ProgressBar } from "@/components/shared/ProgressBar";
 import { Button } from "@/components/ui/button";
 import { useQuickAction } from "@/hooks/useQuickAction";
 import type { ModelState } from "@/lib/local/studio";
-import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/types/tts.types";
 
 interface DownloadStateProps {
@@ -30,16 +30,7 @@ export function DownloadState({ name, sizeGb, state, isMain = false, onDownload,
   if (state.step === "downloading") {
     return (
       <div className="w-full max-w-xs space-y-1">
-        <div
-          role="progressbar"
-          aria-label={t("Downloading {name}", { name })}
-          aria-valuenow={state.percent ?? undefined}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="h-2 min-w-40 overflow-hidden rounded-full bg-muted"
-        >
-          <div className={cn("h-full rounded-full bg-primary transition-[width]", state.percent === null && "animate-pulse")} style={{ width: `${state.percent ?? 100}%` }} />
-        </div>
+        <ProgressBar label={t("Downloading {name}", { name })} percent={state.percent} />
         <p className="text-sm text-muted-foreground tabular-nums">{state.percent === null ? t("Downloading...") : t("Downloading, {percent}%", { percent: state.percent })}</p>
       </div>
     );

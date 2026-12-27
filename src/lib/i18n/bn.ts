@@ -199,8 +199,8 @@ export const bn = {
   "Voice deleted": "ভয়েস মোছা হয়েছে",
 
   // Text to speech and dialogue
-  "Add a voice API to start. Fish Audio speaks Bangla, clones voices and has a free model.":
-    "শুরু করতে একটি ভয়েস API যোগ করুন। Fish Audio বাংলা বলে, ভয়েস ক্লোন করে, আর এর একটি ফ্রি মডেল আছে।",
+  "Choose what speaks your text: a voice API, or a free model on your own computer.":
+    "আপনার লেখা কে পড়ে শোনাবে, সেটা বেছে নিন: একটি ভয়েস API, নয়তো নিজের কম্পিউটারের ফ্রি মডেল।",
   "Voice for line {number}": "লাইন {number}-এর ভয়েস",
   "Move line {number} up": "লাইন {number} ওপরে নিন",
   "Move line {number} down": "লাইন {number} নিচে নিন",
@@ -361,8 +361,6 @@ export const bn = {
   "Free voice models that run on your own computer. No key, no limit, and your voice stays with you.":
     "নিজের কম্পিউটারে চলে এমন ফ্রি ভয়েস মডেল। কোনো key লাগে না, কোনো সীমা নেই, আর আপনার ভয়েস আপনার কাছেই থাকে।",
   "No key? Use a free model on your computer": "Key নেই? নিজের কম্পিউটারে ফ্রি মডেল চালান",
-  "This website cannot reach your computer. The models work when the app runs on the same computer as VoiceStudio.":
-    "এই ওয়েবসাইট আপনার কম্পিউটারে পৌঁছাতে পারে না। যে কম্পিউটারে VoiceStudio আছে, অ্যাপটিও সেখানে চালালে মডেলগুলো কাজ করবে।",
   "Only the owner of this app can use the models of the computer it runs on. On your own computer, run the app yourself.":
     "অ্যাপটি যে কম্পিউটারে চলছে, তার মডেল শুধু অ্যাপের মালিক ব্যবহার করতে পারেন। নিজের কম্পিউটারে চাইলে অ্যাপটি নিজে চালান।",
   "Your computer": "আপনার কম্পিউটার",
@@ -426,7 +424,6 @@ export const bn = {
   "In use": "ব্যবহার হচ্ছে",
   "Ready. This model is now in the lists of every page.": "তৈরি। মডেলটি এখন সব পেজের তালিকায় আছে।",
   "The model could not be chosen.": "মডেলটি বেছে নেওয়া যায়নি।",
-  "Only the owner of this app can use models on this computer.": "এই কম্পিউটারের মডেল শুধু অ্যাপের মালিক ব্যবহার করতে পারেন।",
   "Your VoiceStudio does not know this model. Update it.": "আপনার VoiceStudio এই মডেল চেনে না। VoiceStudio আপডেট করুন।",
   "VoiceStudio says: {reason}": "VoiceStudio বলছে: {reason}",
   "Set this one up inside VoiceStudio, under Model Catalogue. It says: {reason}": "এটি VoiceStudio-র ভেতরে Model Catalogue থেকে সেটআপ করুন। সেখানে লেখা: {reason}",
@@ -437,6 +434,79 @@ export const bn = {
     "নমুনার প্রথম 10 সেকেন্ডের মতো শুনে ভয়েস কপি হয়, তাই শুরুটা পরিষ্কার কথা দিয়ে করুন।",
   "Download a speech-to-text model first, on the page On your computer. Cloning needs it too, to know what the sample says.":
     "আগে “নিজের কম্পিউটার” পেজ থেকে কথা থেকে লেখার মডেলটি ডাউনলোড করুন। নমুনায় কী বলা হয়েছে তা জানতে ক্লোনের জন্যও এটি লাগে।",
+
+  // A linked computer
+  "Link your computer": "আপনার কম্পিউটার যুক্ত করুন",
+  "Install a small helper on your Windows computer once. After that you do everything from this website, also from your phone, and your computer makes the voice.":
+    "Windows কম্পিউটারে একবার একটি ছোট অ্যাপ বসান। এরপর সব কাজ এই ওয়েবসাইট থেকেই হবে, ফোন থেকেও। কথা বানাবে আপনার কম্পিউটার।",
+  "Download the helper on the computer you want to link": "যে কম্পিউটার যুক্ত করবেন, সেখানে ছোট অ্যাপটি ডাউনলোড করুন",
+  "Download the helper for Windows": "Windows-এর ছোট অ্যাপ ডাউনলোড করুন",
+  "Open the downloaded file": "ডাউনলোড হওয়া ফাইলটি খুলুন",
+  "Windows does not know this small app yet, so it may warn you. Then press More info and Run anyway.":
+    "Windows এই নতুন ছোট অ্যাপটি এখনো চেনে না, তাই সতর্ক করতে পারে। তখন More info, তারপর Run anyway চাপুন।",
+  "Type this code into the helper": "এই কোডটি ছোট অ্যাপে লিখুন",
+  "Show my code": "আমার কোড দেখান",
+  "Get a new code": "নতুন কোড নিন",
+  Code: "কোড",
+  "Code copied": "কোড কপি হয়েছে",
+  "The browser did not allow copying. Type the code instead.": "ব্রাউজার কপি করতে দেয়নি। কোডটি হাতে লিখুন।",
+  "It works once, for 10 minutes. This page changes by itself when the computer is linked.":
+    "কোডটি 10 মিনিট, একবারই কাজ করবে। কম্পিউটার যুক্ত হলে এই পেজ নিজেই বদলে যাবে।",
+  "This code is too old. Get a new one.": "এই কোডের সময় শেষ। নতুন কোড নিন।",
+  "The code could not be made.": "কোড বানানো যায়নি।",
+  "Link the computer first. Then you can download this model right here.": "আগে কম্পিউটারটি যুক্ত করুন। এরপর এখান থেকেই মডেলটি ডাউনলোড করতে পারবেন।",
+  "The small app that links a computer only exists for Windows so far. On this one, the models work when the app itself runs next to VoiceStudio.":
+    "কম্পিউটার যুক্ত করার ছোট অ্যাপ এখন শুধু Windows-এ চলে। এই কম্পিউটারে মডেল চালাতে হলে VoiceStudio-র পাশে পুরো অ্যাপটিই চালাতে হবে।",
+  "{name} is connected": "{name} যুক্ত আছে",
+  "Connecting to {name}...": "{name}-এর সাথে যোগাযোগ করা হচ্ছে...",
+  "{name} does not answer": "{name} সাড়া দিচ্ছে না",
+  "Turn the computer on and open the helper. What you send now waits until then.":
+    "কম্পিউটার চালু করে ছোট অ্যাপটি খুলুন। এখন যা পাঠাবেন, তা ততক্ষণ অপেক্ষা করবে।",
+  "VoiceStudio is on and ready.": "VoiceStudio চালু আছে, কাজের জন্য তৈরি।",
+  "VoiceStudio is starting. The first time it may take many minutes.": "VoiceStudio চালু হচ্ছে। প্রথমবার অনেক মিনিট লাগতে পারে।",
+  "VoiceStudio is off. It starts by itself when you generate audio.": "VoiceStudio বন্ধ আছে। অডিও বানাতে দিলে নিজেই চালু হবে।",
+  "VoiceStudio is not installed there yet.": "সেখানে এখনো VoiceStudio বসানো হয়নি।",
+  "VoiceStudio did not start. Open it on your computer to see what it says.": "VoiceStudio চালু হয়নি। কম্পিউটারে সেটি খুলে দেখুন কী লেখা আছে।",
+  "VoiceStudio is not installed on your computer. Install it on the page On your computer.":
+    "আপনার কম্পিউটারে VoiceStudio নেই। ‘নিজের কম্পিউটার’ পেজ থেকে ইনস্টল করুন।",
+  "Turn VoiceStudio on": "VoiceStudio চালু করুন",
+  "Turn VoiceStudio off": "VoiceStudio বন্ধ করুন",
+  "VoiceStudio is starting": "VoiceStudio চালু হচ্ছে",
+  "VoiceStudio is closing": "VoiceStudio বন্ধ হচ্ছে",
+  "VoiceStudio needs much memory. After 10 minutes without work it closes by itself, unless its window is open on the computer.":
+    "VoiceStudio অনেক মেমরি নেয়। 10 মিনিট কাজ না থাকলে নিজেই বন্ধ হয়ে যায়। তবে কম্পিউটারে তার উইন্ডো খোলা থাকলে বন্ধ হয় না।",
+  "Your computer is still making audio. Wait for it, or cancel it first.": "আপনার কম্পিউটার এখনো অডিও বানাচ্ছে। শেষ হতে দিন, নয়তো আগে বাতিল করুন।",
+  "The computer could not be asked.": "কম্পিউটারকে বলা যায়নি।",
+  Disconnect: "আলাদা করুন",
+  "Disconnect {name}?": "{name} আলাদা করবেন?",
+  "This website can no longer use it. Nothing on the computer is deleted, and you can link it again with a new code.":
+    "এই ওয়েবসাইট আর সেটি ব্যবহার করতে পারবে না। কম্পিউটারের কিছু মুছবে না, আর নতুন কোড দিয়ে আবার যুক্ত করতে পারবেন।",
+  "Computer disconnected": "কম্পিউটার আলাদা করা হয়েছে",
+  "The computer could not be disconnected.": "কম্পিউটার আলাদা করা যায়নি।",
+  "No computer is linked. Link one on the page On your computer.": "কোনো কম্পিউটার যুক্ত নেই। ‘নিজের কম্পিউটার’ পেজ থেকে যুক্ত করুন।",
+  "{name} is not connected right now. Is it on, with the helper running?": "{name} এখন যুক্ত নেই। কম্পিউটার আর ছোট অ্যাপটি চালু আছে তো?",
+  "VoiceStudio is not running on {name}. Start it on the page On your computer.": "{name}-এ VoiceStudio চালু নেই। ‘নিজের কম্পিউটার’ পেজ থেকে চালু করুন।",
+  "The helper on {name} cannot do this. Install its newest version.": "{name}-এর ছোট অ্যাপটি এই কাজ পারে না। নতুনটি ডাউনলোড করে বসান।",
+  "Start VoiceStudio": "VoiceStudio চালু করুন",
+  "Turn it on above. Then you can download models here.": "উপরে থেকে চালু করুন। এরপর এখানে মডেল ডাউনলোড করতে পারবেন।",
+  "Install it on that computer. This page notices it by itself.": "সেটি ওই কম্পিউটারে ইনস্টল করুন। এই পেজ নিজেই বুঝে নেবে।",
+  "This computer has no voice model yet. Download one, then it can speak your text.":
+    "এই কম্পিউটারে এখনো কোনো ভয়েস মডেল নেই। একটি ডাউনলোড করলেই আপনার লেখা পড়ে শোনাবে।",
+  "Choose a model": "মডেল বেছে নিন",
+  "Write text and hear it": "লেখা দিন, কথা শুনুন",
+  "Open the page On your computer": "‘নিজের কম্পিউটার’ পেজ খুলুন",
+  "Sent to your computer. The audio appears below when it is ready.": "আপনার কম্পিউটারে পাঠানো হয়েছে। তৈরি হলে অডিও নিচে আসবে।",
+  "Making the audio...": "অডিও বানানো হচ্ছে...",
+  "Making part {part} of {total}": "{total}টির মধ্যে {part} নম্বর অংশ বানানো হচ্ছে",
+  "Waiting for its turn": "অপেক্ষায় আছে",
+  "Close this message": "এই লেখা সরান",
+  Removed: "সরানো হয়েছে",
+  "The text could not be removed.": "লেখাটি সরানো যায়নি।",
+  "Your computer already has {count} texts waiting. Wait for one to finish, or cancel one.":
+    "আপনার কম্পিউটারে আগে থেকেই {count}টি লেখা অপেক্ষায় আছে। একটি শেষ হতে দিন, নয়তো একটি বাতিল করুন।",
+  "One part of the audio was too big to send. Use shorter sentences.": "অডিওর একটি অংশ পাঠানোর জন্য বেশি বড়। বাক্য ছোট করুন।",
+  "VoiceStudio stopped while it was speaking. Its model may be too big for this computer.":
+    "কথা বানানোর মাঝখানে VoiceStudio বন্ধ হয়ে গেছে। মডেলটি হয়তো এই কম্পিউটারের জন্য বেশি বড়।",
 
   // The free models
   "The full version. Speaks Bangla and copies a voice from a few seconds of it.": "পুরো সংস্করণ। বাংলা বলে, আর কয়েক সেকেন্ড শুনেই ভয়েস কপি করে।",

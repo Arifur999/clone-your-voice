@@ -20,7 +20,14 @@ export interface RunningStudio {
   inUse: string[];
 }
 
-export type Studio = RunningStudio | { isRunning: false; reason: AppText };
+interface StoppedStudio {
+  isRunning: false;
+  reason: AppText;
+  // True when it is known to be there, so nobody has to install it again.
+  isInstalled?: boolean;
+}
+
+export type Studio = RunningStudio | StoppedStudio;
 
 export const isDownloading = (studio: Studio) =>
   studio.isRunning && [...Object.values(studio.models), ...Object.values(studio.listening)].some(({ step }) => step === "downloading");

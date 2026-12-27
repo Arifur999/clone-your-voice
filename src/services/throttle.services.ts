@@ -10,6 +10,7 @@ const MINUTE = 60_000;
 export const LIMITS = {
   login: { tries: 5, ms: MINUTE },
   signUp: { tries: 5, ms: 24 * 60 * MINUTE },
+  link: { tries: 10, ms: 10 * MINUTE },
 };
 
 const KEY = "tries.json";

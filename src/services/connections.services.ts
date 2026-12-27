@@ -84,7 +84,7 @@ export const deleteConnection = async (user: User, id: string) => {
 export const listVoices = async (user: User, connection: Connection) =>
   markSaved(user, connection.provider, await providerMethod(connection, "listVoices")(connection));
 
-const toPublic = ({ apiKey, isLocalAllowed, ...connection }: Connection): PublicConnection => ({ ...connection, hasKey: apiKey !== "" });
+export const toPublic = ({ apiKey, isLocalAllowed, relay, ...connection }: Connection): PublicConnection => ({ ...connection, hasKey: apiKey !== "" });
 
 export const listPublicConnections = async (user: User) => (await listConnections(user)).map(toPublic);
 

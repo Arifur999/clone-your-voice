@@ -111,7 +111,7 @@ export function DialogueForm({ workspaces, start }: { workspaces: Workspace[]; s
       {problem && <Message isError={problem.status === "error"}>{t(problem.message)}</Message>}
 
       <div className="flex flex-wrap gap-3">
-        <SubmitButton label={t("Generate dialogue")} pendingLabel={t("Generating...")} isPending={isPending} disabled={engine.voices.length === 0} />
+        <SubmitButton label={t("Generate dialogue")} pendingLabel={t("Generating...")} isPending={isPending} disabled={engine.voices.length === 0 || !engine.model} />
         <Button type="button" variant="outline" size="lg" onClick={addLine} disabled={lines.length >= MAX_DIALOGUE_LINES}>
           <Plus aria-hidden="true" />
           {t("Add line")}

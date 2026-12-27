@@ -1,6 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { useT } from "@/components/shared/Language";
 import {
   AlertDialog,
@@ -23,9 +24,10 @@ interface DeleteButtonProps {
   title: string;
   consequence: string;
   action: () => Promise<ActionResult>;
+  icon?: ReactNode;
 }
 
-export function DeleteButton({ label, title, consequence, action }: DeleteButtonProps) {
+export function DeleteButton({ label, title, consequence, action, icon = <Trash2 aria-hidden="true" /> }: DeleteButtonProps) {
   const t = useT();
   const { run, isPending } = useQuickAction();
 
@@ -33,7 +35,7 @@ export function DeleteButton({ label, title, consequence, action }: DeleteButton
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button variant="outline" size="icon" disabled={isPending} aria-label={label} title={label}>
-          <Trash2 aria-hidden="true" />
+          {icon}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>

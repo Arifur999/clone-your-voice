@@ -1,0 +1,30 @@
+// Makes public/Voice-TTS-Helper.exe out of the C# files here, with the compiler that is part of
+// every Windows. Run it on Windows after changing something here: npm run build:helper
+import { execFileSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const compiler = path.join(process.env.SystemRoot ?? "C:/Windows", "Microsoft.NET/Framework64/v4.0.30319/csc.exe");
+const output = path.resolve(here, "../public/Voice-TTS-Helper.exe");
+const libraries = ["System", "System.Core", "System.Drawing", "System.Net.Http", "System.Security", "System.Web.Extensions", "System.Windows.Forms"];
+
+execFileSync(
+  compiler,
+  [
+    "/nologo",
+    "/target:winexe",
+    "/platform:anycpu",
+    "/optimize+",
+    "/warnaserror+",
+    "/codepage:65001",
+    `/out:${output}`,
+    `/win32icon:${path.join(here, "app.ico")}`,
+    `/win32manifest:${path.join(here, "app.manifest")}`,
+    ...libraries.map((name) => `/reference:${name}.dll`),
+    ...readdirSync(here).filter((file) => file.endsWith(".cs")).map((file) => path.join(here, file)),
+  ],
+  { stdio: "inherit" },
+);
+console.log(`Made ${path.relative(process.cwd(), output)}`);

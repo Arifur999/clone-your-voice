@@ -11,7 +11,7 @@ A personal text-to-speech app that speaks in your own cloned voice. You bring th
 | Dubbing | Gives a video or recording (up to 15 minutes, 200 MB) a new voice, in the same or another language |
 | Clone voice | Takes a sample (a file or a recording, up to 3 minutes) and a text, and speaks the text in that voice. Save the voice under a name, and it is at the top of every voice list |
 | Speech to text | Turns a recording into text |
-| On your computer | Shows what your computer has, recommends a free voice model for it, and downloads and sets it up. No key needed |
+| On your computer | Links your Windows computer to the website, recommends a free voice model for it, and downloads and sets it up. No key needed |
 | API settings | Add providers, change keys and base URLs, add new model ids |
 
 ## Providers
@@ -35,10 +35,27 @@ Prices and limits change. Check the provider's own page.
 
 ## Free models on your own computer
 
-VoiceStudio is a separate, free app (AGPL-3.0) that runs open voice models. This app talks to it at `http://127.0.0.1:3900`, so both have to run on the same computer. The online version cannot reach your computer: there the page only shows which model would suit it.
+VoiceStudio is a separate, free app (AGPL-3.0) that runs open voice models. It takes about 7 GB of disk space, and a voice model 0.1 to 19 GB more. There are two ways to use it.
+
+### From the website, also from your phone (Windows)
+
+1. Open **On your computer** on the website, and press **Download the helper for Windows** on the computer you want to link. It is one file of 0.1 MB. Windows does not know it, so it may warn you: press **More info** and **Run anyway**.
+2. Press **Show my code** on the website, and type the code into the helper. If VoiceStudio is missing, the helper downloads it and opens its installer.
+3. From then on everything happens on the website: turn VoiceStudio on and off, download a model, write a text, and play or download the audio.
+
+- The computer has to be on, with the helper next to the clock. Whether it starts with Windows is your choice, and off at first. VoiceStudio itself starts when there is work and closes after 10 minutes without any.
+- You can close the page while it works. The audio is then waiting on the website.
+- The helper only passes on voices, models and sound. The website cannot see your files or do anything else on the computer.
+- An account has one computer, and only that account can use it. For now it speaks texts and dialogues. Cloning from the website is not there yet.
+- The text and the audio pass through the website, so they count towards its free space.
+- To remove it, press **Disconnect** on the website and uninstall Voice TTS Helper in Windows.
+
+### On the computer that runs this app
+
+This app then talks to VoiceStudio directly, at `http://127.0.0.1:3900`.
 
 1. Open **On your computer**. It reads the processor, memory, graphics card and free disk space, and sorts the models into those that run well, slowly or not at all.
-2. Press **Download VoiceStudio**. The newest installer for your system comes straight from its GitHub page (about 169 MB, and about 10 GB of disk space with its first models). Install and open it, and come back to the page.
+2. Press **Download VoiceStudio**. The newest installer for your system comes straight from its GitHub page (about 169 MB). Install and open it, and come back to the page.
 3. Download the recommended voice model and the speech-to-text model, and press **Use this model**. Cloning needs both.
 4. Clone your voice as usual. The model then shows up on every page.
 
@@ -83,7 +100,7 @@ The app runs on Vercel's free Hobby plan, which is for personal use only. It nee
 2. Under **Storage**, connect a Neon Postgres database (gives `DATABASE_URL`) and a **private** Blob store (gives `BLOB_READ_WRITE_TOKEN`), both in Singapore like the app (`vercel.json`).
 3. Add `APP_PASSWORD` and `SESSION_SECRET` under **Settings > Environment Variables**. Take new ones, not those of your computer. Anyone on the internet can try the password, so make it long.
 4. Add `ENABLE_EXPERIMENTAL_COREPACK=1` as well, so Vercel uses this project's pnpm version.
-5. Deploy. `scripts/prepare-cloud.mjs` makes the table and adds ffmpeg. `/api/health` then says whether the storage and ffmpeg work.
+5. Deploy. `scripts/prepare-cloud.mjs` makes the table and adds ffmpeg. `/api/health` then says whether the storage, ffmpeg and waking a linked computer work.
 
 It is a separate app with its own accounts, keys and audio. Nothing is copied from your computer.
 
@@ -99,9 +116,13 @@ The free Blob store holds 1 GB and takes 2,000 saved files a month. Past that Ve
 
 On your computer everything is in `DATA_DIR` (default `./data`): audio and its details in `generations/`, providers in `connections.json`, users in `users.json` (passwords only as scrypt hashes). Every user but `admin` has their own folder in `users/<id>/`, with the same two names in it. API keys are encrypted with `SESSION_SECRET`. If you change that secret, enter the keys again.
 
+A linked computer is in `computer.json`, with its token only as a hash, and its texts wait in `speech-queue.json`. The helper keeps its own token in `%LOCALAPPDATA%\Voice TTS Helper`, encrypted for your Windows account.
+
 ## Try it without an account
 
 `npm run dev:mock` starts the app with fake providers that return test tones. The password is in `.env.mock`, and the base URLs to use are at the top of `scripts/dev-mock.mjs`. `node scripts/mock-voicestudio.mjs` is a fake VoiceStudio, for the page **On your computer**.
+
+The helper is in `helper/`, in C# for the .NET Framework that every Windows 10 and 11 has. `npm run build:helper` compiles it to `public/Voice-TTS-Helper.exe` with the compiler that comes with Windows. `--portable <folder>` starts it without installing anything, to try it.
 
 ## Add a provider in code
 

@@ -7,6 +7,7 @@
     "dev": "next dev",
     "dev:mock": "node --env-file=.env.mock scripts/dev-mock.mjs",
     "build": "next build",
+    "build:helper": "node helper/build.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
@@ -15,6 +16,7 @@
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",
     "@vercel/blob": "3.0.1",
+    "@vercel/functions": "4.0.8",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.96.0",
@@ -42,6 +44,8 @@
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
-  "engines": { "node": "24.x" },
+  "engines": {
+    "node": "24.x"
+  },
   "packageManager": "pnpm@12.16.1"
 }

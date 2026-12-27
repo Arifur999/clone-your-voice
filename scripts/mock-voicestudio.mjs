@@ -6,17 +6,24 @@ import { createServer } from "node:http";
 import { Readable } from "node:stream";
 import { promisify } from "node:util";
 
-const PORT = 3900;
+// Another port is for when the real one is open. The helper finds it with "studioPort" in the
+// settings.json of its --portable folder.
+const PORT = Number(process.env.STUDIO_PORT ?? 3900);
 const DOWNLOAD_MS = 10_000;
 const run = promisify(execFile);
 
-const makeTone = async (seconds) => {
+const FORMATS = {
+  wav: { type: "audio/wav", args: ["-c:a", "pcm_s16le", "-f", "wav"] },
+  flac: { type: "audio/flac", args: ["-f", "flac"] },
+};
+const makeTone = async (seconds, format = "wav") => {
+  const { type, args } = FORMATS[format];
   const { stdout } = await run(
     "ffmpeg",
-    ["-v", "error", "-f", "lavfi", "-i", `sine=frequency=180:duration=${seconds}`, "-ar", "24000", "-c:a", "pcm_s16le", "-f", "wav", "-"],
+    ["-v", "error", "-f", "lavfi", "-i", `sine=frequency=180:duration=${seconds}`, "-ar", "24000", ...args, "-"],
     { encoding: "buffer", maxBuffer: 64 * 1024 * 1024 },
   );
-  return new Response(stdout, { headers: { "Content-Type": "audio/wav" } });
+  return new Response(stdout, { headers: { "Content-Type": type } });
 };
 
 class Refusal extends Error {
@@ -73,7 +80,7 @@ const readSeconds = async (file) => {
   return (wav.length - 44) / wav.readUInt32LE(28);
 };
 
-const speak = async ({ model, input, voice, instruct }) => {
+const speak = async ({ model, input, voice, instruct, response_format }) => {
   const engine = model === "tts-1" ? selected.tts : model;
   if (!engines().some(({ id, available }) => id === engine && available)) refuse(400, `Unknown engine ${engine}`);
   if (engine === GGUF && !isThere(GGUF)) refuse(503, "The GGUF weights are not downloaded");
@@ -81,10 +88,13 @@ const speak = async ({ model, input, voice, instruct }) => {
   if (!isPreset && voice !== "default" && !profiles.some(({ id }) => id === voice)) refuse(404, `Voice ${voice} not found`);
   if (input.includes("[fail]")) refuse(500, "CUDA out of memory");
   console.log(`[mock] ${engine} speaks ${input.length} characters as ${voice}${instruct ? `, ${instruct}` : ""}`);
-  return makeTone(Math.max(1, Math.round(input.length / 15)));
+  // The real one needs a moment too.
+  await new Promise((resolve) => setTimeout(resolve, 2_000));
+  return makeTone(Math.max(1, Math.round(input.length / 15)), response_format);
 };
 
 const routes = {
+  "GET /health": () => Response.json({ status: "ok" }),
   "GET /profiles": () => Response.json(profiles),
   "POST /profiles": async (request) => {
     const form = await request.formData();

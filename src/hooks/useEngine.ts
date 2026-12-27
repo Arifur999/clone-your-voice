@@ -25,6 +25,8 @@ export function useEngine(workspaces: Workspace[], start: EngineStart) {
     language,
     speed,
     voices: workspace?.voices ?? [],
+    // Also when another API is chosen, because it may still be working.
+    computer: workspaces.find(({ computer }) => computer)?.computer,
     setLanguage,
     setSpeed,
   };

@@ -6,18 +6,20 @@ import type { ApiChoice } from "@/hooks/useApiChoice";
 
 export function ApiModelFields({ choice: { apis, api, model, setApiId, setModelId } }: { choice: ApiChoice }) {
   const t = useT();
-  if (!api || !model) return null;
+  if (!api) return null;
 
   return (
     <>
       <OptionSelect id="api" label={t("API")} value={api.id} options={apis.map(({ id, name }) => ({ value: id, label: name }))} onChange={setApiId} />
-      <OptionSelect
-        id="model"
-        label={t("Model")}
-        value={model.id}
-        options={api.models.map(({ id, label, hint }) => ({ value: id, label, hint: hint && t(hint) }))}
-        onChange={setModelId}
-      />
+      {model && (
+        <OptionSelect
+          id="model"
+          label={t("Model")}
+          value={model.id}
+          options={api.models.map(({ id, label, hint }) => ({ value: id, label, hint: hint && t(hint) }))}
+          onChange={setModelId}
+        />
+      )}
     </>
   );
 }

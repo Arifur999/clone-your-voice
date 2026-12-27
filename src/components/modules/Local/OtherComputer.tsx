@@ -10,6 +10,7 @@ import { readBrowserComputer } from "@/lib/local/browserComputer";
 import type { Computer } from "@/lib/local/computer";
 import { rateModels, recommendModel } from "@/lib/local/fit";
 import { ComputerFacts } from "./ComputerFacts";
+import { LinkComputer } from "./LinkComputer";
 import { ModelLists } from "./ModelLists";
 import { Recommendation } from "./Recommendation";
 import { StepsElsewhere } from "./StepsElsewhere";
@@ -60,9 +61,12 @@ export function OtherComputer({ reason }: { reason: AppText }) {
   };
   const rated = rateModels(computer);
   const recommended = recommendModel(rated);
+  // It only exists for Windows. Somebody on a phone may have one at home.
+  const hasHelper = found.system !== "mac" && found.system !== "linux";
 
   return (
     <div className="space-y-8">
+      {hasHelper && <LinkComputer />}
       <section aria-labelledby="computer-title" className="space-y-5 rounded-lg border p-5">
         <h2 id="computer-title" className="text-lg font-semibold">
           {t("Your computer")}
@@ -79,8 +83,14 @@ export function OtherComputer({ reason }: { reason: AppText }) {
         </div>
       </section>
       <Recommendation recommended={recommended}>
-        <Message>{t(reason)}</Message>
-        <StepsElsewhere computer={computer} />
+        {hasHelper ? (
+          <p className="text-sm text-muted-foreground">{t("Link the computer first. Then you can download this model right here.")}</p>
+        ) : (
+          <>
+            <Message>{t(reason)}</Message>
+            <StepsElsewhere computer={computer} />
+          </>
+        )}
       </Recommendation>
       <ModelLists rated={rated} />
     </div>

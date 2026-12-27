@@ -80,8 +80,9 @@ it("adds the chosen model to the app without a key, the last chosen one first", 
 });
 
 it("keeps other users away from the owner's computer", async () => {
+  // They get the computer that they linked themselves, and these have none.
   for (const work of [readStudio(GUEST), downloadModel(GUEST, "omnivoice"), startUsingModel(GUEST, "omnivoice")]) {
-    await expect(work).rejects.toThrow("Only the owner");
+    await expect(work).rejects.toThrow("No computer is linked");
   }
   expect(requests).toEqual([]);
 });

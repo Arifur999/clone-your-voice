@@ -6,6 +6,7 @@ import { createSessionToken, isValidSessionToken, readClaimedUserId, safeEqual }
 import { z } from "@/lib/zod";
 import type { User, UserSummary } from "@/types/user.types";
 import { recordUserRemoved } from "./budget.services";
+import { leavePlace } from "./linkedComputer.services";
 import { storage } from "./storage";
 import { userKey } from "./userFolder";
 
@@ -158,4 +159,5 @@ export const removeUser = async (id: string) => {
   await changeUsers((users) => users.filter((item) => item.id !== id));
   await storage.removeFolder(userKey(toUser(user)));
   await recordUserRemoved(toUser(user));
+  await leavePlace(toUser(user));
 };

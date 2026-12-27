@@ -1,6 +1,7 @@
 import type { AppText } from "@/lib/i18n/text";
 import type { LanguageCode } from "@/lib/languages";
 import type { ProviderId } from "@/lib/providers/catalog";
+import type { ComputerView } from "./computer.types";
 
 // One API the user added in "API settings". The key only exists on the server.
 export interface Connection {
@@ -17,10 +18,12 @@ export interface Connection {
   translateModel: string;
   // Not saved. False keeps this API away from localhost and the home network.
   isLocalAllowed: boolean;
+  // Not saved. Asks a program on the user's linked computer, which this app cannot reach itself.
+  relay?: (path: string, request: { method?: string; body?: BodyInit | null; timeoutMs: number }) => Promise<Response>;
 }
 
 // What the browser may see.
-export type PublicConnection = Omit<Connection, "apiKey" | "isLocalAllowed"> & { hasKey: boolean };
+export type PublicConnection = Omit<Connection, "apiKey" | "isLocalAllowed" | "relay"> & { hasKey: boolean };
 
 export interface ModelOption {
   id: string;
@@ -65,6 +68,8 @@ export interface Workspace {
   voices: Voice[];
   // Why the voices could not be loaded.
   error: AppText | null;
+  // Set when it runs on the user's linked computer, where speech waits in a queue.
+  computer?: ComputerView;
 }
 
 export interface SpeechOptions {

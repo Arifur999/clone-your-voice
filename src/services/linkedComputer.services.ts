@@ -1,0 +1,252 @@
+import "server-only";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { dangerouslyDeleteByTag } from "@vercel/functions";
+import { makeLinkCode, readLinkCode } from "@/lib/computer/linkCode";
+import { IS_CLOUD } from "@/lib/limits";
+import type { Computer } from "@/lib/local/computer";
+import { logger } from "@/lib/logger";
+import { safeEqual } from "@/lib/session";
+import { z } from "@/lib/zod";
+import { STUDIO_POWERS, type StudioCommand, type StudioPower } from "@/types/computer.types";
+import type { User } from "@/types/user.types";
+import { ProviderError } from "./providers/http";
+import { storage } from "./storage";
+import { userKey } from "./userFolder";
+
+// The computer that a user linked, one for each user. Its helper program asks for work every
+// second or two while somebody uses it. Otherwise it only looks at "wake", an answer that
+// Vercel's cache gives, because asking the database all day would use up its free hours.
+
+const MINUTE = 60_000;
+const CODE_MS = 10 * MINUTE;
+const ACTIVE_MS = MINUTE;
+const ONLINE_MS = 20_000;
+// Often enough to look online, without a write for every question.
+const SEEN_EVERY_MS = 8_000;
+const WAKE_EVERY_MS = 8_000;
+// Every computer looks at "wake" all day. More of them would use up Vercel's free requests.
+const MAX_COMPUTERS = 5;
+
+const computerFactsSchema: z.ZodType<Computer> = z.object({
+  system: z.enum(["windows", "mac", "linux", "phone"]).nullable(),
+  processor: z.string().max(200).nullable(),
+  threads: z.number().nullable(),
+  memoryGb: z.number().nullable(),
+  gpu: z.object({ name: z.string().max(200), maker: z.enum(["nvidia", "amd", "intel", "apple", "other"]), memoryGb: z.number().nullable() }).nullable(),
+  freeDiskGb: z.number().nullable(),
+});
+
+const savedSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  // Only the hash, so the file does not contain a working token.
+  tokenHash: z.string(),
+  // Goes up when the computer has to ask for work.
+  wake: z.number(),
+  wokenAt: z.number(),
+  activeUntil: z.number(),
+  seenAt: z.number(),
+  studio: z.enum(STUDIO_POWERS).nullable(),
+  facts: computerFactsSchema.nullable(),
+  command: z.enum(["start", "stop"]).nullable(),
+  // When its voices and models were asked.
+  listedAt: z.number(),
+});
+export type SavedComputer = z.infer<typeof savedSchema>;
+
+const computerKey = (user: User) => userKey(user, "computer.json");
+const toComputer = (saved: unknown) => savedSchema.safeParse(saved).data ?? null;
+
+export const findComputer = async (user: User): Promise<SavedComputer | null> => toComputer(await storage.readJson(computerKey(user)));
+
+const changeComputer = async (user: User, change: (computer: SavedComputer) => SavedComputer | null) =>
+  storage.changeJson(computerKey(user), (saved) => {
+    const computer = toComputer(saved);
+    return computer && change(computer);
+  });
+
+export const isOnline = ({ seenAt }: SavedComputer) => seenAt > Date.now() - ONLINE_MS;
+
+// ---- Which users have one
+
+const LINKED_KEY = "computers.json";
+const linkedSchema = z.array(z.string());
+const changeLinked = async (change: (userIds: string[]) => string[] | null) =>
+  storage.changeJson(LINKED_KEY, (saved) => change(linkedSchema.safeParse(saved).data ?? []));
+
+// The owner always finds a place.
+const takePlace = async (user: User): Promise<boolean> => {
+  let hasPlace = true;
+  await changeLinked((userIds) => {
+    hasPlace = !IS_CLOUD || user.isOwner || userIds.includes(user.id) || userIds.filter((id) => id !== "owner").length < MAX_COMPUTERS - 1;
+    return hasPlace && !userIds.includes(user.id) ? [...userIds, user.id] : null;
+  });
+  return hasPlace;
+};
+
+// Also for a user who is deleted, whose folder is gone by then.
+export const leavePlace = async (user: User) => changeLinked((userIds) => (userIds.includes(user.id) ? userIds.filter((id) => id !== user.id) : null));
+
+// ---- Waking it
+
+const wakeTag = (id: string) => `computer-${id}`;
+const WAKE_CACHE_SECONDS = 2 * 60 * 60;
+
+export const wakeHeaders = (id: string) => ({
+  "Cache-Control": "public, max-age=0, must-revalidate",
+  // Kept by Vercel only, until forgetWake.
+  "Vercel-CDN-Cache-Control": `max-age=${WAKE_CACHE_SECONDS}`,
+  "Vercel-Cache-Tag": wakeTag(id),
+});
+
+export const forgetWake = async (id: string) => {
+  if (IS_CLOUD) await dangerouslyDeleteByTag(wakeTag(id));
+};
+
+// For the health check. If this fails, a computer that sleeps hears of new work up to two hours late.
+const NOBODYS_COMPUTER = "00000000-0000-4000-8000-000000000000";
+export const checkWake = async () => forgetWake(NOBODYS_COMPUTER);
+
+// Null when it is no longer linked.
+export const readWake = async (userId: string, id: string): Promise<number | null> => {
+  const user = toUser(userId);
+  const computer = user && (await findComputer(user));
+  return computer?.id === id ? computer.wake : null;
+};
+
+// Called while somebody looks at a page that needs the computer, and when there is work for it.
+export const wakeComputer = async (user: User, command?: StudioCommand) => {
+  let wokenId: string | null = null;
+  await changeComputer(user, (computer) => {
+    const now = Date.now();
+    const isAsleep = !isOnline(computer) && computer.wokenAt < now - WAKE_EVERY_MS;
+    wokenId = isAsleep ? computer.id : null;
+    if (!isAsleep && !command && computer.activeUntil > now + ACTIVE_MS / 2) return null;
+    return {
+      ...computer,
+      activeUntil: now + ACTIVE_MS,
+      command: command ?? computer.command,
+      ...(isAsleep && { wake: computer.wake + 1, wokenAt: now }),
+    };
+  });
+  if (wokenId) await forgetWake(wokenId);
+};
+
+// ---- What the helper tells
+
+interface Report {
+  studio: StudioPower;
+  facts: Computer | null;
+}
+
+// Answers with the command that it has to carry out, which is given once.
+export const recordReport = async (user: User, seen: SavedComputer, { studio, facts }: Report): Promise<StudioCommand | null> => {
+  const isNews = studio !== seen.studio || facts !== null || seen.command !== null || seen.seenAt < Date.now() - SEEN_EVERY_MS;
+  if (!isNews) return null;
+  let command: StudioCommand | null = null;
+  await changeComputer(user, (computer) => {
+    command = computer.command;
+    return { ...computer, studio, facts: facts ?? computer.facts, command: null, seenAt: Date.now() };
+  });
+  return command;
+};
+
+export const recordLists = async (user: User) => changeComputer(user, (computer) => ({ ...computer, listedAt: Date.now() }));
+
+// Lets it sleep when nobody uses it. False when somebody came back in the meantime. It counts as
+// not online from here on, so that the next visit wakes it at once.
+export const restComputer = async (user: User): Promise<boolean> => {
+  let isResting = false;
+  await changeComputer(user, (computer) => {
+    isResting = computer.activeUntil < Date.now();
+    return isResting ? { ...computer, seenAt: 0 } : null;
+  });
+  return isResting;
+};
+
+// ---- Linking
+
+const CODES_KEY = "computer-codes.json";
+const codesSchema = z.record(z.string(), z.object({ userId: z.string(), until: z.number() }));
+const hash = (secret: string) => createHash("sha256").update(secret).digest("hex");
+
+const changeCodes = async (change: (codes: z.infer<typeof codesSchema>) => z.infer<typeof codesSchema>) =>
+  storage.changeJson(CODES_KEY, (saved) =>
+    change(Object.fromEntries(Object.entries(codesSchema.safeParse(saved).data ?? {}).filter(([, { until }]) => until > Date.now()))),
+  );
+
+// The user types it into the helper. Only the last one works.
+export const createLinkCode = async (user: User) => {
+  const code = makeLinkCode();
+  const until = Date.now() + CODE_MS;
+  await changeCodes((codes) => ({
+    ...Object.fromEntries(Object.entries(codes).filter(([, { userId }]) => userId !== user.id)),
+    [hash(readLinkCode(code))]: { userId: user.id, until },
+  }));
+  return { code, until };
+};
+
+const redeemCode = async (typed: string): Promise<User | null> => {
+  const codeHash = hash(readLinkCode(typed));
+  let userId: string | null = null;
+  await changeCodes(({ [codeHash]: found, ...others }) => {
+    userId = found?.userId ?? null;
+    return others;
+  });
+  return userId && toUser(userId);
+};
+
+// The name is only for the login, so a helper's user goes without.
+const toUser = (id: string): User | null => (id === "owner" || z.uuid().safeParse(id).success ? { id, name: "", isOwner: id === "owner" } : null);
+
+// Replaces the computer that the user had linked before.
+export const linkComputer = async (code: string, name: string): Promise<{ token: string } | "wrong-code" | "full"> => {
+  const user = await redeemCode(code);
+  if (!user) return "wrong-code";
+  if (!(await takePlace(user))) return "full";
+
+  const former = await findComputer(user);
+  const id = randomUUID();
+  const secret = randomBytes(32).toString("base64url");
+  const now = Date.now();
+  const computer: SavedComputer = {
+    id,
+    name,
+    tokenHash: hash(secret),
+    wake: 1,
+    wokenAt: now,
+    activeUntil: now + ACTIVE_MS,
+    seenAt: 0,
+    studio: null,
+    facts: null,
+    command: null,
+    listedAt: 0,
+  };
+  await storage.changeJson(computerKey(user), () => computer);
+  await storage.remove(userKey(user, "computer-lists.json"));
+  if (former) await forgetWake(former.id);
+  logger.info("Computer linked");
+  return { token: `${user.id}.${id}.${secret}` };
+};
+
+export const unlinkComputer = async (user: User) => {
+  const computer = await findComputer(user);
+  await storage.remove(computerKey(user), userKey(user, "computer-lists.json"));
+  await leavePlace(user);
+  if (computer) await forgetWake(computer.id);
+};
+
+// Token format: "<user id>.<computer id>.<secret>". Null when it does not fit the linked computer.
+export const findByToken = async (header: string | null): Promise<{ user: User; computer: SavedComputer } | null> => {
+  const [userId = "", id, secret = ""] = header?.replace(/^Bearer /, "").split(".") ?? [];
+  const user = toUser(userId);
+  const computer = user && (await findComputer(user));
+  if (!computer || computer.id !== id || !safeEqual(hash(secret), computer.tokenHash)) return null;
+  return { user, computer };
+};
+
+export const getComputer = async (user: User): Promise<SavedComputer> => {
+  const computer = await findComputer(user);
+  if (!computer) throw new ProviderError("No computer is linked. Link one on the page On your computer.");
+  return computer;
+};

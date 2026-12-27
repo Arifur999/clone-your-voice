@@ -17,7 +17,7 @@ import { ModelButton } from "./ModelButton";
 import { Step } from "./Step";
 import { StudioDownload } from "./StudioDownload";
 
-function InstallStudio({ computer, reason }: { computer: Computer; reason: AppText }) {
+function InstallStudio({ computer, reason, isInstalled }: { computer: Computer; reason: AppText; isInstalled?: boolean }) {
   const t = useT();
   const router = useRouter();
   const [isChecking, startTransition] = useTransition();
@@ -29,6 +29,7 @@ function InstallStudio({ computer, reason }: { computer: Computer; reason: AppTe
     return () => window.removeEventListener("focus", check);
   }, [router]);
 
+  if (isInstalled) return <p className="text-sm text-muted-foreground">{t(reason)}</p>;
   return (
     <>
       <StudioDownload computer={computer}>
@@ -42,11 +43,17 @@ function InstallStudio({ computer, reason }: { computer: Computer; reason: AppTe
   );
 }
 
+const studioTitle = (studio: Studio): AppText => {
+  if (studio.isRunning) return "VoiceStudio is running";
+  return studio.isInstalled ? "Start VoiceStudio" : "Install VoiceStudio and open it";
+};
+
 interface SetupStepsProps {
   computer: Computer;
   studio: Studio;
   model: LocalModel;
-  listening: ListeningModel;
+  // Null where voices cannot be cloned.
+  listening: ListeningModel | null;
 }
 
 // From nothing to the first cloned voice, with the model recommended for this computer.
@@ -56,12 +63,12 @@ export function SetupSteps({ computer, studio, model, listening }: SetupStepsPro
   const chosen = studio.isRunning ? studio.inUse.map(localModel).find((item) => item && studio.models[item.id]?.step === "ready") : undefined;
   const isChosen = chosen !== undefined;
   const canListen = studio.isRunning && studio.canListen;
-  const listeningState = studio.isRunning ? studio.listening[listening.id] : undefined;
+  const listeningState = studio.isRunning && listening ? studio.listening[listening.id] : undefined;
 
   return (
     <ol className="space-y-6">
-      <Step number={1} title={t(studio.isRunning ? "VoiceStudio is running" : "Install VoiceStudio and open it")} isDone={studio.isRunning}>
-        {!studio.isRunning && <InstallStudio computer={computer} reason={studio.reason} />}
+      <Step number={1} title={t(studioTitle(studio))} isDone={studio.isRunning}>
+        {!studio.isRunning && <InstallStudio computer={computer} {...studio} />}
       </Step>
       <Step number={2} title={t("Get the voice model {name}", { name: (chosen ?? model).name })} isDone={isChosen}>
         {studio.isRunning && !isChosen && <ModelButton model={model} studio={studio} isMain />}
@@ -71,27 +78,31 @@ export function SetupSteps({ computer, studio, model, listening }: SetupStepsPro
           </a>
         </p>
       </Step>
-      <Step number={3} title={t("Get the speech-to-text model {name}", { name: listening.name })} isDone={canListen}>
-        {!canListen && <p className="text-sm text-muted-foreground">{t("Cloning needs it, to know what your sample says. It also writes down any recording.")}</p>}
-        {listeningState && !canListen && (
-          <DownloadState
-            name={listening.name}
-            sizeGb={listening.downloadGb}
-            state={listeningState}
-            isMain={isChosen}
-            onDownload={() => downloadListeningModelAction(listening.id)}
-          >
-            {null}
-          </DownloadState>
-        )}
-      </Step>
-      <Step number={4} title={t("Clone your voice and use it")}>
+      {listening && (
+        <Step number={3} title={t("Get the speech-to-text model {name}", { name: listening.name })} isDone={canListen}>
+          {!canListen && <p className="text-sm text-muted-foreground">{t("Cloning needs it, to know what your sample says. It also writes down any recording.")}</p>}
+          {listeningState && !canListen && (
+            <DownloadState
+              name={listening.name}
+              sizeGb={listening.downloadGb}
+              state={listeningState}
+              isMain={isChosen}
+              onDownload={() => downloadListeningModelAction(listening.id)}
+            >
+              {null}
+            </DownloadState>
+          )}
+        </Step>
+      )}
+      <Step number={listening ? 4 : 3} title={t(listening ? "Clone your voice and use it" : "Write text and hear it")}>
         {isChosen && (
           <div className="flex flex-wrap gap-2">
-            <Button asChild variant={canListen ? "default" : "outline"}>
-              <Link href="/voices">{t("Clone voice")}</Link>
-            </Button>
-            <Button asChild variant="outline">
+            {listening && (
+              <Button asChild variant={canListen ? "default" : "outline"}>
+                <Link href="/voices">{t("Clone voice")}</Link>
+              </Button>
+            )}
+            <Button asChild variant={listening ? "outline" : "default"}>
               <Link href="/">{t("Text to speech")}</Link>
             </Button>
           </div>

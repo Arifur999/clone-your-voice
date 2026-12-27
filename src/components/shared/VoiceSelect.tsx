@@ -19,7 +19,8 @@ interface VoiceSelectProps {
 export function VoiceSelect({ id, label, voices, value, onChange }: VoiceSelectProps) {
   const t = useT();
   const [playedId, setPlayedId] = useState("");
-  const sampleUrl = voices.find((voice) => voice.id === value)?.previewUrl;
+  const chosen = voices.find((voice) => voice.id === value);
+  const sampleUrl = chosen?.previewUrl;
   const groups = groupVoices(voices.filter((voice) => voice.isReady));
 
   const handleChange = (voiceId: string) => {
@@ -31,7 +32,7 @@ export function VoiceSelect({ id, label, voices, value, onChange }: VoiceSelectP
     <div className="flex gap-2">
       <Select value={value} onValueChange={handleChange} disabled={groups.length === 0}>
         <SelectTrigger id={id} aria-label={label} className="min-w-0 flex-1">
-          <SelectValue placeholder={t("No voices yet")} />
+          <SelectValue placeholder={t("No voices yet")}>{chosen?.name}</SelectValue>
         </SelectTrigger>
         <SelectContent position="popper" className="max-h-80">
           {groups.map((group) => (

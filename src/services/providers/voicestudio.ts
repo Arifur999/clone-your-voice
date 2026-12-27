@@ -5,7 +5,7 @@ import type { Connection, Gender, ProviderVoice } from "@/types/tts.types";
 import { toMp3, toShortWav } from "@/services/ffmpeg.services";
 import { callProvider, jsonBody, ProviderError, readAudio, TIMEOUT_MS } from "./http";
 import { openaiCompatibleProvider } from "./openaiCompatible";
-import type { SpeechProvider, TranscribeInput } from "./provider.types";
+import type { SpeechProvider, SynthesizeInput, TranscribeInput } from "./provider.types";
 
 // VoiceStudio, a free app that runs voice models on this computer and answers on localhost:
 // https://github.com/debpalash/VoiceStudio/blob/main/docs/openai-api.md
@@ -28,6 +28,14 @@ const DESCRIBED_VOICES: { name: string; description: string; gender: Gender }[] 
   { name: "বয়স্ক পুরুষ (old man)", description: "male, elderly, low pitch", gender: "male" },
   { name: "ছেলে শিশু (boy)", description: "male, child, high pitch", gender: "male" },
 ];
+export const DESCRIBED_PROVIDER_VOICES: ProviderVoice[] = DESCRIBED_VOICES.map(({ name, description, gender }) => ({
+  id: `${DESCRIBED}${description}`,
+  name,
+  isMine: false,
+  isReady: true,
+  gender,
+  previewUrl: null,
+}));
 
 // A voice that belongs to one model has the id "<model>/<voice>".
 const SEPARATOR = "/";
@@ -63,6 +71,13 @@ const voiceFields = (voiceId: string) => {
   const [model, voice] = voiceId.split(SEPARATOR);
   return voice ? { model, voice } : { voice: voiceId };
 };
+
+// Each model has its own sample rate, and pieces can only be joined when they are alike, so the
+// sound comes without loss and becomes an MP3 here.
+export const speechRequest = ({ text, voiceId, modelId, language }: Omit<SynthesizeInput, "speed">, format: "wav" | "flac") => ({
+  path: "/v1/audio/speech",
+  body: { model: modelId, input: text, language, response_format: format, ...voiceFields(voiceId) },
+});
 
 const profilePath = (voiceId: string) => `/profiles/${encodeURIComponent(voiceId)}`;
 
@@ -110,25 +125,14 @@ export const voicestudioProvider: SpeechProvider = {
         // The browser may be on another device, which cannot reach VoiceStudio.
         previewUrl: audio_url && `/api/voices/${connection.id}/${encodeURIComponent(id)}`,
       })),
-      ...DESCRIBED_VOICES.map(({ name, description, gender }) => ({
-        id: `${DESCRIBED}${description}`,
-        name,
-        isMine: false,
-        isReady: true,
-        gender,
-        previewUrl: null,
-      })),
+      ...DESCRIBED_PROVIDER_VOICES,
       ...modelVoices,
     ];
   },
 
-  async synthesize(connection, { text, voiceId, modelId, language }) {
-    const response = await callProvider(connection, "/v1/audio/speech", {
-      ...jsonBody({ model: modelId, input: text, language, response_format: "wav", ...voiceFields(voiceId) }),
-      timeoutMs: TIMEOUT_MS.local,
-    });
-    // Each model has its own sample rate, and pieces can only be joined when they are alike.
-    return toMp3(await readAudio(response));
+  async synthesize(connection, input) {
+    const { path, body } = speechRequest(input, "wav");
+    return toMp3(await readAudio(await callProvider(connection, path, { ...jsonBody(body), timeoutMs: TIMEOUT_MS.local })));
   },
 
   async readSample(connection, voiceId) {

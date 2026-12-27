@@ -1,0 +1,18 @@
+import type { AppText } from "@/lib/i18n/text";
+import type { ComputerView, StudioPower } from "@/types/computer.types";
+
+const POWER_TEXTS: Record<StudioPower, AppText> = {
+  on: "VoiceStudio is on and ready.",
+  starting: "VoiceStudio is starting. The first time it may take many minutes.",
+  off: "VoiceStudio is off. It starts by itself when you generate audio.",
+  missing: "VoiceStudio is not installed there yet.",
+  broken: "VoiceStudio did not start. Open it on your computer to see what it says.",
+};
+
+// `isSilent` is true once it was asked for a while and did not answer.
+export const describeComputer = ({ name, isOnline, studio }: ComputerView, isSilent: boolean): { connection: AppText; power: AppText | null } => {
+  if (isOnline) return { connection: { key: "{name} is connected", values: { name } }, power: studio && POWER_TEXTS[studio] };
+  return isSilent
+    ? { connection: { key: "{name} does not answer", values: { name } }, power: "Turn the computer on and open the helper. What you send now waits until then." }
+    : { connection: { key: "Connecting to {name}...", values: { name } }, power: null };
+};

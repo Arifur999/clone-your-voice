@@ -26,23 +26,40 @@ const readJson = async (key: string): Promise<unknown> => {
   }
 };
 
-let lastChange: Promise<unknown> = Promise.resolve();
+const RENAME_TRIES = 20;
+const RENAME_PAUSE_MS = 25;
+
+// Windows refuses to replace a file while somebody else is reading it, which takes a moment.
+const replaceFile = async (from: string, to: string, triesLeft = RENAME_TRIES): Promise<void> => {
+  try {
+    await rename(from, to);
+  } catch (error) {
+    const isInUse = ["EPERM", "EACCES", "EBUSY"].includes((error as NodeJS.ErrnoException).code ?? "");
+    if (!isInUse || triesLeft === 0) throw error;
+    await new Promise((resolve) => setTimeout(resolve, RENAME_PAUSE_MS));
+    return replaceFile(from, to, triesLeft - 1);
+  }
+};
+
+// Next.js may load this file once for the pages and again for the routes, and those have to wait
+// for each other too.
+const queue = globalThis as typeof globalThis & { lastStorageChange?: Promise<unknown> };
 
 export const localStorage: Storage = {
   readJson,
 
   // One change at a time, so two people saving at once cannot undo each other.
   async changeJson(key, change) {
-    const thisChange = lastChange.then(async () => {
+    const thisChange = (queue.lastStorageChange ?? Promise.resolve()).then(async () => {
       const next = change(await readJson(key));
       if (next === null) return;
       const file = toPath(key);
       await mkdir(path.dirname(file), { recursive: true });
       // Rename replaces the file in one step, so a crash cannot leave half a file.
       await writeFile(`${file}.tmp`, JSON.stringify(next, null, 2));
-      await rename(`${file}.tmp`, file);
+      await replaceFile(`${file}.tmp`, file);
     });
-    lastChange = thisChange.catch(() => undefined);
+    queue.lastStorageChange = thisChange.catch(() => undefined);
     return thisChange;
   },
 

@@ -19,5 +19,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png).*)"],
+  // The helper on a linked computer has a token of its own. Its routes check that, and Vercel's
+  // cache only answers when this does not run first.
+  matcher: ["/((?!api/helper/|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png).*)"],
 };

@@ -36,6 +36,14 @@ interface RequestOptions extends Omit<RequestInit, "headers"> {
   isOnThisComputer?: boolean;
 }
 
+const refuseErrors = async (response: Response, apiName: string, path: string | undefined, isOnThisComputer?: boolean) => {
+  if (response.ok) return response;
+  const body: unknown = await response.json().catch(() => null);
+  const error = new ProviderError(describeProviderError(apiName, response.status, body, isOnThisComputer), response.status);
+  logger.warn("Provider returned an error", { api: apiName, path, status: response.status, message: error.message });
+  throw error;
+};
+
 export const callUrl = async (
   { name: apiName, isLocalAllowed }: Pick<Connection, "name" | "isLocalAllowed">,
   url: string,
@@ -61,13 +69,7 @@ export const callUrl = async (
     throw new ProviderError({ key: "Could not reach {api}. Check the internet connection and the base URL.", values });
   }
 
-  if (!response.ok) {
-    const body: unknown = await response.json().catch(() => null);
-    const error = new ProviderError(describeProviderError(apiName, response.status, body, isOnThisComputer), response.status);
-    logger.warn("Provider returned an error", { api: apiName, path, status: response.status, message: error.message });
-    throw error;
-  }
-  return response;
+  return refuseErrors(response, apiName, path, isOnThisComputer);
 };
 
 interface ProviderRequestOptions extends RequestOptions {
@@ -76,10 +78,17 @@ interface ProviderRequestOptions extends RequestOptions {
 }
 
 export const callProvider = async (connection: Connection, path: string, { auth, headers, ...options }: ProviderRequestOptions = {}) => {
-  const { baseUrl, apiKey, provider } = connection;
+  const { name, baseUrl, apiKey, provider, relay } = connection;
+  const { isOnThisComputer } = PROVIDERS[provider];
+  if (relay) {
+    const { method, body, timeoutMs = TIMEOUT_MS.read } = options;
+    // The type belongs to the body, so a JSON text needs its own.
+    const typed = typeof body === "string" ? new Blob([body], { type: headers?.["Content-Type"] }) : body;
+    return refuseErrors(await relay(path, { method, body: typed, timeoutMs }), name, path.split("?")[0], isOnThisComputer);
+  }
   return callUrl(connection, `${baseUrl.replace(/\/+$/, "")}${path}`, {
     ...options,
-    isOnThisComputer: PROVIDERS[provider].isOnThisComputer,
+    isOnThisComputer,
     headers: { ...headers, ...(auth ?? (apiKey ? { Authorization: `Bearer ${apiKey}` } : {})) },
   });
 };

@@ -5,6 +5,7 @@ import type { TextKey } from "@/lib/i18n/text";
 import { MAX_DIALOGUE_LINES, MAX_TEXT_LENGTH } from "@/lib/limits";
 import { describeResult, runAction } from "@/lib/runAction";
 import { z } from "@/lib/zod";
+import { queueSpeech } from "@/services/computerSpeech.services";
 import { deleteGeneration, generateAudio } from "@/services/generations.services";
 import { loadSpeechSetup, speechSetupSchema, voiceIdSchema } from "@/services/speechSetup.services";
 import type { ActionResult } from "@/types/tts.types";
@@ -21,17 +22,17 @@ const speechSchema = speechSetupSchema.extend({
     ),
 });
 
-// Answers with the id of the saved audio.
+// Answers with the id of the saved audio, except when a linked computer still has to make it.
 export const generateAudioAction = async (values: unknown): Promise<ActionResult<string>> =>
   runAction(speechSchema, values, "The audio could not be generated or saved.", async ({ kind, lines, ...setup }, user) => {
     const { connection, options, tempo, voices } = await loadSpeechSetup(user, setup, lines.map((line) => line.voiceId));
-    const result = await generateAudio(user, {
-      kind,
-      connection,
-      options,
-      tempo,
-      lines: lines.map(({ text }, index) => ({ text, voice: voices[index]! })),
-    });
+    const input = { kind, connection, options, tempo, lines: lines.map(({ text }, index) => ({ text, voice: voices[index]! })) };
+    if (connection.relay) {
+      await queueSpeech(user, input);
+      refresh();
+      return { status: "success", message: "Sent to your computer. The audio appears below when it is ready." };
+    }
+    const result = await generateAudio(user, input);
     refresh();
     return { ...describeResult(result, "Audio ready"), data: result.id };
   });

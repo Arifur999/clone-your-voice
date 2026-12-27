@@ -1,9 +1,10 @@
 import { connection } from "next/server";
 import { logger } from "@/lib/logger";
 import { checkTools } from "@/services/ffmpeg.services";
+import { checkWake } from "@/services/linkedComputer.services";
 import { storage } from "@/services/storage";
 
-const CHECKS = { storage: async () => storage.check(), ffmpeg: checkTools };
+const CHECKS = { storage: async () => storage.check(), ffmpeg: checkTools, wake: checkWake };
 
 // Open to everyone, so it only says what works. Asked once a minute at most.
 const KEEP_MS = 60_000;

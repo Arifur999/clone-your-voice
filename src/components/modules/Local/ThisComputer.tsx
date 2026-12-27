@@ -1,17 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 import { useT } from "@/components/shared/Language";
 import type { Computer } from "@/lib/local/computer";
-import { rateModels, recommendListeningModel, recommendModel } from "@/lib/local/fit";
-import { isDownloading, type Studio } from "@/lib/local/studio";
+import type { Studio } from "@/lib/local/studio";
 import { ComputerFacts } from "./ComputerFacts";
-import { ModelLists } from "./ModelLists";
-import { Recommendation } from "./Recommendation";
-import { SetupSteps } from "./SetupSteps";
-
-const REFRESH_MS = 4_000;
+import { StudioSetup } from "./StudioSetup";
 
 interface ThisComputerProps {
   computer: Computer;
@@ -21,17 +14,6 @@ interface ThisComputerProps {
 // For the app on the user's own computer: everything can be set up from here.
 export function ThisComputer({ computer, studio }: ThisComputerProps) {
   const t = useT();
-  const router = useRouter();
-  const isBusy = isDownloading(studio);
-
-  useEffect(() => {
-    if (!isBusy) return;
-    const timer = setInterval(() => router.refresh(), REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [isBusy, router]);
-
-  const rated = rateModels(computer);
-  const recommended = recommendModel(rated);
 
   return (
     <div className="space-y-8">
@@ -41,10 +23,7 @@ export function ThisComputer({ computer, studio }: ThisComputerProps) {
         </h2>
         <ComputerFacts computer={computer} />
       </section>
-      <Recommendation recommended={recommended}>
-        {recommended && <SetupSteps computer={computer} studio={studio} model={recommended.model} listening={recommendListeningModel(computer)} />}
-      </Recommendation>
-      <ModelLists rated={rated} studio={studio} />
+      <StudioSetup computer={computer} studio={studio} />
     </div>
   );
 }

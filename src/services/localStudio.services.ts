@@ -6,7 +6,8 @@ import type { ModelState, Studio } from "@/lib/local/studio";
 import type { Connection } from "@/types/tts.types";
 import type { User } from "@/types/user.types";
 import { findConnection, mayUseLocalApis, saveConnection } from "./connections.services";
-import { ProviderError } from "./providers";
+import { connectComputer, putModelFirst, saveLists } from "./computerStudio.services";
+import { ProviderError, providerMethod } from "./providers";
 import { callProvider, jsonBody } from "./providers/http";
 
 // Shows and changes what VoiceStudio has downloaded, for the page "On your computer". Its
@@ -20,8 +21,13 @@ const LIST_TIMEOUT_MS = 90_000;
 
 export const canUseStudio = (user: User) => !IS_CLOUD && mayUseLocalApis(user);
 
+// VoiceStudio next to this app, or else the one on the computer that the user linked.
 const connectStudio = async (user: User): Promise<Connection> => {
-  if (!canUseStudio(user)) throw new ProviderError("Only the owner of this app can use models on this computer.");
+  if (!canUseStudio(user)) {
+    const linked = await connectComputer(user);
+    if (linked) return linked;
+    throw new ProviderError("No computer is linked. Link one on the page On your computer.");
+  }
   const saved = await findConnection(user, PROVIDER);
   return (
     saved ?? {
@@ -130,8 +136,9 @@ const readLists = async (connection: Connection) => {
 export const readStudio = async (user: User): Promise<Studio> => {
   const connection = await connectStudio(user);
   try {
-    // Answers at once, so a VoiceStudio that is not running is not waited for.
-    await callProvider(connection, "/profiles");
+    // Answers at once, so a VoiceStudio that is not running is not waited for. A linked computer
+    // has already told whether it runs, and every question to it takes a while.
+    if (!connection.relay) await callProvider(connection, "/profiles");
     const { engines, weights, downloads, gguf } = await readLists(connection);
     const states = await Promise.all(
       LOCAL_MODELS.map(async ({ id }) => [id, await stateOfEngine(connection, engines.find((engine) => engine.id === id), weights, downloads, gguf)] as const),
@@ -173,7 +180,18 @@ export const downloadListeningModel = async (user: User, modelId: string) => ins
 
 // Makes a downloaded model the one VoiceStudio speaks with, and adds it to the app's own lists.
 export const startUsingModel = async (user: User, modelId: string) => {
-  const { id, isLocalAllowed, ...connection } = await connectStudio(user);
-  await callProvider({ ...connection, id, isLocalAllowed }, "/engines/select", { ...jsonBody({ family: "tts", backend_id: modelId }), timeoutMs: LIST_TIMEOUT_MS });
+  const studio = await connectStudio(user);
+  await callProvider(studio, "/engines/select", { ...jsonBody({ family: "tts", backend_id: modelId }), timeoutMs: LIST_TIMEOUT_MS });
+  if (studio.relay) return putModelFirst(user, modelId);
+  const { id, isLocalAllowed, ...connection } = studio;
   await saveConnection(user, { ...connection, id: id || undefined, models: [modelId, ...connection.models.filter((other) => other !== modelId)] });
+};
+
+// Remembers what a linked computer can speak with.
+export const refreshLists = async (user: User) => {
+  const connection = await connectStudio(user);
+  const studio = await readStudio(user);
+  if (!connection.relay || !studio.isRunning) return;
+  const ready = LOCAL_MODELS.filter(({ id }) => studio.models[id]?.step === "ready").map(({ id }) => id);
+  await saveLists(user, ready, await providerMethod(connection, "listVoices")({ ...connection, models: ready }));
 };

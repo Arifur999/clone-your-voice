@@ -53,7 +53,7 @@ export function SpeechForm({ workspaces, start }: { workspaces: Workspace[]; sta
 
       {problem && <Message isError={problem.status === "error"}>{t(problem.message)}</Message>}
 
-      <SubmitButton label={t("Generate audio")} pendingLabel={t("Generating...")} isPending={isPending} disabled={!voice} />
+      <SubmitButton label={t("Generate audio")} pendingLabel={t("Generating...")} isPending={isPending} disabled={!voice || !engine.model} />
     </form>
   );
 }
