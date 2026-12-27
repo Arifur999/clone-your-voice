@@ -13,7 +13,7 @@ import { NOT_FOUND, type Storage } from "./storage.types";
 // turbopackIgnore: the folder is only known at run time, so the build must not try to bundle it.
 const toPath = (key: string) => path.resolve(/* turbopackIgnore: true */ getEnv().DATA_DIR, key);
 
-const CONTENT_TYPES: Record<string, string> = { ".mp3": "audio/mpeg", ".mp4": "video/mp4" };
+const CONTENT_TYPES: Record<string, string> = { ".mp3": "audio/mpeg", ".flac": "audio/flac", ".mp4": "video/mp4" };
 
 const isMissing = (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT";
 
@@ -84,6 +84,13 @@ export const localStorage: Storage = {
     const file = toPath(key);
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, data);
+  },
+
+  async readFile(key) {
+    return readFile(toPath(key)).catch((error: unknown) => {
+      if (isMissing(error)) return null;
+      throw error;
+    });
   },
 
   async serveFile(key, request, downloadName) {

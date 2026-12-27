@@ -9,7 +9,7 @@ import { getAllModels, PROVIDERS } from "@/lib/providers/catalog";
 import type { PublicConnection } from "@/types/tts.types";
 import { ConnectionForm } from "./ConnectionForm";
 
-export function ConnectionCard({ connection }: { connection: PublicConnection }) {
+export function ConnectionCard({ connection, mayUseLocal }: { connection: PublicConnection; mayUseLocal: boolean }) {
   const t = useT();
   const [isEditing, setIsEditing] = useState(false);
   const needsKey = !connection.hasKey && PROVIDERS[connection.provider].needsKey;
@@ -38,7 +38,7 @@ export function ConnectionCard({ connection }: { connection: PublicConnection })
           action={() => deleteConnectionAction(connection.id)}
         />
       </div>
-      {isEditing && <ConnectionForm connection={connection} onClose={() => setIsEditing(false)} />}
+      {isEditing && <ConnectionForm mayUseLocal={mayUseLocal} connection={connection} onClose={() => setIsEditing(false)} />}
     </li>
   );
 }

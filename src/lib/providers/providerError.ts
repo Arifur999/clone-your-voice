@@ -18,6 +18,9 @@ const readBody = (body: unknown) => {
   };
 };
 
+// Another sentence may follow it.
+const endSentence = (message: string) => (/[.!?।]$/.test(message) ? message : `${message}.`);
+
 const NO_CREDIT_CODES = new Set(["quota_exceeded", "insufficient_quota", "insufficient_balance"]);
 
 // `isOnThisComputer` is for a program that runs next to the app. What goes wrong in it, such as too
@@ -33,11 +36,12 @@ export const describeProviderError = (api: string, httpStatus: number, body: unk
   if (isOnThisComputer && code === "model_licence_required") {
     return "Nobody has agreed to this model's terms yet. Do that on the page On your computer, or in VoiceStudio under Model Catalogue.";
   }
-  if (isOnThisComputer && message) return { key: "{api} refused the request: {reason}", values: { api, reason: message } };
+  if (isOnThisComputer && code === "voice_not_found") return "This voice is no longer in VoiceStudio. Choose another one.";
+  if (isOnThisComputer && message) return { key: "{api} refused the request: {reason}", values: { api, reason: endSentence(message) } };
   if (httpStatus === 429) return { key: "{api} is busy, or its request limit is used up. Try again in a minute.", values: { api } };
   if (httpStatus === 503) return { key: "{api} is overloaded right now. It is not about your key or plan. Try again in a minute.", values: { api } };
   if (httpStatus >= 500) return { key: "{api} had a problem on its side. Try again in a minute.", values: { api } };
   return message
-    ? { key: "{api} refused the request: {reason}", values: { api, reason: message } }
+    ? { key: "{api} refused the request: {reason}", values: { api, reason: endSentence(message) } }
     : { key: "{api} refused the request (error {status}).", values: { api, status: httpStatus } };
 };

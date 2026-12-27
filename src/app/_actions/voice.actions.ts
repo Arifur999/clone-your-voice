@@ -11,10 +11,12 @@ import { removeVoice } from "@/services/computerLists.services";
 import { forgetNewVoice, queueClone } from "@/services/computerSpeech.services";
 import { getSpeaker } from "@/services/computerStudio.services";
 import { getConnection } from "@/services/connections.services";
-import { providerMethod } from "@/services/providers";
+import { ProviderError, providerMethod } from "@/services/providers";
+import { deleteSample, readSample, saveSample } from "@/services/samples.services";
 import { forgetVoice, saveVoice } from "@/services/savedVoices.services";
 import { loadSpeechSetup, speechSetupSchema } from "@/services/speechSetup.services";
 import type { ActionResult, ClonedVoice } from "@/types/tts.types";
+import type { User } from "@/types/user.types";
 
 const voiceName = z
   .string()
@@ -22,39 +24,64 @@ const voiceName = z
   .min(1, "Give the voice a name." satisfies TextKey)
   .max(60, "Keep the name under {maximum} characters." satisfies TextKey);
 
-const cloneSchema = z.object({
+const hasConsent = z.literal("on", { error: "Confirm that you may clone this voice." satisfies TextKey });
+
+export const saveSampleAction = async (form: FormData): Promise<ActionResult<string>> =>
+  runFormAction(z.object({ name: voiceName, clip: uploadedFile(), hasConsent }), form, "The voice sample could not be saved.", async ({ name, clip }, user) => {
+    const id = await saveSample(user, { name, clip });
+    refresh();
+    return { status: "success", message: "Voice saved", data: id };
+  });
+
+export const deleteSampleAction = async (id: string): Promise<ActionResult> =>
+  runAction(z.uuid(), id, "The voice sample could not be deleted.", async (sampleId, user) => {
+    await deleteSample(user, sampleId);
+    refresh();
+    return { status: "success", message: "Voice sample deleted" };
+  });
+
+// The voice comes as a new recording, or as a sample that the user kept.
+const cloneSourceSchema = z.object({ name: voiceName, clip: uploadedFile().optional(), sampleId: z.uuid().optional(), hasConsent });
+
+const readSource = async (user: User, { name, clip, sampleId }: Pick<z.output<typeof cloneSourceSchema>, "name" | "clip" | "sampleId">) => {
+  if (sampleId) return { ...(await readSample(user, sampleId)), sampleId };
+  if (!clip) throw new ProviderError("Upload or record a voice sample first.");
+  return { name, clip, sampleId: null };
+};
+
+const cloneSchema = cloneSourceSchema.extend({
   connectionId: z.uuid("Choose an API first." satisfies TextKey),
-  name: voiceName,
   language: z.enum(LANGUAGE_CODES),
-  clip: uploadedFile(),
   consentClip: uploadedFile().optional(),
-  hasConsent: z.literal("on", { error: "Confirm that you may clone this voice." satisfies TextKey }),
 });
 
 export const cloneVoiceAction = async (form: FormData): Promise<ActionResult<ClonedVoice>> =>
-  runFormAction(cloneSchema, form, "The voice could not be cloned.", async ({ connectionId, ...input }, user) => {
+  runFormAction(cloneSchema, form, "The voice could not be cloned.", async ({ connectionId, language, consentClip, ...source }, user) => {
     const connection = await getConnection(user, connectionId);
-    const { id, isReady } = await providerMethod(connection, "cloneVoice")(connection, input);
+    const { name, clip, sampleId } = await readSource(user, source);
+    const { id, isReady } = await providerMethod(connection, "cloneVoice")(connection, { name, clip, language, consentClip });
+    // The clone is paid for, so it is not lost when this goes wrong.
+    if (sampleId) await saveVoice(user, { provider: connection.provider, voiceId: id, name, sampleId }).catch(() => undefined);
     refresh();
     return {
       status: "success",
-      message: { key: isReady ? "{name} is ready to use" : "{name} is being prepared", values: { name: input.name } },
-      data: { id, name: input.name, isReady, connectionId },
+      message: { key: isReady ? "{name} is ready to use" : "{name} is being prepared", values: { name } },
+      data: { id, name, isReady, connectionId },
     };
   });
 
 const computerCloneSchema = speechSetupSchema.extend({
-  ...cloneSchema.pick({ name: true, clip: true, hasConsent: true }).shape,
+  ...cloneSourceSchema.shape,
   // Without a text only the voice is made.
   text: z.string().trim().max(MAX_TEXT_LENGTH, "Keep the text under {maximum} characters." satisfies TextKey),
 });
 
 // A linked computer makes the voice and speaks the text by itself, also when the page is closed.
 export const cloneOnComputerAction = async (form: FormData): Promise<ActionResult> =>
-  runFormAction(computerCloneSchema, form, "The voice could not be cloned.", async ({ name, clip, text, connectionId, modelId, language, speed }, user) => {
+  runFormAction(computerCloneSchema, form, "The voice could not be cloned.", async ({ text, connectionId, modelId, language, speed, ...source }, user) => {
     const { connection, options, tempo } = await loadSpeechSetup(user, { connectionId, modelId, language, speed }, []);
     if (!connection.relay) return { status: "error", message: "No computer is linked. Link one on the page On your computer." };
-    await queueClone(user, { connection, options, tempo, name, clip, text });
+    await queueClone(user, { connection, options, tempo, text, ...(await readSource(user, source)) });
     refresh();
     return { status: "success", message: "Sent to your computer. The voice appears below when it is ready." };
   });

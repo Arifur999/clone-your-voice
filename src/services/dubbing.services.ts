@@ -145,7 +145,7 @@ export const makeDub = async (user: User, { recording, lines, connection, option
       voiceName: [...new Set(spoken.map(({ voice }) => voice.name))].join(", "),
     },
     mp3,
-    video,
+    { video },
   );
   return { id, piecesDone: audio.length, piecesTotal: lines.length, stoppedBy: stoppedBy ?? videoProblem };
 };

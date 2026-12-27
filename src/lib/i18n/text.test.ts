@@ -12,7 +12,7 @@ describe("the Bangla dictionary", () => {
   it.each(Object.entries(bn))("%s", (english, bangla) => {
     expect(slots(bangla)).toEqual(slots(english));
     // Names that are the same in both languages are the only ones without Bangla letters.
-    if (!["API", "API key", "Base URL"].includes(english)) expect(bangla).toMatch(/[\u0980-\u09ff]/);
+    if (!["API", "API key", "Base URL", "VoiceStudio"].includes(english)) expect(bangla).toMatch(/[\u0980-\u09ff]/);
     // The digits 0-9 are used in both languages.
     expect(bangla).not.toMatch(/[\u09e6-\u09ef]/);
   });

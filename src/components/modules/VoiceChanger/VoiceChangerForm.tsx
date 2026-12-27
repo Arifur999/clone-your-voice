@@ -28,7 +28,7 @@ export function VoiceChangerForm({ changers, workspaces }: { changers: ApiOption
   const [recording, setRecording] = useState<File | null>(null);
   const [speakerId, setSpeakerId] = useState("");
   const [voiceId, setVoiceId] = useState("");
-  const { run, isPending, problem } = useAction<string>();
+  const { run, isPending, problem } = useAction<string>(`${changer.key} ${speakerId}`, [recording, voiceId]);
   const showNewAudio = useShowNewAudio();
 
   const speaker = workspaces.find(({ connection }) => connection.id === speakerId) ?? workspaces[0];

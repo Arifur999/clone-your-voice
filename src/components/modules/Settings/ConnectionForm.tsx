@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAction } from "@/hooks/useAction";
 import type { AppText } from "@/lib/i18n/text";
-import { IS_CLOUD } from "@/lib/limits";
 import { PROVIDER_IDS, PROVIDERS, type ModelTask, type ProviderId } from "@/lib/providers/catalog";
 import type { PublicConnection } from "@/types/tts.types";
 
@@ -21,18 +20,20 @@ const MORE_MODELS: Record<ModelTask, AppText> = {
   soundEffects: "More sound effect models (optional)",
 };
 
-const CHOICES = PROVIDER_IDS.filter((id) => !(IS_CLOUD && PROVIDERS[id].isOnThisComputer));
-
 interface ConnectionFormProps {
+  // Whether this user may use a program that runs next to the app.
+  mayUseLocal: boolean;
   // Left out when adding a new API.
   connection?: PublicConnection;
   onClose?: () => void;
 }
 
-export function ConnectionForm({ connection, onClose }: ConnectionFormProps) {
+export function ConnectionForm({ mayUseLocal, connection, onClose }: ConnectionFormProps) {
   const t = useT();
   const [provider, setProvider] = useState<ProviderId>(connection?.provider ?? "fish");
-  const { run, isPending, problem } = useAction();
+  // The fields keep their own text, so only that something changed is known here.
+  const [changes, setChanges] = useState(0);
+  const { run, isPending, problem } = useAction(provider, [changes]);
   const info = PROVIDERS[provider];
   // Two forms can be open at once, so their field ids must differ.
   const idOf = (field: string) => `${connection?.id ?? "new"}-${field}`;
@@ -81,14 +82,14 @@ export function ConnectionForm({ connection, onClose }: ConnectionFormProps) {
   );
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} onChange={() => setChanges((count) => count + 1)} className="space-y-5">
       {!connection && (
         <div className="space-y-2">
           <OptionSelect
             id={idOf("provider")}
             label={t("Provider")}
             value={provider}
-            options={CHOICES.map((id) => ({ value: id, label: PROVIDERS[id].isCustom ? t("Other (OpenAI format)") : PROVIDERS[id].label }))}
+            options={PROVIDER_IDS.filter((id) => mayUseLocal || !PROVIDERS[id].isOnThisComputer).map((id) => ({ value: id, label: PROVIDERS[id].isCustom ? t("Other (OpenAI format)") : PROVIDERS[id].label }))}
             onChange={(id) => setProvider(id as ProviderId)}
           />
           <p className="text-sm text-muted-foreground">{t(info.summary)}</p>

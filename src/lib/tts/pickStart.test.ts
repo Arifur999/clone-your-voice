@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Generation, Voice, Workspace } from "@/types/tts.types";
 import { pickStart, pickVoice } from "./pickStart";
 
-const voice = (id: string, extra: Partial<Voice> = {}): Voice => ({ id, name: id, isMine: false, isReady: true, isSaved: false, gender: null, previewUrl: null, ...extra });
+const voice = (id: string, extra: Partial<Voice> = {}): Voice => ({ id, name: id, isMine: false, isReady: true, isSaved: false, sampleId: null, gender: null, previewUrl: null, ...extra });
 
 describe("pickVoice", () => {
   const voices = [voice("library"), voice("training", { isMine: true, isReady: false }), voice("mine", { isMine: true })];

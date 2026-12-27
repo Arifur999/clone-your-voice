@@ -1,13 +1,19 @@
 import type { AppText } from "@/lib/i18n/text";
 
-// How far one model is in VoiceStudio.
-export type ModelState =
+// How far the files of a model are.
+export type FileState =
   | { step: "download" }
   // Null while it is not known how much there is to download.
-  | { step: "downloading"; percent: number | null }
+  | { step: "downloading"; percent: number | null; canCancel?: boolean }
   | { step: "failed"; reason: AppText }
-  | { step: "blocked"; reason: AppText }
-  | { step: "ready" };
+  | { step: "ready"; canDelete?: boolean };
+
+// How far one model is in VoiceStudio.
+export type ModelState =
+  | FileState
+  // Nothing on this page makes it speak. `guide` says how it is done by hand, and its files can be
+  // downloaded before that.
+  | { step: "blocked"; reason: AppText; guide?: string; files?: FileState };
 
 // What somebody has to agree to before a model speaks for them.
 export interface ModelTerms {
@@ -20,6 +26,19 @@ export interface ModelTerms {
   url: string | null;
 }
 
+export const MODEL_KINDS = ["speech", "listening", "translation", "speakers", "other"] as const;
+
+// Something in VoiceStudio's own list that this app has no page of its own for.
+export interface OtherModel {
+  // Its name on Hugging Face.
+  id: string;
+  name: string;
+  kind: (typeof MODEL_KINDS)[number];
+  sizeGb: number | null;
+  state: FileState;
+  terms: ModelTerms | null;
+}
+
 export interface RunningStudio {
   isRunning: true;
   // By model id.
@@ -27,7 +46,8 @@ export interface RunningStudio {
   // Only of the models whose terms nobody agreed to yet on that computer.
   terms: Record<string, ModelTerms>;
   listening: Record<string, ModelState>;
-  // True when any speech-to-text model is there, also one that this app does not suggest.
+  others: OtherModel[];
+  // True when a speech-to-text model is there that cloning can use.
   canListen: boolean;
   // The models that this app speaks with, the last chosen one first.
   inUse: string[];
@@ -43,4 +63,13 @@ interface StoppedStudio {
 export type Studio = RunningStudio | StoppedStudio;
 
 export const isDownloading = (studio: Studio) =>
-  studio.isRunning && [...Object.values(studio.models), ...Object.values(studio.listening)].some(({ step }) => step === "downloading");
+  studio.isRunning &&
+  [...Object.values(studio.models), ...Object.values(studio.listening), ...studio.others.map(({ state }) => state)].some(
+    (state) => (state.step === "blocked" ? state.files : state)?.step === "downloading",
+  );
+
+export const isDownloaded = (studio: Studio, modelId: string) => studio.isRunning && studio.models[modelId]?.step === "ready";
+
+// The downloaded model that the app speaks with, once somebody agreed to its terms.
+export const findChosen = (studio: Studio) =>
+  studio.isRunning ? studio.inUse.find((id) => studio.models[id]?.step === "ready" && !studio.terms[id]) : undefined;

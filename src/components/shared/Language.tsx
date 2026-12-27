@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, use, useEffect, useState, useTransition, type ReactNode } from "react";
+import { tellDesktop } from "@/lib/desktop/bridge";
 import { saveUiLanguage, type UiLanguage } from "@/lib/i18n/language";
 import { TRANSLATORS, type AppText } from "@/lib/i18n/text";
 
@@ -21,6 +22,7 @@ export function LanguageProvider({ initial, children }: { initial: UiLanguage; c
   // before the cookie is read.
   useEffect(() => {
     document.documentElement.lang = language;
+    tellDesktop({ type: "language", language });
   }, [language]);
 
   const choose = (next: UiLanguage) => {

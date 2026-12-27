@@ -1,5 +1,6 @@
 import "server-only";
 import { getUser } from "@/lib/auth";
+import { describeStop, SAVED_BELOW } from "@/lib/describeStop";
 import { firstProblem } from "@/lib/i18n/firstProblem";
 import type { AppText, TextKey } from "@/lib/i18n/text";
 import { logger } from "@/lib/logger";
@@ -15,17 +16,9 @@ interface PartialWork {
   stoppedBy: AppText | null;
 }
 
-// For work that is saved as far as it got.
-export const describeResult = ({ piecesDone, piecesTotal, stoppedBy }: PartialWork, done: AppText): ActionResult =>
-  stoppedBy
-    ? {
-        status: "partial",
-        message: {
-          key: "Stopped after part {done} of {total}: {reason} The finished part is saved below.",
-          values: { done: piecesDone, total: piecesTotal, reason: { text: stoppedBy } },
-        },
-      }
-    : { status: "success", message: done };
+// For work that is saved as far as it got. `rest` says what to do when that is not everything.
+export const describeResult = ({ stoppedBy, ...work }: PartialWork, done: AppText, rest: AppText = SAVED_BELOW): ActionResult =>
+  stoppedBy ? { status: "partial", message: describeStop(work, stoppedBy, rest) } : { status: "success", message: done };
 
 export const failure = (message: AppText): ActionResult<never> => ({ status: "error", message });
 

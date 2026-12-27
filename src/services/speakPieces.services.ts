@@ -9,10 +9,10 @@ const MAX_WAITS = 4;
 // Vercel ends every request after 5 minutes, and with it everything that is not saved yet. No
 // new piece starts after this, which leaves time for the last one, the mixing and the saving.
 const MAX_MS = IS_CLOUD ? 150_000 : Infinity;
-const OUT_OF_TIME: AppText = "This took as long as one job may take here. Make the rest separately.";
+const OUT_OF_TIME: AppText = "This took as long as one job may take here.";
 
 export interface SpokenLine {
-  voice: Voice;
+  voice: Pick<Voice, "id" | "name">;
   text: string;
 }
 

@@ -2,18 +2,14 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useT } from "@/components/shared/Language";
-import { Message } from "@/components/shared/Message";
 import { OptionSelect } from "@/components/shared/OptionSelect";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
-import type { AppText } from "@/lib/i18n/text";
 import { readBrowserComputer } from "@/lib/local/browserComputer";
 import type { Computer } from "@/lib/local/computer";
 import { rateModels, recommendModel } from "@/lib/local/fit";
 import { ComputerFacts } from "./ComputerFacts";
-import { LinkComputer } from "./LinkComputer";
 import { ModelLists } from "./ModelLists";
 import { Recommendation } from "./Recommendation";
-import { StepsElsewhere } from "./StepsElsewhere";
 
 const MEMORY_SIZES = [4, 8, 12, 16, 24, 32, 64];
 const GRAPHICS_SIZES = [0, 2, 4, 6, 8, 10, 12, 16, 24, 32];
@@ -45,9 +41,9 @@ function GigabyteSelect({ id, label, value, sizes, onChange }: GigabyteSelectPro
 
 const never = () => () => {};
 
-// Where the app does not run on the user's own computer. The browser tells what it knows of it,
-// and the user corrects the rest.
-export function OtherComputer({ reason }: { reason: AppText }) {
+// Which models would run, before a computer is linked. The browser tells what it knows of this
+// one, and the user corrects the rest.
+export function OtherComputer() {
   const t = useT();
   const found = useSyncExternalStore(never, readBrowserComputer, () => null);
   const [memoryGb, setMemoryGb] = useState<number | null>(null);
@@ -60,13 +56,9 @@ export function OtherComputer({ reason }: { reason: AppText }) {
     gpu: graphicsGb === null ? found.gpu : { name: found.gpu?.name ?? "", maker: found.gpu?.maker ?? "other", memoryGb: graphicsGb },
   };
   const rated = rateModels(computer);
-  const recommended = recommendModel(rated);
-  // It only exists for Windows. Somebody on a phone may have one at home.
-  const hasHelper = found.system !== "mac" && found.system !== "linux";
 
   return (
     <div className="space-y-8">
-      {hasHelper && <LinkComputer />}
       <section aria-labelledby="computer-title" className="space-y-5 rounded-lg border p-5">
         <h2 id="computer-title" className="text-lg font-semibold">
           {t("Your computer")}
@@ -82,15 +74,8 @@ export function OtherComputer({ reason }: { reason: AppText }) {
           </div>
         </div>
       </section>
-      <Recommendation recommended={recommended}>
-        {hasHelper ? (
-          <p className="text-sm text-muted-foreground">{t("Link the computer first. Then you can download this model right here.")}</p>
-        ) : (
-          <>
-            <Message>{t(reason)}</Message>
-            <StepsElsewhere computer={computer} />
-          </>
-        )}
+      <Recommendation recommended={recommendModel(rated)}>
+        <p className="text-sm text-muted-foreground">{t("Link the computer first. Then you can download this model right here.")}</p>
       </Recommendation>
       <ModelLists rated={rated} />
     </div>

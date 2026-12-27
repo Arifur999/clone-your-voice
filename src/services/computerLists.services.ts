@@ -46,6 +46,8 @@ export const saveLists = async (user: User, { ready, voices, canListen }: NewLis
 export const putModelFirst = async (user: User, modelId: string) =>
   changeLists(user, (lists) => ({ ...lists, models: [modelId, ...lists.models.filter((id) => id !== modelId)] }));
 
+export const removeModels = async (user: User, gone: string[]) => changeLists(user, (lists) => ({ ...lists, models: lists.models.filter((id) => !gone.includes(id)) }));
+
 const without = (voices: Lists["voices"], voiceId: string) => voices.filter(({ id }) => id !== voiceId);
 
 export const addClonedVoice = async (user: User, { id, name }: Pick<ProviderVoice, "id" | "name">) =>

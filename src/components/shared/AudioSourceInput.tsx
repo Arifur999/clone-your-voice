@@ -1,8 +1,10 @@
 "use client";
 
-import { Mic, Square, Upload } from "lucide-react";
-import { useRef, type ChangeEvent } from "react";
+import { Mic, Monitor, Square, Upload } from "lucide-react";
+import { useRef, useState, type ChangeEvent } from "react";
+import { ComputerFiles } from "@/components/shared/ComputerFiles";
 import { useT } from "@/components/shared/Language";
+import { useLinkedComputer } from "@/components/shared/LinkedComputer";
 import { Message } from "@/components/shared/Message";
 import { Button } from "@/components/ui/button";
 import { useRecorder } from "@/hooks/useRecorder";
@@ -18,6 +20,8 @@ interface AudioSourceInputProps {
 export function AudioSourceInput({ label, maxSeconds, onSelect, accept = "audio/*,video/mp4,video/webm" }: AudioSourceInputProps) {
   const t = useT();
   const fileRef = useRef<HTMLInputElement>(null);
+  const computer = useLinkedComputer();
+  const [isBrowsing, setIsBrowsing] = useState(false);
   const recorder = useRecorder({ maxSeconds, onDone: onSelect });
 
   const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
@@ -25,6 +29,11 @@ export function AudioSourceInput({ label, maxSeconds, onSelect, accept = "audio/
     if (file) onSelect(file);
     // Lets the same file be picked again.
     event.target.value = "";
+  };
+
+  const handleComputerFile = (file: File) => {
+    setIsBrowsing(false);
+    onSelect(file);
   };
 
   return (
@@ -50,10 +59,21 @@ export function AudioSourceInput({ label, maxSeconds, onSelect, accept = "audio/
               <Mic aria-hidden="true" />
               {t("Record now")}
             </Button>
+            {computer && (
+              <Button type="button" variant="outline" aria-expanded={isBrowsing} onClick={() => setIsBrowsing(!isBrowsing)}>
+                <Monitor aria-hidden="true" />
+                {t("From my computer")}
+              </Button>
+            )}
           </>
         )}
         <input ref={fileRef} type="file" accept={accept} className="sr-only" tabIndex={-1} aria-label={t("Upload a file")} onChange={handleFile} />
       </div>
+      {computer && isBrowsing && !recorder.isRecording && (
+        <div className="rounded-lg border p-3">
+          <ComputerFiles computer={computer} onSelect={handleComputerFile} />
+        </div>
+      )}
       {recorder.error && <Message isError>{t(recorder.error)}</Message>}
     </div>
   );

@@ -27,7 +27,7 @@ export function TranscribeForm({ apis }: { apis: { id: string; name: string }[] 
   const [language, setLanguage] = useState<LanguageCode>(DEFAULT_LANGUAGE);
   const [audio, setAudio] = useState<File | null>(null);
   const [text, setText] = useState("");
-  const { run, isPending, problem } = useAction<string>();
+  const { run, isPending, problem } = useAction<string>(connectionId, [audio, language]);
 
   const isTooBig = audio !== null && audio.size > MAX_UPLOAD_BYTES;
 

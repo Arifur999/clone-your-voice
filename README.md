@@ -1,17 +1,18 @@
 # Voice TTS
 
-A personal text-to-speech app that speaks in your own cloned voice. You bring the API: add, change or remove voice providers inside the app, and switch models from a dropdown. The screens are in English and Bangla, with a switch at the top.
+A personal text-to-speech app that speaks in your own cloned voice, as a website and as a Windows app with the same panel. The voice comes from free models on your own computer, or from a voice API with your own key. Nothing is sold here: no credits and no payments. The screens are in English and Bangla, with a switch at the top.
 
 | Screen | What it does |
 |---|---|
-| Text to speech | Up to 20,000 characters, from 0.7x to 1.3x speed. Long text is made in parts and joined into one MP3 |
+| Voice panel | Choose a ready voice, one you gave before or a new one, then a model, and write up to 20,000 characters, from 0.7x to 1.3x speed. Long text is made in parts and joined into one MP3 |
+| Change audio | Opens finished speech or a dialogue again. Correct a text, let a part be spoken again, add or remove parts. Only those parts are made, and the old audio stays. When a long text stopped halfway, the rest is made here too |
 | Dialogue | Several lines, each with its own voice, as one MP3 |
 | Voice changer | Keeps the words, tone and timing of a recording, in another voice |
 | Sound effects | Makes a sound of 1 to 30 seconds from a description |
 | Dubbing | Gives a video or recording (up to 15 minutes, 200 MB) a new voice, in the same or another language |
-| Clone voice | Takes a sample (a file or a recording, up to 3 minutes) and a text, and speaks the text in that voice. Save the voice under a name, and it is at the top of every voice list |
+| Clone voice | Takes a sample (a file or a recording, up to 3 minutes) and a text, and speaks the text in that voice. A sample that you keep is used again with every other API or model, without giving it a second time |
 | Speech to text | Turns a recording into text |
-| On your computer | Links your Windows computer to the website, recommends a free voice model for it, and downloads and sets it up. No key needed |
+| On your computer | Five steps: connect your Windows computer, get VoiceStudio, choose a voice model, get ready to clone, and choose folders with recordings. No key needed |
 | API settings | Add providers, change keys and base URLs, add new model ids |
 
 ## Providers
@@ -37,19 +38,20 @@ Prices and limits change. Check the provider's own page.
 
 VoiceStudio is a separate, free app (AGPL-3.0) that runs open voice models. It takes about 7 GB of disk space, and a voice model 0.1 to 19 GB more. There are two ways to use it.
 
-### From the website, also from your phone (Windows)
+### With the Windows app, also from your phone
 
-1. Open **On your computer** on the website, and press **Download the helper for Windows** on the computer you want to link. It is one file of 0.1 MB. Windows does not know it, so it may warn you: press **More info** and **Run anyway**.
-2. Press **Show my code** on the website, and type the code into the helper. If VoiceStudio is missing, the helper downloads it and opens its installer.
-3. From then on everything happens on the website: turn VoiceStudio on and off, download a model, write a text, clone your voice, and play or download the audio.
+1. Download **Voice TTS** on the page **On your computer** and open it (Windows 10 or 11, 1.4 MB). Windows does not know it, so it may warn you: press **More info** and **Run anyway**. It installs itself for your Windows account only.
+2. Sign in inside the app, with the same account as on the website, and press **Connect**. If VoiceStudio is missing, one more click downloads and installs it. The first time, VoiceStudio asks its own questions in its own window.
+3. The page **Voice model** shows what your computer has (processor, memory, graphics card, free space), recommends the model with the best result on it, and lists every other voice model of VoiceStudio. Download one, or cancel or delete it, with one click. A few need steps by hand or another kind of computer, and say so.
+4. From then on everything works in the app and on the website, from any device: give a voice, write a text, listen, change it.
 
-- The computer has to be on, with the helper next to the clock. Whether it starts with Windows is your choice, and off at first. VoiceStudio itself starts when there is work and closes after 10 minutes without any.
-- To clone, choose your computer on the page **Clone voice** and give a sample there, from a phone too. It needs a voice model that can clone and a speech-to-text model, both under **On your computer**. The first 6 to 11 seconds of the sample go to your computer, which makes the voice and keeps it.
-- You can close the page while it works. The audio and the voice are then waiting on the website.
-- The helper only passes on voices, models and sound. The website cannot see your files or do anything else on the computer.
+- The computer has to be on, with the app next to the clock. Whether it starts with Windows is your choice, and off at first. VoiceStudio itself starts when there is work and closes after 10 minutes without any.
+- To clone, a voice model that can clone and a speech-to-text model are needed. The first 6 to 11 seconds of the sample go to your computer, which makes the voice and keeps it.
+- You can close the page while it works. The audio and the voice are then waiting for you.
+- **From my computer** opens recordings and videos in folders that you chose in the app, also from your phone. Nobody else can, nothing outside those folders is shown, and from the website nothing on the computer can be changed or deleted.
 - An account has one computer, and only that account can use it. It speaks texts and dialogues and clones voices. Dubbing and the page Speech to text do not use it.
-- The text, the audio and the sample pass through the website. The website deletes the sample afterwards. The audio stays in your history and counts towards the free space.
-- To remove it, press **Disconnect** on the website and uninstall Voice TTS Helper in Windows.
+- The text, the audio and the sample pass through the website. The audio stays in your history and counts towards the free space, and so does a sample that you chose to keep. Any other sample is deleted afterwards.
+- To remove it, press **Disconnect** on the website and uninstall Voice TTS in Windows.
 
 ### On the computer that runs this app
 
@@ -111,19 +113,19 @@ It is a separate app with its own accounts, keys and audio. Nothing is copied fr
 | One job | no limit | stops after about 3 minutes and saves what is done |
 | Space for a user | no limit | 100 MB, and 200 saved files a month |
 
-The free Blob store holds 1 GB and takes 2,000 saved files a month. Past that Vercel stops it for 30 days, so the app stops saving a little earlier by itself. The numbers are in `src/services/budget.services.ts`. Recordings over 4 MB go straight to Blob, and are deleted there after a day or two.
+The free Blob store holds 1 GB and takes 2,000 saved files a month. Past that Vercel stops it for 30 days, so the app stops saving a little earlier by itself. The numbers are in `src/services/budget.services.ts`. Recordings over 4 MB go straight to Blob, and are deleted there after a day or two. For the same reason the app takes 200 accounts (`MAX_USERS`) and, online, 5 linked computers (`MAX_COMPUTERS`).
 
 ## Where things are stored
 
-On your computer everything is in `DATA_DIR` (default `./data`): audio and its details in `generations/`, providers in `connections.json`, users in `users.json` (passwords only as scrypt hashes). Every user but `admin` has their own folder in `users/<id>/`, with the same two names in it. API keys are encrypted with `SESSION_SECRET`. If you change that secret, enter the keys again.
+On your computer everything is in `DATA_DIR` (default `./data`): audio and its details in `generations/`, providers in `connections.json`, users in `users.json` (passwords only as scrypt hashes). Samples that are kept are in `samples/`, and what the parts of an audio say is in `generation-parts/`. Every user but `admin` has their own folder in `users/<id>/`, with the same names in it. API keys are encrypted with `SESSION_SECRET`. If you change that secret, enter the keys again.
 
-A linked computer is in `computer.json`, with its token only as a hash, and its texts wait in `speech-queue.json`. The helper keeps its own token in `%LOCALAPPDATA%\Voice TTS Helper`, encrypted for your Windows account.
+A linked computer is in `computer.json`, with its token only as a hash, and its texts wait in `speech-queue.json`. The Windows app keeps its own token and where the chosen folders are in `%LOCALAPPDATA%\Voice TTS Helper` (its first name), the token encrypted for your Windows account.
 
 ## Try it without an account
 
 `npm run dev:mock` starts the app with fake providers that return test tones. The password is in `.env.mock`, and the base URLs to use are at the top of `scripts/dev-mock.mjs`. `node scripts/mock-voicestudio.mjs` is a fake VoiceStudio, for the page **On your computer**.
 
-The helper is in `helper/`, in C# for the .NET Framework that every Windows 10 and 11 has. `npm run build:helper` compiles it to `public/Voice-TTS-Helper.exe` with the compiler that comes with Windows. `--portable <folder>` starts it without installing anything, to try it.
+The Windows app is in `helper/`, in C# for the .NET Framework that every Windows 10 and 11 has. It shows the website in Microsoft's WebView2, which Windows 11 and most of Windows 10 have. Without it, the app has a small window of its own and is connected with a code. `npm run build:helper` compiles it to `public/Voice-TTS.exe` with the compiler that comes with Windows. `--portable <folder>` starts it without installing anything, to try it.
 
 ## Add a provider in code
 
@@ -137,4 +139,4 @@ Every text on the screen is in `src/lib/i18n/bn.ts`, the English next to the Ban
 
 ## License
 
-[MIT](LICENSE). On Vercel the app downloads a build of [FFmpeg](https://ffmpeg.org), which has its own license (GPL).
+[MIT](LICENSE). On Vercel the app downloads a build of [FFmpeg](https://ffmpeg.org), which has its own license (GPL). The Windows app contains Microsoft's WebView2, whose license is in `helper/webview2/LICENSE.txt`.

@@ -22,8 +22,11 @@ const fitOnProcessor = ({ onProcessor, memoryGb: need }: LocalModel, { memoryGb 
   return onProcessor === "fast" ? "good" : "slow";
 };
 
+// True for a model that nothing on this kind of computer makes run, however strong it is.
+const isElsewhere = ({ notOn }: LocalModel, { system }: Computer) => system === "phone" || (system !== null && notOn?.includes(system) === true);
+
 export const rateModel = (model: LocalModel, computer: Computer): Fit => {
-  if (computer.system === "phone" || (computer.system === "windows" && !model.isForWindows)) return "no";
+  if (isElsewhere(model, computer)) return "no";
   const fits = [fitOnGpu(model, computer), fitOnProcessor(model, computer)];
   return fits.includes("good") ? "good" : fits.includes("slow") ? "slow" : "no";
 };
@@ -31,11 +34,12 @@ export const rateModel = (model: LocalModel, computer: Computer): Fit => {
 export interface RatedModel {
   model: LocalModel;
   fit: Fit;
+  isElsewhere: boolean;
 }
 
 const ORDER: Record<Fit, number> = { good: 0, slow: 1, no: 2 };
 export const rateModels = (computer: Computer): RatedModel[] =>
-  LOCAL_MODELS.map((model) => ({ model, fit: rateModel(model, computer) })).sort((a, b) => ORDER[a.fit] - ORDER[b.fit]);
+  LOCAL_MODELS.map((model) => ({ model, fit: rateModel(model, computer), isElsewhere: isElsewhere(model, computer) })).sort((a, b) => ORDER[a.fit] - ORDER[b.fit]);
 
 // Bangla and cloning are what this app is for, so a slow model that has both beats a quick one
 // that does not. Without one, the first that runs well.

@@ -13,6 +13,7 @@ interface SpokenTextFieldProps {
 export function SpokenTextField({ value, onChange }: SpokenTextFieldProps) {
   const t = useT();
   const length = value.trim().length;
+  const isTooLong = length > MAX_TEXT_LENGTH;
 
   return (
     <Field
@@ -20,8 +21,9 @@ export function SpokenTextField({ value, onChange }: SpokenTextFieldProps) {
       label={t("Text")}
       hint={
         <>
-          {t("{length} / {maximum} characters.", { length, maximum: MAX_TEXT_LENGTH })}
-          {length > PIECE_LENGTH && ` ${t("Long text is made in parts and joined, so it can take a few minutes.")}`}
+          <span className={isTooLong ? "text-destructive" : undefined}>{t("{length} / {maximum} characters.", { length, maximum: MAX_TEXT_LENGTH })}</span>
+          {isTooLong && ` ${t("This is too long for one audio. Make it in two or more.")}`}
+          {!isTooLong && length > PIECE_LENGTH && ` ${t("Long text is made in parts and joined, so it can take a few minutes.")}`}
         </>
       }
     >
@@ -29,7 +31,7 @@ export function SpokenTextField({ value, onChange }: SpokenTextFieldProps) {
         id="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        maxLength={MAX_TEXT_LENGTH}
+        aria-invalid={isTooLong}
         placeholder={t("Write Bangla or English here...")}
         className="max-h-[60vh] min-h-44 text-base leading-relaxed md:text-base"
       />

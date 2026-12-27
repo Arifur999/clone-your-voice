@@ -55,7 +55,8 @@ export const fishProvider: SpeechProvider = {
     const load = async (query: string, isMine: boolean) => {
       const response = await callProvider(connection, `/model?${query}`);
       const { items } = (await response.json()) as { items: FishVoice[] };
-      return items.map((voice) => toVoice(voice, isMine));
+      // One that failed never becomes ready.
+      return items.filter(({ state }) => state !== "failed").map((voice) => toVoice(voice, isMine));
     };
     // The public library also holds clones uploaded by strangers. Only voices that Fish
     // licensed, or that were designed from a description, are offered here.

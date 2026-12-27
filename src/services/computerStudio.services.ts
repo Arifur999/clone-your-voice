@@ -1,4 +1,5 @@
 import "server-only";
+import { isOldHelper } from "@/lib/computer/helperVersion";
 import { VOICE_STUDIO } from "@/lib/local/models";
 import { getModels } from "@/lib/providers/catalog";
 import type { ComputerView } from "@/types/computer.types";
@@ -8,7 +9,7 @@ import { askComputer } from "./computerCalls.services";
 import { readLists } from "./computerLists.services";
 import { readQueue } from "./computerSpeech.services";
 import { getConnection, listWorkspaces, toPublic } from "./connections.services";
-import { findComputer, isOnline, type SavedComputer } from "./linkedComputer.services";
+import { findComputer, INSTALL_BEGINS, isOnline, type SavedComputer } from "./linkedComputer.services";
 import { markSaved } from "./savedVoices.services";
 
 // A linked computer as something that speaks, next to the user's APIs.
@@ -46,8 +47,22 @@ export const readComputerView = async (user: User): Promise<ComputerView | null>
   const [computer, jobs] = await Promise.all([findComputer(user), readQueue(user)]);
   if (!computer) return null;
   const at = Date.now();
-  const { id, name, studio, facts, listedAt, canListen } = computer;
-  return { at, id, name, isOnline: isOnline(computer), studio, facts, jobs, hasFreshLists: listedAt > at - FRESH_MS, canListen };
+  const { id, name, studio, facts, listedAt, canListen, folders, version, command, install } = computer;
+  return {
+    at,
+    id,
+    name,
+    isOnline: isOnline(computer),
+    studio,
+    facts,
+    jobs,
+    hasFreshLists: listedAt > at - FRESH_MS,
+    canListen,
+    folders,
+    install: command === "install" ? INSTALL_BEGINS : install,
+    // It tells as soon as it asks for work.
+    hasOldHelper: studio !== null && isOldHelper(version),
+  };
 };
 
 export const readComputerWorkspace = async (user: User): Promise<Workspace | null> => {

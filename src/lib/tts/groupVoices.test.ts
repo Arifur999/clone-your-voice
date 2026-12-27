@@ -4,7 +4,7 @@ import type { Generation, Voice, Workspace } from "@/types/tts.types";
 import { groupVoices } from "./groupVoices";
 import { withSamples } from "./withSamples";
 
-const voice = (id: string, extra: Partial<Voice>): Voice => ({ id, name: id, isMine: false, isReady: true, isSaved: false, gender: null, previewUrl: null, ...extra });
+const voice = (id: string, extra: Partial<Voice>): Voice => ({ id, name: id, isMine: false, isReady: true, isSaved: false, sampleId: null, gender: null, previewUrl: null, ...extra });
 
 it("shows saved voices first, and each voice once", () => {
   const voices = [

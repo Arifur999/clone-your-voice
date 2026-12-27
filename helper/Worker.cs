@@ -15,6 +15,8 @@ namespace VoiceTtsHelper
 
         readonly Website website;
         readonly Studio studio;
+        readonly SharedFiles files;
+        readonly StudioInstall install;
         readonly CancellationTokenSource stopping = new CancellationTokenSource();
         // Ends a pause early.
         readonly SemaphoreSlim nudge = new SemaphoreSlim(0);
@@ -29,10 +31,12 @@ namespace VoiceTtsHelper
         // The website no longer knows this computer.
         public event Action Unlinked;
 
-        public Worker(Website website, Studio studio)
+        public Worker(Website website, Studio studio, SharedFiles files, StudioInstall install)
         {
+            this.install = install;
             this.website = website;
             this.studio = studio;
+            this.files = files;
         }
 
         public bool IsBusy
@@ -78,7 +82,9 @@ namespace VoiceTtsHelper
                     pauseSeconds = idleSeconds;
                     if (!isIdle)
                     {
-                        Orders orders = await website.AskForWorkAsync(power, ListBusy(), FactsToTell(), stop).ConfigureAwait(false);
+                        Dictionary<string, object> facts = FactsToTell();
+                        Orders orders = await website.AskForWorkAsync(new Report { Studio = power, Busy = ListBusy(), Computer = facts, Folders = files.Describe(), Install = DescribeInstall() }, stop).ConfigureAwait(false);
+                        if (facts != null) toldFactsAt = DateTime.UtcNow;
                         wake = Math.Max(wake, orders.Wake);
                         isIdle = orders.IsIdle;
                         idleSeconds = orders.IdleSeconds;
@@ -133,17 +139,36 @@ namespace VoiceTtsHelper
 
         void Obey(string command, string power)
         {
-            if (command == "start" && power != Power.On && power != Power.Starting) studio.Start();
+            if (command == "start" && power != Power.On && power != Power.Starting && power != Power.Setup) studio.Start();
+            if (command == "start" && power == Power.Setup) studio.OpenWindow();
+            if (command == "open") studio.OpenWindow();
             if (command == "stop") studio.Stop();
+            if (command == "install" && power == Power.Missing) InstallStudio();
+        }
+
+        public void InstallStudio()
+        {
+            Task.Run(async delegate
+            {
+                await install.RunAsync(website, delegate { Tell(IsConnected, StudioPower); }).ConfigureAwait(false);
+                LookAgain();
+            });
+        }
+
+        Dictionary<string, object> DescribeInstall()
+        {
+            if (!install.IsRunning && !install.HasFailed) return null;
+            Dictionary<string, object> state = new Dictionary<string, object>();
+            // In steps, because the website writes down everything that changes.
+            state["percent"] = install.IsRunning && install.Percent != null ? install.Percent / 5 * 5 : null;
+            state["hasFailed"] = install.HasFailed;
+            return state;
         }
 
         // Now and then, because the free room changes.
         Dictionary<string, object> FactsToTell()
         {
-            if (DateTime.UtcNow - toldFactsAt < FactsEvery) return null;
-            Dictionary<string, object> facts = ComputerFacts.Read();
-            toldFactsAt = DateTime.UtcNow;
-            return facts;
+            return DateTime.UtcNow - toldFactsAt < FactsEvery ? null : ComputerFacts.Read();
         }
 
         string[] ListBusy()
@@ -170,7 +195,7 @@ namespace VoiceTtsHelper
             bool isSent = false;
             try
             {
-                StudioAnswer answer = await studio.AskAsync(task, stop).ConfigureAwait(false);
+                StudioAnswer answer = SharedFiles.IsFor(task) ? files.Ask(task) : await studio.AskAsync(task, stop).ConfigureAwait(false);
                 await SendAsync(task.Id, answer, stop).ConfigureAwait(false);
                 isSent = true;
             }

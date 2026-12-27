@@ -51,6 +51,15 @@ export interface ProviderVoice {
 export interface Voice extends ProviderVoice {
   // Kept by the user, under a name of their own.
   isSaved: boolean;
+  // The sample it was cloned from, if the user kept that too.
+  sampleId: string | null;
+}
+
+// A recording of a voice that the user keeps, to clone it again with another API or model.
+export interface SavedSample {
+  id: string;
+  name: string;
+  seconds: number;
 }
 
 // A new clone, and the connection it was made with.
@@ -92,10 +101,48 @@ export interface Generation {
   modelId: string;
   voiceId: string;
   voiceName: string;
+  // Set when it was spoken from a text part by part, so a part of it can be made again. Null for
+  // everything else, and for audio from before the app kept the parts.
+  speech: { language: LanguageCode; speed: number; versionOf: string | null } | null;
   // A dubbed video is saved next to its audio.
   hasVideo: boolean;
   // The audio and the video together.
   bytes: number;
+}
+
+// What a text was spoken with. The speed is the one that was asked for.
+export interface SpeechSetup {
+  connectionId: string;
+  modelId: string;
+  language: LanguageCode;
+  speed: number;
+}
+
+export interface AudioPart {
+  voiceId: string;
+  voiceName: string;
+  text: string;
+  // How much of the audio it is.
+  bytes: number;
+  // False for a part that is not in the audio, because the work stopped before it.
+  isMade: boolean;
+}
+
+// What spoke saved audio. In the beginning the language and the speed were not saved.
+export interface SpokenSetup extends Omit<SpeechSetup, "language" | "speed"> {
+  connectionName: string;
+  language: LanguageCode | null;
+  speed: number | null;
+}
+
+// Saved audio of which single parts can be made again.
+export interface EditableAudio {
+  id: string;
+  kind: Extract<GenerationKind, "speech" | "dialogue">;
+  // The audio that it and all its other versions started with.
+  firstId: string;
+  setup: SpokenSetup;
+  parts: AudioPart[];
 }
 
 // Something that was said, with its place in the recording in seconds.

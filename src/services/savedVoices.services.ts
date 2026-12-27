@@ -14,34 +14,42 @@ import { userKey } from "./userFolder";
 
 const MAX_SAVED_VOICES = 100;
 
-const savedSchema = z.array(z.object({ provider: z.enum(PROVIDER_IDS), voiceId: z.string(), name: z.string() }));
+const savedSchema = z.array(z.object({ provider: z.enum(PROVIDER_IDS), voiceId: z.string(), name: z.string(), sampleId: z.string().nullable().default(null) }));
 type SavedVoice = z.output<typeof savedSchema>[number];
+type VoiceKey = Pick<SavedVoice, "provider" | "voiceId">;
 
 const savedKey = (user: User) => userKey(user, "voices.json");
 const parse = (saved: unknown) => savedSchema.parse(saved ?? []);
-const without = (saved: SavedVoice[], { provider, voiceId }: Omit<SavedVoice, "name">) =>
-  saved.filter((item) => item.provider !== provider || item.voiceId !== voiceId);
+const isSame = (a: VoiceKey, b: VoiceKey) => a.provider === b.provider && a.voiceId === b.voiceId;
+const without = (saved: SavedVoice[], voice: VoiceKey) => saved.filter((item) => !isSame(item, voice));
 
 // Saving a voice again gives it the new name.
-export const saveVoice = async (user: User, voice: SavedVoice) =>
+export const saveVoice = async (user: User, voice: VoiceKey & { name: string; sampleId?: string }) =>
   storage.changeJson(savedKey(user), (current) => {
-    const others = without(parse(current), voice);
-    if (others.length >= MAX_SAVED_VOICES) {
+    const saved = parse(current);
+    const others = without(saved, voice);
+    const sampleId = voice.sampleId ?? saved.find((item) => isSame(item, voice))?.sampleId ?? null;
+    // The voice of a kept sample does not count. When it is forgotten, the next text pays for
+    // cloning it again.
+    if (!sampleId && others.filter((item) => !item.sampleId).length >= MAX_SAVED_VOICES) {
       throw new ProviderError({ key: "You can save up to {maximum} voices. Remove one first.", values: { maximum: MAX_SAVED_VOICES } });
     }
-    return [voice, ...others];
+    return [{ ...voice, sampleId }, ...others];
   });
 
-export const forgetVoice = async (user: User, voice: Omit<SavedVoice, "name">) =>
+export const forgetVoice = async (user: User, voice: VoiceKey) =>
   storage.changeJson(savedKey(user), (current) => without(parse(current), voice));
 
 // Gives a provider's voices the user's own names, with the saved ones first.
 export const markSaved = async (user: User, provider: ProviderId, voices: ProviderVoice[]): Promise<Voice[]> => {
-  const names = new Map(
+  const saved = new Map(
     parse(await storage.readJson(savedKey(user)))
       .filter((item) => item.provider === provider)
-      .map(({ voiceId, name }) => [voiceId, name]),
+      .map((item) => [item.voiceId, item]),
   );
-  const marked = voices.map((voice) => ({ ...voice, name: names.get(voice.id) ?? voice.name, isSaved: names.has(voice.id) }));
+  const marked = voices.map((voice): Voice => {
+    const own = saved.get(voice.id);
+    return { ...voice, name: own?.name ?? voice.name, isSaved: own !== undefined, sampleId: own?.sampleId ?? null };
+  });
   return [...marked.filter((voice) => voice.isSaved), ...marked.filter((voice) => !voice.isSaved)];
 };

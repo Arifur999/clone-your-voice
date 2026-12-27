@@ -3,15 +3,18 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HELPER_VERSION } from "@/lib/computer/helperVersion";
+import { planVersion } from "@/lib/tts/version";
 import type { HelperAnswer, HelperTask, StudioPower } from "@/types/computer.types";
 import type { User } from "@/types/user.types";
 import { askComputer } from "./computerCalls.services";
-import { cancelSpeech, forgetNewVoice, queueClone, queueSpeech, readQueue } from "./computerSpeech.services";
+import { cancelSpeech, forgetNewVoice, queueClone, queueSpeech, queueVersion, readQueue } from "./computerSpeech.services";
 import { saveLists } from "./computerLists.services";
 import { connectComputer, readComputerView, readComputerWorkspace } from "./computerStudio.services";
-import { listGenerations } from "./generations.services";
+import { deleteGeneration, listGenerations, readEditable } from "./generations.services";
 import { giveOrders, takeAnswer } from "./helper.services";
-import { createLinkCode, findByToken, linkComputer, readWake, unlinkComputer, wakeComputer } from "./linkedComputer.services";
+import { createLinkCode, findByToken, linkComputer, readWake, unlinkComputer, wakeComputer, type ComputerReport } from "./linkedComputer.services";
+import { listShared, readSharedPart } from "./sharedFiles.services";
 
 const env = vi.hoisted(() => ({ DATA_DIR: "" }));
 vi.mock("server-only", () => ({}));
@@ -29,10 +32,10 @@ const link = async (user: User) => {
   return `Bearer ${linked.token}`;
 };
 // What the helper on that computer does when it asks for work.
-const ask = async (token: string, studio: StudioPower = "on", busy: string[] = []) => {
+const ask = async (token: string, studio: StudioPower = "on", busy: string[] = [], told: Partial<ComputerReport> = {}) => {
   const linked = await findByToken(token);
   if (!linked) throw new Error("Not linked");
-  return giveOrders(linked.user, linked.computer, { studio, facts: null, busy });
+  return giveOrders(linked.user, linked.computer, { studio, facts: null, busy, version: null, folders: null, install: null, ...told });
 };
 const sound = (text: string): HelperAnswer => ({ status: 200, type: "audio/flac", problem: null, body: Buffer.from(text) });
 const speak = async (user: User, text: string) =>
@@ -41,7 +44,7 @@ const speak = async (user: User, text: string) =>
     connection: (await connectComputer(user))!,
     options: { modelId: "omnivoice", language: "bn", speed: 1 },
     tempo: 1,
-    lines: [{ voice: { id: "default", name: "Default", isMine: false, isReady: true, isSaved: false, gender: null, previewUrl: null }, text }],
+    lines: [{ voice: { id: "default", name: "Default" }, text }],
   });
 // Two pieces, because one may have 400 characters.
 const LONG_TEXT = `${"a".repeat(300)}. ${"b".repeat(300)}.`;
@@ -118,6 +121,39 @@ describe("sleeping", () => {
     await wakeComputer(RAHIM);
     expect(await readWake(RAHIM.id, computer.id)).toBeGreaterThan(wake);
     expect((await ask(token)).isIdle).toBe(false);
+  });
+
+  it("tells how far the installation of VoiceStudio is, from the click on", async () => {
+    const token = await link(RAHIM);
+    await ask(token, "missing");
+    expect(await readComputerView(RAHIM)).toMatchObject({ studio: "missing", install: null });
+
+    await wakeComputer(RAHIM, "install");
+    expect(await readComputerView(RAHIM)).toMatchObject({ install: { percent: 0, hasFailed: false } });
+    // It has not begun yet when it hears of it.
+    expect((await ask(token, "missing")).command).toBe("install");
+    expect(await readComputerView(RAHIM)).toMatchObject({ install: { percent: 0, hasFailed: false } });
+
+    await ask(token, "missing", [], { install: { percent: 45, hasFailed: false } });
+    expect(await readComputerView(RAHIM)).toMatchObject({ install: { percent: 45, hasFailed: false } });
+    await ask(token, "missing", [], { install: { percent: null, hasFailed: true } });
+    expect(await readComputerView(RAHIM)).toMatchObject({ install: { percent: null, hasFailed: true } });
+    // The second try does not begin with the failure of the first.
+    await wakeComputer(RAHIM, "install");
+    expect(await readComputerView(RAHIM)).toMatchObject({ install: { percent: 0, hasFailed: false } });
+
+    await ask(token, "setup");
+    expect(await readComputerView(RAHIM)).toMatchObject({ studio: "setup", install: null });
+  });
+
+  it("stops a text with the reason while VoiceStudio waits for its first click", async () => {
+    const token = await link(RAHIM);
+    await ask(token, "setup");
+    await speak(RAHIM, "Hello");
+    // This opens its window on the computer.
+    expect((await ask(token, "setup")).command).toBe("start");
+    await ask(token, "setup");
+    expect((await readQueue(RAHIM))[0]?.problem).toBe("VoiceStudio waits for one click on your computer. The page On your computer says which.");
   });
 
   it("gives a command once", async () => {
@@ -202,16 +238,94 @@ describe("speaking on the computer", () => {
   });
 });
 
+describe("changing audio that the computer made", () => {
+  const readAudio = async (id: string) => readFile(path.join(env.DATA_DIR, "users", RAHIM.id, "generations", `${id}.mp3`), "utf8");
+  const makeFirst = async (token: string) => {
+    await speak(RAHIM, LONG_TEXT);
+    for (const text of ["one ", "two "]) await takeAnswer(RAHIM, (await ask(token)).tasks[0]!.id, sound(text));
+    return (await readEditable(RAHIM, (await listGenerations(RAHIM))[0]!.id))!;
+  };
+  const change = async (audio: Awaited<ReturnType<typeof makeFirst>>, texts: string[]) => {
+    const wanted = texts.map((text, index) => ({ voiceId: "default", text, old: index < 2 ? index : null, isAgain: false }));
+    const pieces = planVersion(audio, { connectionId: audio.setup.connectionId, modelId: "omnivoice", language: "bn", speed: 1 }, wanted, [{ id: "default", name: "Default" }], 400);
+    await queueVersion(RAHIM, { audio, connection: (await connectComputer(RAHIM))!, options: { modelId: "omnivoice", language: "bn", speed: 1 }, tempo: 1, pieces });
+  };
+
+  it("only speaks what changed, and keeps the old audio", async () => {
+    const token = await link(RAHIM);
+    const first = await makeFirst(token);
+    expect(first.parts.map(({ bytes }) => bytes)).toEqual([4, 4]);
+    await change(first, [first.parts[0]!.text, "Better", "And more"]);
+
+    const spoken: string[] = [];
+    for (const text of ["TWO ", "three"]) {
+      const [task] = (await ask(token)).tasks;
+      spoken.push((JSON.parse(Buffer.from(task!.body!, "base64").toString()) as { input: string }).input);
+      await takeAnswer(RAHIM, task!.id, sound(text));
+    }
+    expect(spoken).toEqual(["Better", "And more"]);
+    const [second, old] = await listGenerations(RAHIM);
+    expect([await readAudio(second!.id), await readAudio(old!.id)]).toEqual(["one TWO three", "one two "]);
+    expect(second?.speech?.versionOf).toBe(first.id);
+
+    // A version of a version belongs to the first one too.
+    const again = (await readEditable(RAHIM, second!.id))!;
+    expect(again.firstId).toBe(first.id);
+    expect(again.parts.map(({ text, bytes }) => [text, bytes]).slice(1)).toEqual([["Better", 4], ["And more", 5]]);
+    expect(await readEditable(KARIM, second!.id)).toBeNull();
+  });
+
+  it("remembers what the part says that could not be made, and goes on from there", async () => {
+    const token = await link(RAHIM);
+    const first = await makeFirst(token);
+    await change(first, ["Better", "Better too"]);
+    await takeAnswer(RAHIM, (await ask(token)).tasks[0]!.id, sound("ONE "));
+    await takeAnswer(RAHIM, (await ask(token)).tasks[0]!.id, { status: 500, type: "application/json", problem: null, body: Buffer.from('{"detail":"broken"}') });
+    const [second] = await listGenerations(RAHIM);
+    expect([second?.text, await readAudio(second!.id)]).toEqual(["Better", "ONE "]);
+    const stopped = (await readEditable(RAHIM, second!.id))!;
+    expect(stopped.parts.map(({ text, isMade }) => [text, isMade])).toEqual([["Better", true], ["Better too", false]]);
+
+    await change(stopped, ["Better", "Better too"]);
+    await takeAnswer(RAHIM, (await ask(token)).tasks[0]!.id, sound("TWO"));
+    const [third] = await listGenerations(RAHIM);
+    expect([third?.text, await readAudio(third!.id)]).toEqual(["Better Better too", "ONE TWO"]);
+  });
+
+  it("can go on with a text that stopped the first time", async () => {
+    const token = await link(RAHIM);
+    await speak(RAHIM, LONG_TEXT);
+    await takeAnswer(RAHIM, (await ask(token)).tasks[0]!.id, sound("one "));
+    await takeAnswer(RAHIM, (await ask(token)).tasks[0]!.id, { status: 500, type: "application/json", problem: null, body: Buffer.from('{"detail":"broken"}') });
+    const [only] = await listGenerations(RAHIM);
+    const { parts } = (await readEditable(RAHIM, only!.id))!;
+    expect(parts.map(({ text, isMade }) => [text[0], isMade])).toEqual([["a", true], ["b", false]]);
+    expect(only?.text).toBe(parts[0]!.text);
+  });
+
+  it("keeps what is new when the old audio was deleted meanwhile", async () => {
+    const token = await link(RAHIM);
+    const first = await makeFirst(token);
+    await change(first, [first.parts[0]!.text, "Better"]);
+    await deleteGeneration(RAHIM, first.id);
+    await takeAnswer(RAHIM, (await ask(token)).tasks[0]!.id, sound("TWO"));
+    const [second] = await listGenerations(RAHIM);
+    expect([second?.text, second?.speech?.versionOf, await readAudio(second!.id)]).toEqual(["Better", null, "TWO"]);
+    expect((await readEditable(RAHIM, second!.id))?.parts.map(({ isMade }) => isMade)).toEqual([false, true]);
+  });
+});
+
 describe("cloning on the computer", () => {
   const json = (body: unknown, status = 200): HelperAnswer => ({ status, type: "application/json", problem: null, body: Buffer.from(JSON.stringify(body)) });
   const NO_MODEL = json({ detail: { error: "asr_model_missing" } }, 409);
-  const clone = async (user: User, text: string) =>
+  const clone = async (user: User, text: string, sampleId: string | null = null) =>
     queueClone(user, {
       connection: (await connectComputer(user))!,
       options: { modelId: "omnivoice", language: "bn", speed: 1 },
       tempo: 1,
       name: "My voice",
       clip: new File(["the sample"], "clip.wav"),
+      sampleId,
       text,
     });
   const readForm = async ({ body, type }: HelperTask) =>
@@ -265,6 +379,16 @@ describe("cloning on the computer", () => {
     expect(await readQueue(RAHIM)).toMatchObject([{ isFinished: true, clone: { voiceId: "p2" } }]);
     expect(await listGenerations(RAHIM)).toEqual([]);
     expect((await readComputerWorkspace(RAHIM))?.voices.filter(({ isMine }) => isMine).map(({ id }) => id)).toEqual(["p2", "p1"]);
+  });
+
+  it("saves the voice by itself when the user keeps the sample", async () => {
+    const token = await link(RAHIM);
+    const sampleId = randomUUID();
+    await clone(RAHIM, "Hello", sampleId);
+    for (const answer of [json({ text: "words" }), json({ id: "p1" }), sound("hello")]) await answerNext(token, RAHIM, answer);
+    // There is nothing left to decide.
+    expect(await readQueue(RAHIM)).toEqual([]);
+    expect((await readComputerWorkspace(RAHIM))?.voices[0]).toMatchObject({ id: "p1", name: "My voice", isSaved: true, sampleId });
   });
 
   it("chooses the downloaded speech-to-text model when VoiceStudio looks for another one", async () => {
@@ -347,12 +471,62 @@ describe("asking the computer something", () => {
   });
 });
 
+describe("files on the computer", () => {
+  const folder = { id: "0123456789ab", name: "Recordings" };
+
+  it("shows the chosen folders, and whether the helper is new enough", async () => {
+    const token = await link(RAHIM);
+    await ask(token);
+    expect(await readComputerView(RAHIM)).toMatchObject({ folders: null, hasOldHelper: true });
+    await ask(token, "off", [], { version: HELPER_VERSION, folders: [folder] });
+    expect(await readComputerView(RAHIM)).toMatchObject({ folders: [folder], hasOldHelper: false });
+  });
+
+  it("brings a list and a part of a file from there, and leaves nothing behind", async () => {
+    const token = await link(RAHIM);
+    // VoiceStudio does not have to be on for it.
+    await ask(token, "off");
+    const wanted = { folder: folder.id, path: "" };
+    const answerWith = async (answer: Partial<HelperAnswer>) => {
+      let task: HelperTask | undefined;
+      await vi.waitFor(async () => expect((task = (await ask(token, "off")).tasks[0])).toBeDefined());
+      await takeAnswer(RAHIM, task!.id, { status: 200, type: null, problem: null, body: Buffer.alloc(0), ...answer });
+      return { path: task!.path, asked: JSON.parse(Buffer.from(task!.body!, "base64").toString()) as unknown };
+    };
+
+    const listing = { entries: [{ name: "a.mp3", isFolder: false, bytes: 3 }], isCut: false };
+    const listed = listShared(RAHIM, wanted);
+    expect(await answerWith({ body: Buffer.from(JSON.stringify(listing)) })).toEqual({ path: "/shared/list", asked: wanted });
+    expect(await listed).toEqual(listing);
+
+    const read = readSharedPart(RAHIM, { ...wanted, path: "a.mp3", from: 1 });
+    expect(await answerWith({ body: Buffer.from("bc") })).toEqual({ path: "/shared/read", asked: { ...wanted, path: "a.mp3", from: 1 } });
+    expect(Buffer.from(await read).toString()).toBe("bc");
+
+    const refused = expect(listShared(RAHIM, wanted)).rejects.toThrow("no longer there");
+    await answerWith({ status: 404 });
+    await refused;
+    const left = (await readdir(env.DATA_DIR, { recursive: true })).filter((file) => /computer-(calls|answers).*\.json$/.test(file));
+    expect(left).toEqual([]);
+  });
+});
+
 it("remembers the voices and models, with the chosen model first", async () => {
   await link(RAHIM);
   const voice = { id: "p1", name: "Mine", isMine: true, isReady: true, gender: null, previewUrl: "http://127.0.0.1:3900/x" };
   await saveLists(RAHIM, { ready: ["omnivoice", "supertonic3"], voices: [voice], canListen: true });
   expect((await connectComputer(RAHIM))?.models).toEqual(["omnivoice", "supertonic3"]);
   expect((await readComputerView(RAHIM))?.hasFreshLists).toBe(true);
+});
+
+it("asks for the voices again when one of them is gone", async () => {
+  const token = await link(RAHIM);
+  await saveLists(RAHIM, { ready: ["omnivoice"], voices: [], canListen: true });
+  await speak(RAHIM, "Hello.");
+  const gone = { status: 400, type: "application/json", problem: null, body: Buffer.from('{"error":{"code":"voice_not_found","message":"There is no voice named p1."}}') };
+  await takeAnswer(RAHIM, (await ask(token)).tasks[0]!.id, gone);
+  expect((await readQueue(RAHIM))[0]?.problem).toBe("This voice is no longer in VoiceStudio. Choose another one.");
+  expect((await readComputerView(RAHIM))?.hasFreshLists).toBe(false);
 });
 
 it("offers only the models that are on the computer, and asks again when there are none", async () => {

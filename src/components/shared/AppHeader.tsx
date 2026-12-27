@@ -33,7 +33,7 @@ interface NavLink {
 }
 
 const VOICE_LINKS: NavLink[] = [
-  { href: "/", label: "Text to speech", icon: Volume2 },
+  { href: "/", label: "Voice panel", icon: Volume2 },
   { href: "/voices", label: "Clone voice", icon: Mic },
   { href: "/dubbing", label: "Dubbing", icon: Clapperboard },
   { href: "/dialogue", label: "Dialogue", icon: MessagesSquare },
@@ -55,7 +55,8 @@ function NavLinks({ links, onOpen }: { links: NavLink[]; onOpen: () => void }) {
   return (
     <ul className="space-y-1">
       {links.map(({ href, label, icon: Icon }) => {
-        const isCurrent = pathname === href;
+        // The setup of a computer has pages of its own.
+        const isCurrent = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <li key={href}>
             <Link

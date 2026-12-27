@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Net.NetworkInformation;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,6 +17,8 @@ namespace VoiceTtsHelper
     {
         public const string On = "on";
         public const string Starting = "starting";
+        // Its window waits for the person at the computer to press a button once.
+        public const string Setup = "setup";
         public const string Off = "off";
         public const string Missing = "missing";
         // It was started and went away again.
@@ -40,13 +44,17 @@ namespace VoiceTtsHelper
         };
 
         // Always on this computer itself.
+        readonly int port;
         readonly string address;
         readonly string ownPath;
         DateTime? startedAt;
         bool isBroken;
+        // Once for every start. Somebody who closes its window does not get it back all the time.
+        bool hasShownWindow;
 
         public Studio(string ownPath, int port)
         {
+            this.port = port;
             address = "http://127.0.0.1:" + port;
             this.ownPath = ownPath;
         }
@@ -64,6 +72,12 @@ namespace VoiceTtsHelper
             if (FindProgram() == null) return Power.Missing;
 
             bool isRunning = IsRunning();
+            if (isRunning && IsWaitingForSetup())
+            {
+                startedAt = null;
+                isBroken = false;
+                return Power.Setup;
+            }
             if (startedAt != null)
             {
                 TimeSpan since = DateTime.UtcNow - startedAt.Value;
@@ -77,8 +91,22 @@ namespace VoiceTtsHelper
             return isRunning ? Power.Starting : Power.Off;
         }
 
+        // Trying to connect tells it too, but Windows takes two seconds to say no.
+        bool IsListening()
+        {
+            try
+            {
+                return Array.Exists(IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners(), delegate(IPEndPoint point) { return point.Port == port; });
+            }
+            catch (NetworkInformationException)
+            {
+                return true;
+            }
+        }
+
         async Task<int> ReadHealthAsync()
         {
+            if (!IsListening()) return 0;
             try
             {
                 using (CancellationTokenSource timeout = new CancellationTokenSource(HealthTimeout))
@@ -107,13 +135,40 @@ namespace VoiceTtsHelper
             return found.Length > 0;
         }
 
+        // VoiceStudio writes down what it is doing, for programs like this one. Without a window
+        // nobody could press its button, so then it gets one.
+        bool IsWaitingForSetup()
+        {
+            string program = FindProgram();
+            if (program == null) return false;
+            string file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Path.GetFileNameWithoutExtension(program), "backend.json");
+            try
+            {
+                Dictionary<string, object> state = Json.ReadObject(File.ReadAllText(file));
+                if (Json.Text(state, "stage") != "setup_required") return false;
+                if (!Json.Flag(state, "window") && !hasShownWindow) OpenWindow();
+                hasShownWindow = true;
+                return true;
+            }
+            catch (Exception)
+            {
+                // It has not written anything yet.
+                return false;
+            }
+        }
+
+        public bool IsInstalled
+        {
+            get { return FindProgram() != null; }
+        }
+
         // Without a window. It closes by itself after 10 minutes without work.
         public void Start()
         {
             if (Run("--voicestudio-background"))
             {
                 startedAt = DateTime.UtcNow;
-                isBroken = false;
+                isBroken = hasShownWindow = false;
             }
         }
 

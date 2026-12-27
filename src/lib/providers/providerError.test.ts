@@ -28,4 +28,9 @@ describe("describeProviderError", () => {
     const refusal = { detail: { code: "model_licence_required", message: "Licence not accepted for a/b. Review and accept it in Model Catalogue.", models: [] } };
     expect(TRANSLATORS.en(describeProviderError("VoiceStudio", 403, refusal, true))).toContain("on the page On your computer");
   });
+
+  it("says that a voice was deleted there", () => {
+    const refusal = { error: { message: "There is no voice named 'p1'. GET /v1/audio/voices lists the saved voices", type: "invalid_request_error", param: "voice", code: "voice_not_found" }, detail: "There is no voice named 'p1'." };
+    expect(describeProviderError("VoiceStudio", 400, refusal, true)).toBe("This voice is no longer in VoiceStudio. Choose another one.");
+  });
 });

@@ -9,7 +9,7 @@ import { StudioDownload } from "./StudioDownload";
 
 const APP_GUIDE = "https://github.com/Arifur999/clone-your-voice#run-it";
 
-// How to get the models when this page cannot reach the user's computer.
+// How to get the models where the Windows app does not run.
 export function StepsElsewhere({ computer }: { computer: Computer }) {
   const t = useT();
 

@@ -4,6 +4,7 @@ import { Languages } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { makeDubAction, translateLinesAction } from "@/app/_actions/dub.actions";
 import { ApiModelFields } from "@/components/shared/ApiModelFields";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Field } from "@/components/shared/Field";
 import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
@@ -14,7 +15,7 @@ import { useAction } from "@/hooks/useAction";
 import { useEngine } from "@/hooks/useEngine";
 import { useShowNewAudio } from "@/hooks/useShowNewAudio";
 import { languageLabel } from "@/lib/languages";
-import { PIECE_LENGTH, SPEED } from "@/lib/limits";
+import { SPEED } from "@/lib/limits";
 import { sendForm } from "@/lib/sendForm";
 import { pickVoice, type EngineStart } from "@/lib/tts/pickStart";
 import type { DubLine, Workspace } from "@/types/tts.types";
@@ -40,7 +41,7 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
   const [lines, setLines] = useState<EditedLine[]>(() => script.lines.map((line) => ({ ...line, translatedText: line.translation ? line.text : null })));
   // The chosen voice id of each speaker.
   const [voiceIds, setVoiceIds] = useState<Record<number, string>>({});
-  const { run, isPending, problem } = useAction<string>();
+  const { run, isPending, problem } = useAction<string>(engine.choice.key, [lines, voiceIds]);
   const showNewAudio = useShowNewAudio();
   const translating = useAction<string[]>();
   const [firstProblem, setFirstProblem] = useState(script.translationProblem);
@@ -100,9 +101,17 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
         <p className="mr-auto min-w-0 text-sm break-all text-muted-foreground">
           {t("{file}, {from} to {to}", { file: script.recording.name, from: t(languageLabel(script.from)), to: t(languageLabel(script.to)) })}
         </p>
-        <Button type="button" variant="outline" onClick={onBack} disabled={isPending}>
-          {t("Use another recording")}
-        </Button>
+        <ConfirmDialog
+          title={t("Use another recording?")}
+          consequence={t("The lines below and everything you changed in them are gone then.")}
+          label={t("Use another recording")}
+          isDestructive
+          onConfirm={onBack}
+        >
+          <Button type="button" variant="outline" disabled={isPending}>
+            {t("Use another recording")}
+          </Button>
+        </ConfirmDialog>
       </div>
       {translationProblem && (
         <Message isError>{t("{reason} You can translate the lines again, or write the translation yourself.", { reason: { text: translationProblem } })}</Message>
@@ -121,7 +130,6 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
             number={index + 1}
             line={line}
             script={script}
-            maxLength={PIECE_LENGTH}
             // One more than there are, so a speaker the API missed can be added.
             speakerCount={Math.max(...speakers) + 1}
             onChange={(change) => updateLine(index, change)}
@@ -161,9 +169,11 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
           disabled={engine.voices.length === 0 || emptyLines === lines.length}
         />
         <p className="text-sm text-muted-foreground">
-          {emptyLines > 0 && emptyLines < lines.length
-            ? t("{empty} of {total} lines are empty and stay silent.", { empty: emptyLines, total: lines.length })
-            : t("Lines are spoken one by one, so a long recording takes a few minutes.")}
+          {emptyLines === lines.length
+            ? t("Write a translation first.")
+            : emptyLines > 0
+              ? t("{empty} of {total} lines are empty and stay silent.", { empty: emptyLines, total: lines.length })
+              : t("Lines are spoken one by one, so a long recording takes a few minutes.")}
         </p>
       </div>
     </form>

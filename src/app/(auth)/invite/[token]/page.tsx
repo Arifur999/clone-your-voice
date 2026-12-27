@@ -1,6 +1,7 @@
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/modules/Auth/AuthCard";
+import { SignInLink } from "@/components/modules/Auth/AuthLinks";
 import { InviteForm } from "@/components/modules/Auth/InviteForm";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { pageTitle } from "@/lib/i18n/server";
@@ -14,7 +15,13 @@ async function Invite({ params }: PageProps<"/invite/[token]">) {
   // The check reads the current time, which Next must not do ahead of the request.
   await io();
   const name = await findInvitedName(token);
-  if (!name) return <AuthCard title="This link does not work" description="It was used already, or it is more than 7 days old. Ask for a new link." />;
+  if (!name) {
+    return (
+      <AuthCard title="This link does not work" description="It was used already, or it is more than 7 days old. Ask for a new link.">
+        <SignInLink />
+      </AuthCard>
+    );
+  }
 
   return (
     <AuthCard title={{ key: "Welcome, {name}", values: { name } }} description="Choose a password. Next time you sign in with this name and password.">

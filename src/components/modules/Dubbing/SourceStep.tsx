@@ -52,7 +52,7 @@ export function SourceStep({ transcribers, translators, onRead }: SourceStepProp
   const [to, setTo] = useState<LanguageCode>(DEFAULT_LANGUAGE);
   const [transcriberId, setTranscriberId] = useState(transcribers[0]?.id ?? "");
   const [translatorId, setTranslatorId] = useState(translators[0]?.id ?? BY_HAND);
-  const { run, isPending, problem } = useAction<Pick<DubScript, "lines" | "translationProblem">>();
+  const { run, isPending, problem } = useAction<Pick<DubScript, "lines" | "translationProblem">>(`${transcriberId} ${translatorId}`, [recording, from, to]);
 
   const isTooBig = recording !== null && recording.size > MAX_VIDEO_BYTES;
   const isSameLanguage = from === to;

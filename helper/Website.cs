@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace VoiceTtsHelper
 {
-    // Something the website wants to know from VoiceStudio.
+    // Something the website wants to know, from VoiceStudio or from the shared folders.
     sealed class StudioTask
     {
         public string Id;
@@ -23,7 +23,7 @@ namespace VoiceTtsHelper
 
     sealed class StudioAnswer
     {
-        // 0 when VoiceStudio gave none. Problem then says why.
+        // 0 when there is none. Problem then says why.
         public int Status;
         public string Type;
         public string Problem;
@@ -33,6 +33,18 @@ namespace VoiceTtsHelper
         {
             return new StudioAnswer { Problem = problem };
         }
+    }
+
+    // How this computer is doing.
+    sealed class Report
+    {
+        public string Studio;
+        public ICollection<string> Busy;
+        // Null when it was told a moment ago.
+        public Dictionary<string, object> Computer;
+        public List<Dictionary<string, object>> Folders;
+        // Null while VoiceStudio is not being installed.
+        public Dictionary<string, object> Install;
     }
 
     sealed class Orders
@@ -146,15 +158,18 @@ namespace VoiceTtsHelper
             }
         }
 
-        public async Task<Orders> AskForWorkAsync(string studio, ICollection<string> busy, Dictionary<string, object> computer, CancellationToken stop)
+        public async Task<Orders> AskForWorkAsync(Report report, CancellationToken stop)
         {
-            Dictionary<string, object> report = new Dictionary<string, object>();
-            report["studio"] = studio;
-            report["busy"] = busy;
-            report["computer"] = computer;
+            Dictionary<string, object> body = new Dictionary<string, object>();
+            body["studio"] = report.Studio;
+            body["busy"] = report.Busy;
+            body["computer"] = report.Computer;
+            body["folders"] = report.Folders;
+            body["install"] = report.Install;
+            body["version"] = App.Version.ToString();
             using (HttpRequestMessage request = Signed(HttpMethod.Post, "/api/helper/next"))
             {
-                request.Content = JsonBody(report);
+                request.Content = JsonBody(body);
                 Dictionary<string, object> answer = await ReadAsync(request, AskTimeout, stop).ConfigureAwait(false);
                 Orders orders = new Orders
                 {
@@ -168,14 +183,14 @@ namespace VoiceTtsHelper
                 foreach (object item in (object[])answer["tasks"])
                 {
                     Dictionary<string, object> task = (Dictionary<string, object>)item;
-                    string body = Json.Text(task, "body");
+                    string content = Json.Text(task, "body");
                     orders.Tasks.Add(new StudioTask
                     {
                         Id = Json.Text(task, "id"),
                         Method = Json.Text(task, "method"),
                         Path = Json.Text(task, "path"),
                         Type = Json.Text(task, "type"),
-                        Body = body == null ? null : Convert.FromBase64String(body),
+                        Body = content == null ? null : Convert.FromBase64String(content),
                         TimeoutSeconds = (int)Json.Number(task, "timeoutSeconds", 60)
                     });
                 }

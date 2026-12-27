@@ -46,14 +46,32 @@ const start = (id) => {
   if (!started.has(id)) started.set(id, Date.now());
   return Response.json({ status: "started" });
 };
+const remove = (id) => {
+  if (!isThere(id)) refuse(404, `Model '${id}' isn't installed. Nothing to delete.`);
+  started.delete(id);
+  return Response.json({ deleted: true });
+};
 
 // ---- Models
 
 const GGUF = "omnivoice-gguf";
 const REPOS = [
-  { repo_id: "k2-fsa/OmniVoice", role: "TTS", engines: ["omnivoice"] },
-  { repo_id: "Systran/faster-whisper-small", role: "ASR", engines: ["faster-whisper"] },
-  { repo_id: "deepdml/faster-whisper-large-v3-turbo-ct2", role: "ASR", engines: ["faster-whisper"] },
+  { repo_id: "k2-fsa/OmniVoice", role: "TTS", engines: ["omnivoice", "omnivoice-subprocess"] },
+  { repo_id: "naklecha/caramel-2", role: "TTS", engines: ["caramel-2"] },
+  { repo_id: "lj1995/GPT-SoVITS", label: "GPT-SoVITS", role: "TTS", engines: ["gpt-sovits"], size_gb: 2 },
+  { repo_id: "inclusionAI/Ming-3.0-tts-0.5b", label: "Ming 3.0 TTS", role: "TTS", engines: ["ming-tts"], size_gb: 2.8 },
+  { repo_id: "Lourdle/Fun-CosyVoice3-0.5B-2512-GGUF", label: "CosyVoice 3 GGUF", role: "TTS", engines: ["cosyvoice-gguf"], size_gb: 0.9 },
+  { repo_id: "mlx-community/Kokoro-82M-bf16", label: "Kokoro", role: "TTS", engines: ["mlx-audio"], size_gb: 0.2, supported: false },
+  { repo_id: "handy-computer/parakeet-tdt-0.6b-v3-gguf", label: "Parakeet TDT v3", role: "ASR", engines: ["sherpa-onnx-asr"], size_gb: 0.69 },
+  { repo_id: "UsefulSensors/moonshine-base", label: "Moonshine base", role: "ASR", engines: ["moonshine"], size_gb: 0.2 },
+  { repo_id: "audio-cpp/audio.cpp-gguf", label: "Breeze-TTS-2", role: "TTS", engines: ["audiocpp"], size_gb: 4.98 },
+  { repo_id: "audio-cpp/audio.cpp-gguf:dots-tts-soar-q8_0", label: "dots.tts SOAR", role: "TTS", engines: ["audiocpp-dots"], size_gb: 2.96 },
+  { repo_id: "Jmica/Drama-3-GGUF", label: "Drama 3", role: "TTS", engines: ["audiocpp-drama3"], size_gb: 15.88 },
+  { repo_id: "facebook/nllb-200-distilled-600M", label: "NLLB-200", role: "Translation", engines: [], size_gb: 2.4 },
+  { repo_id: "pyannote/speaker-diarization-community-1", label: "pyannote", role: "Diarisation", engines: [], size_gb: 0.8 },
+  ...["Systran/faster-distil-whisper-large-v3", "Systran/faster-whisper-base", "Systran/faster-whisper-small", "Systran/faster-whisper-medium", "Systran/faster-whisper-large-v3", "deepdml/faster-whisper-large-v3-turbo-ct2"].map(
+    (repo_id) => ({ repo_id, role: "ASR", engines: ["faster-whisper"] }),
+  ),
 ];
 // Like the real one, it lets nobody speak with these before they agree to the terms.
 const TERMS = {
@@ -75,18 +93,38 @@ const waitsForTerms = (engine) => Object.entries(TERMS).find(([repo, terms]) => 
 // Each needs a setup of its own first.
 const SEPARATE = ["voxcpm2", "cosyvoice", "moss-tts-nano", "supertonic3", "indextts2", "confucius4-tts", "pockettts", "moss-tts-v15"];
 
+// These need steps by hand, or another system.
+const BY_HAND = ["gpt-sovits", "sherpa-onnx", "cosyvoice-gguf", "ming-tts", "mlx-audio", "zonos3-small", "dots-tts"];
+const AUDIO_CPP = { audiocpp: "audio-cpp/audio.cpp-gguf", "audiocpp-dots": "audio-cpp/audio.cpp-gguf:dots-tts-soar-q8_0", "audiocpp-drama3": "Jmica/Drama-3-GGUF" };
+const AUDIO_CPP_PROGRAM = "audio.cpp";
+const GUIDES = "https://github.com/debpalash/VoiceStudio/blob/main/docs/engines";
+
+// Voices that belong to one model.
+const PRESETS = { supertonic3: ["F1", "M1"], "caramel-2": ["caramel-2-female", "caramel-2-male"] };
+
 const engines = () => [
   { id: "omnivoice", available: true, routing_status: "accelerated" },
   { id: GGUF, available: true, routing_status: "accelerated" },
   { id: "qwen3-tts", available: false, one_click_install: true, routing_status: "unavailable", routing_reason: "Needs an NVIDIA card with 6 GB" },
-  { id: "kittentts", available: false, one_click_install: false, reason: "kittentts is not installed", routing_status: "cpu_only" },
+  { id: "caramel-2", available: true, routing_status: "accelerated", preset_voices: PRESETS["caramel-2"] },
+  { id: "omnivoice-subprocess", available: true, routing_status: "accelerated" },
+  { id: "kittentts", available: true, one_click_install: false, routing_status: "cpu_only", preset_voices: ["Bella", "Jasper"] },
+  ...Object.entries(AUDIO_CPP).map(([id, repo]) => ({
+    id,
+    available: isThere(AUDIO_CPP_PROGRAM) && isThere(repo),
+    one_click_install: false,
+    reason: "A file this engine needs is missing or unreadable. Its guide lists the install steps.",
+    routing_status: "cpu_fallback",
+    docs_url: `${GUIDES}/audio-cpp.md`,
+  })),
+  ...BY_HAND.map((id) => ({ id, available: false, one_click_install: false, reason: "Engine unavailable. Check installation and configuration.", routing_status: "cpu_only", docs_url: `${GUIDES}/${id}.md` })),
   ...SEPARATE.map((id) => ({
     id,
     // The real one hides this model until its terms are agreed to.
     available: isThere(id) && !(id === "supertonic3" && waitsForTerms(id)),
     one_click_install: true,
     routing_status: "cpu_only",
-    preset_voices: id === "supertonic3" ? ["F1", "M1"] : [],
+    preset_voices: PRESETS[id] ?? [],
   })),
 ];
 
@@ -105,8 +143,8 @@ const speak = async ({ model, input, voice, instruct, response_format }) => {
   const repo = waitsForTerms(engine);
   if (repo) refuse(403, { code: "model_licence_required", message: `Licence not accepted for ${repo}. Review and accept it in Model Catalogue.`, models: [{ repo_id: repo }] });
   if (engine === GGUF && !isThere(GGUF)) refuse(503, "The GGUF weights are not downloaded");
-  const isPreset = engine === "supertonic3" && ["F1", "M1"].includes(voice);
-  if (!isPreset && voice !== "default" && !profiles.some(({ id }) => id === voice)) refuse(404, `Voice ${voice} not found`);
+  const isPreset = PRESETS[engine]?.includes(voice);
+  if (!isPreset && voice !== "default" && !profiles.some(({ id }) => id === voice)) refuse(400, { code: "voice_not_found", message: `There is no voice named '${voice}'. GET /v1/audio/voices lists the saved voices.` });
   if (input.includes("[fail]")) refuse(500, "CUDA out of memory");
   console.log(`[mock] ${engine} speaks ${input.length} characters as ${voice}${instruct ? `, ${instruct}` : ""}`);
   // The real one needs a moment too.
@@ -142,11 +180,16 @@ const routes = {
     });
   },
   [`POST /engines/${GGUF}/quants/download`]: () => start(GGUF),
+  "GET /engines/audiocpp/runtime/install/status": () => {
+    const done = progress(AUDIO_CPP_PROGRAM);
+    return Response.json({ supported: true, installed: done === 1, job: { state: done > 0 && done < 1 ? "running" : "idle", progress: done, error: null } });
+  },
+  "POST /engines/audiocpp/runtime/install": () => start(AUDIO_CPP_PROGRAM),
   "GET /models": () =>
     Response.json({
       models: REPOS.map((repo) => {
         const { info, acceptance } = termsOf(repo.repo_id);
-        return { ...repo, installed: isThere(repo.repo_id), supported: true, curated: true, license_info: info, license_acceptance: acceptance };
+        return { supported: true, curated: true, ...repo, installed: isThere(repo.repo_id), license_info: info, license_acceptance: acceptance };
       }),
     }),
   "POST /models/licenses/accept": async (request) => {
@@ -161,6 +204,11 @@ const routes = {
     const { repo_id } = await request.json();
     if (!REPOS.some((repo) => repo.repo_id === repo_id)) refuse(404, `Unknown model ${repo_id}`);
     return start(repo_id);
+  },
+  "POST /models/install/cancel": async (request) => {
+    const { repo_id } = await request.json();
+    if (!isThere(repo_id)) started.delete(repo_id);
+    return Response.json({ cancelling: repo_id });
   },
   "GET /models/install/status": () =>
     Response.json({
@@ -186,7 +234,7 @@ const answer = async (request, path) => {
 
   const [, engine, action] = path.match(/^\/engines\/sidecar\/([^/]+)\/install(\/status)?$/) ?? [];
   if (engine && !SEPARATE.includes(engine)) refuse(404, `Unknown engine ${engine}`);
-  if (engine && !action) return start(engine);
+  if (engine && !action) return request.method === "DELETE" ? remove(engine) : start(engine);
   if (engine) {
     const done = progress(engine);
     return Response.json({ installed: done === 1, job: done > 0 && done < 1 ? { state: "running", weights_progress: { pct: done } } : null });
@@ -194,6 +242,9 @@ const answer = async (request, path) => {
 
   const [, repo] = path.match(/^\/models\/licenses\/details\/(.+)$/) ?? [];
   if (repo) return Response.json(termsOf(repo));
+
+  const [, weights] = path.match(/^\/models\/(.+)$/) ?? [];
+  if (weights && request.method === "DELETE") return remove(weights);
 
   const [, id, isAudio] = path.match(/^\/profiles\/([^/]+)(\/audio)?$/) ?? [];
   const index = profiles.findIndex((profile) => profile.id === id);

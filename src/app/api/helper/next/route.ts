@@ -1,7 +1,7 @@
 import { readMaker } from "@/lib/local/computer";
 import { z } from "@/lib/zod";
 import { giveOrders } from "@/services/helper.services";
-import { findByToken } from "@/services/linkedComputer.services";
+import { findByToken, sharedFoldersSchema, studioInstallSchema } from "@/services/linkedComputer.services";
 import { STUDIO_POWERS } from "@/types/computer.types";
 
 // It only tells the name of the card. The rest is worked out here, so it can get better without
@@ -21,7 +21,10 @@ const schema = z.object({
   studio: z.enum(STUDIO_POWERS),
   // Only sent now and then.
   computer: factsSchema.nullable().default(null),
-  busy: z.array(z.string().max(60)).max(20),
+  busy: z.array(z.string().max(60)).max(200),
+  version: z.string().max(20).nullable().default(null),
+  folders: sharedFoldersSchema.nullable().default(null),
+  install: studioInstallSchema.nullable().default(null),
 });
 
 export async function POST(request: Request) {
@@ -30,6 +33,6 @@ export async function POST(request: Request) {
   const report = schema.safeParse(await request.json().catch(() => null)).data;
   if (!report) return Response.json({ message: "Not understood" }, { status: 400 });
 
-  const { studio, computer: facts, busy } = report;
-  return Response.json(await giveOrders(linked.user, linked.computer, { studio, facts, busy }));
+  const { computer: facts, ...told } = report;
+  return Response.json(await giveOrders(linked.user, linked.computer, { ...told, facts }));
 }

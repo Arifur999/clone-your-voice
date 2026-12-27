@@ -19,6 +19,8 @@ namespace VoiceTtsHelper
         // "<user id>.<computer id>.<secret>", from the website. Null when no website is linked.
         public string Token;
         public bool IsBangla;
+        // What the website may look at. Never changed in place, because the worker reads it too.
+        public string[] Folders = new string[0];
         // Only for somebody who put VoiceStudio in a place of their own. They are not on the screen.
         public string StudioPath;
         public int StudioPort = DefaultStudioPort;
@@ -41,6 +43,7 @@ namespace VoiceTtsHelper
                 settings.IsBangla = Json.Text(saved, "language") == "bn";
                 settings.StudioPath = Json.Text(saved, "studioPath");
                 settings.StudioPort = (int)Json.Number(saved, "studioPort", DefaultStudioPort);
+                settings.Folders = Json.Texts(saved, "folders");
                 settings.Token = Unlock(Json.Text(saved, "token"));
             }
             catch (Exception)
@@ -57,6 +60,7 @@ namespace VoiceTtsHelper
             saved["language"] = IsBangla ? "bn" : "en";
             saved["studioPath"] = StudioPath;
             saved["studioPort"] = StudioPort;
+            saved["folders"] = Folders;
             saved["token"] = Lock(Token);
             Directory.CreateDirectory(Path.GetDirectoryName(file));
             // A power cut halfway must not leave half a file.
@@ -100,6 +104,13 @@ namespace VoiceTtsHelper
         {
             object value;
             return from.TryGetValue(key, out value) ? value as string : null;
+        }
+
+        public static string[] Texts(Dictionary<string, object> from, string key)
+        {
+            object value;
+            object[] items = from.TryGetValue(key, out value) ? value as object[] : null;
+            return items == null ? new string[0] : Array.FindAll(Array.ConvertAll(items, delegate(object item) { return item as string; }), delegate(string text) { return !string.IsNullOrEmpty(text); });
         }
 
         public static long Number(Dictionary<string, object> from, string key, long other)

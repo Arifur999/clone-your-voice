@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { startSession } from "@/lib/auth";
 import type { AppText } from "@/lib/i18n/text";
+import { NEXT_PAGE, toNextPage } from "@/lib/nextPage";
 import { PASSWORD_LENGTH } from "@/lib/password";
 import { z } from "@/lib/zod";
 import { forgetTries, getVisitor, takeTry } from "@/services/throttle.services";
@@ -10,7 +11,7 @@ import { checkLogin, toLoginName } from "@/services/users.services";
 
 const loginSchema = z.object({ name: z.string().max(60).transform(toLoginName), password: z.string().max(PASSWORD_LENGTH.max) });
 
-const WRONG: AppText = "That name or password is not right.";
+const WRONG: AppText = "That name or password is not right. If you forgot the password, ask the owner of this app for a new link.";
 
 // Resolves to what went wrong. Success redirects instead.
 export const loginAction = async (_previous: AppText | null, formData: FormData): Promise<AppText | null> => {
@@ -24,5 +25,5 @@ export const loginAction = async (_previous: AppText | null, formData: FormData)
 
   await forgetTries("login", who);
   await startSession(user);
-  redirect("/");
+  redirect(toNextPage(formData.get(NEXT_PAGE)));
 };

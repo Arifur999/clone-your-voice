@@ -9,6 +9,8 @@ export interface Storage {
   // Every JSON directly in the folder. One that cannot be read is null.
   listJson(folder: string): Promise<unknown[]>;
   saveFile(key: string, data: Buffer): Promise<void>;
+  // Null when it is not there.
+  readFile(key: string): Promise<Buffer | null>;
   // Answers a browser that plays the file, or saves it when there is a downloadName.
   serveFile(key: string, request: Request, downloadName: string | null): Promise<Response>;
   remove(...keys: string[]): Promise<void>;

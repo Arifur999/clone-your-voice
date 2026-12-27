@@ -4,9 +4,17 @@ import type { Computer } from "@/lib/local/computer";
 // A computer that somebody linked to their account. The helper program on it asks this app for
 // work, so nothing has to reach the computer from outside.
 
-export const STUDIO_POWERS = ["on", "starting", "off", "missing", "broken"] as const;
+export const STUDIO_POWERS = ["on", "starting", "setup", "off", "missing", "broken"] as const;
 export type StudioPower = (typeof STUDIO_POWERS)[number];
-export type StudioCommand = "start" | "stop";
+// "open" shows its window, for the person at that computer.
+export type StudioCommand = "start" | "stop" | "open" | "install";
+
+// How far the installation of VoiceStudio is on that computer.
+export interface StudioInstall {
+  // Of the download. Null after that.
+  percent: number | null;
+  hasFailed: boolean;
+}
 
 // Speech or a new voice that a computer still has to make.
 export interface SpeechJob {
@@ -17,10 +25,25 @@ export interface SpeechJob {
   total: number;
   // Why it stopped. Null while it waits or runs.
   problem: AppText | null;
-  // Set when it makes a voice first. The id is there once the computer has made it.
-  clone: { name: string; voiceId: string | null } | null;
-  // Only a new voice stays in the list when it is finished, until something is decided about it.
+  // Set when it makes a voice first. The id is there once the computer has made it. A voice from
+  // a sample that the user keeps is saved by itself.
+  clone: { name: string; voiceId: string | null; sampleId: string | null } | null;
+  // Only a voice that is not saved stays in the list when it is finished, until something is
+  // decided about it.
   isFinished: boolean;
+}
+
+// A folder that the user chose in the helper, on the computer itself. Nothing else can be seen.
+export interface SharedFolder {
+  id: string;
+  name: string;
+}
+
+export interface SharedEntry {
+  name: string;
+  isFolder: boolean;
+  // 0 for a folder.
+  bytes: number;
 }
 
 // What the browser sees of a linked computer.
@@ -40,6 +63,12 @@ export interface ComputerView {
   hasFreshLists: boolean;
   // False when it has no speech-to-text model, which cloning needs.
   canListen: boolean;
+  // Null when its helper is too old to show any.
+  folders: SharedFolder[] | null;
+  // Null when nothing is being installed.
+  install: StudioInstall | null;
+  // True when there is a newer helper than the one on it.
+  hasOldHelper: boolean;
 }
 
 // ---- Between this app and the helper

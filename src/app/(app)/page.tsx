@@ -1,18 +1,17 @@
 import { Suspense } from "react";
-import { SpeechStudio } from "@/components/modules/Speech/SpeechStudio";
+import { PanelStudio } from "@/components/modules/Panel/PanelStudio";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { pageTitle } from "@/lib/i18n/server";
 
-export const generateMetadata = pageTitle("Text to speech");
+export const generateMetadata = pageTitle("Voice panel");
 
-// The Use button of a saved voice opens /?api=<connection>&voice=<voice>.
-export default function SpeechPage({ searchParams }: PageProps<"/">) {
+export default function PanelPage({ searchParams }: PageProps<"/">) {
   return (
     <>
-      <PageHeader title="Text to speech" description="Write text and hear it in any of your voices." />
+      <PageHeader title="Voice panel" description="Choose a voice or give your own, write a text, and hear it. You can change it afterwards." />
       <Suspense fallback={<PageSkeleton />}>
-        <SpeechStudio kind="speech" searchParams={searchParams} />
+        <PanelStudio searchParams={searchParams} />
       </Suspense>
     </>
   );

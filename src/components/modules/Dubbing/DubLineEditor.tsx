@@ -5,7 +5,7 @@ import { useT } from "@/components/shared/Language";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatTime } from "@/lib/formatTime";
-import { languageLabel } from "@/lib/languages";
+import { languageLabel, type LanguageCode } from "@/lib/languages";
 import type { DubLine } from "@/types/tts.types";
 import type { DubScript } from "./SourceStep";
 
@@ -13,7 +13,6 @@ interface DubLineEditorProps {
   number: number;
   line: DubLine;
   script: Pick<DubScript, "from" | "to">;
-  maxLength: number;
   speakerCount: number;
   onChange: (change: Partial<DubLine>) => void;
   // Only given while the translation does not belong to the original as it is now.
@@ -21,7 +20,17 @@ interface DubLineEditorProps {
   isTranslating: boolean;
 }
 
-export function DubLineEditor({ number, line, script: { from, to }, maxLength, speakerCount, onChange, onTranslate, isTranslating }: DubLineEditorProps) {
+// The fields themselves have a longer name for screen readers.
+function LanguageName({ code }: { code: LanguageCode }) {
+  const t = useT();
+  return (
+    <p className="text-sm text-muted-foreground" aria-hidden="true">
+      {t(languageLabel(code))}
+    </p>
+  );
+}
+
+export function DubLineEditor({ number, line, script: { from, to }, speakerCount, onChange, onTranslate, isTranslating }: DubLineEditorProps) {
   const t = useT();
   const isSameLanguage = from === to;
 
@@ -49,12 +58,12 @@ export function DubLineEditor({ number, line, script: { from, to }, maxLength, s
       <div className={isSameLanguage ? undefined : "grid gap-3 sm:grid-cols-2"}>
         {!isSameLanguage && (
           <div className="space-y-2">
+            <LanguageName code={from} />
             <Textarea
               lang={from}
               dir="auto"
               value={line.text}
               onChange={(event) => onChange({ text: event.target.value })}
-              maxLength={maxLength}
               aria-label={t("Line {number} in {language}", { number, language: t(languageLabel(from)) })}
               className="min-h-16 text-base leading-relaxed md:text-base"
             />
@@ -66,16 +75,18 @@ export function DubLineEditor({ number, line, script: { from, to }, maxLength, s
             )}
           </div>
         )}
-        <Textarea
-          lang={to}
-          dir="auto"
-          value={line.translation}
-          onChange={(event) => onChange({ translation: event.target.value })}
-          maxLength={maxLength}
-          aria-label={t("Line {number} in {language}", { number, language: t(languageLabel(to)) })}
-          placeholder={t("Write this in {language}", { language: t(languageLabel(to)) })}
-          className="min-h-16 text-base leading-relaxed md:text-base"
-        />
+        <div className="space-y-2">
+          {!isSameLanguage && <LanguageName code={to} />}
+          <Textarea
+            lang={to}
+            dir="auto"
+            value={line.translation}
+            onChange={(event) => onChange({ translation: event.target.value })}
+            aria-label={t("Line {number} in {language}", { number, language: t(languageLabel(to)) })}
+            placeholder={t("Write this in {language}", { language: t(languageLabel(to)) })}
+            className="min-h-16 text-base leading-relaxed md:text-base"
+          />
+        </div>
       </div>
     </li>
   );

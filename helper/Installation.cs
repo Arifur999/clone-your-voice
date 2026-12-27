@@ -11,16 +11,21 @@ namespace VoiceTtsHelper
     // Puts the program in a folder of its own, for this Windows user only, and takes it away again.
     static class Installation
     {
+        // What it was called at first. Its folders and its place in Windows keep that name, so a new
+        // version still finds the settings of an old one.
+        const string FirstName = "Voice TTS Helper";
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\VoiceTtsHelper";
         static readonly TimeSpan QuitTimeout = TimeSpan.FromSeconds(10);
 
         static readonly string LocalFolder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        static readonly string ProgramFolder = Path.Combine(LocalFolder, "Programs", App.Name);
-        static readonly string Program = Path.Combine(ProgramFolder, App.Name + ".exe");
-        static readonly string Shortcut = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), App.Name + ".lnk");
+        static readonly string ProgramFolder = Path.Combine(LocalFolder, "Programs", FirstName);
+        static readonly string Program = Path.Combine(ProgramFolder, FirstName + ".exe");
+        static readonly string StartMenu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+        static readonly string Shortcut = Path.Combine(StartMenu, App.Name + ".lnk");
+        static readonly string FirstShortcut = Path.Combine(StartMenu, FirstName + ".lnk");
 
-        public static readonly string DataFolder = Path.Combine(LocalFolder, App.Name);
+        public static readonly string DataFolder = Path.Combine(LocalFolder, FirstName);
 
         static string ThisProgram
         {
@@ -122,6 +127,7 @@ namespace VoiceTtsHelper
         {
             try
             {
+                File.Delete(FirstShortcut);
                 Type shellType = Type.GetTypeFromProgID("WScript.Shell");
                 object shell = Activator.CreateInstance(shellType);
                 object link = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { Shortcut });
@@ -140,14 +146,31 @@ namespace VoiceTtsHelper
         {
             get
             {
-                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey)) return key != null && key.GetValue(App.Name) != null;
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey)) return key != null && key.GetValue(FirstName) != null;
             }
             set
             {
                 using (RegistryKey key = Registry.CurrentUser.CreateSubKey(RunKey))
                 {
-                    if (value) key.SetValue(App.Name, "\"" + Program + "\" --background");
-                    else key.DeleteValue(App.Name, false);
+                    if (value) key.SetValue(FirstName, "\"" + Program + "\" --background");
+                    else key.DeleteValue(FirstName, false);
+                }
+            }
+        }
+
+        // The part of Windows that shows the panel lets go of its files a moment after the app closed.
+        static void DeleteData()
+        {
+            for (int tries = 1; Directory.Exists(DataFolder); tries += 1)
+            {
+                try
+                {
+                    Directory.Delete(DataFolder, true);
+                }
+                catch (Exception)
+                {
+                    if (tries == 20) return;
+                    Thread.Sleep(500);
                 }
             }
         }
@@ -170,9 +193,9 @@ namespace VoiceTtsHelper
                 }
             }
             StartsWithWindows = false;
-            Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
             File.Delete(Shortcut);
-            if (Directory.Exists(DataFolder)) Directory.Delete(DataFolder, true);
+            DeleteData();
+            Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
             // A program cannot delete itself while it runs, so Windows does it a moment later.
             string later = "/c ping -n 4 127.0.0.1 >nul & del \"" + Program + "\" & rmdir \"" + ProgramFolder + "\"";
             using (Process.Start(new ProcessStartInfo("cmd.exe", later) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = LocalFolder })) { }

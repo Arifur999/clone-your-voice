@@ -1,7 +1,7 @@
 import "server-only";
 import { neon } from "@neondatabase/serverless";
 import { getEnv } from "@/env";
-import { checkBlobs, linkToBlob, removeBlobFolder, removeBlobs, saveBlob } from "./blobs";
+import { checkBlobs, linkToBlob, readBlob, removeBlobFolder, removeBlobs, saveBlob } from "./blobs";
 import { createDocuments, type RunQuery } from "./documents";
 import type { Storage } from "./storage.types";
 
@@ -13,6 +13,10 @@ const documents = createDocuments(query);
 export const cloudStorage: Storage = {
   ...documents,
   saveFile: saveBlob,
+  async readFile(key) {
+    const data = await readBlob(key);
+    return data && Buffer.from(data);
+  },
   serveFile: async (key, _request, downloadName) => linkToBlob(key, downloadName !== null),
 
   async remove(...keys) {

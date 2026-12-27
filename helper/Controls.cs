@@ -95,17 +95,25 @@ namespace VoiceTtsHelper
             UseMnemonic = false;
         }
 
+        // A folder stays on one line, with dots for what does not fit.
+        public bool IsPath;
+
+        TextFormatFlags Style
+        {
+            get { return IsPath ? Flags & ~TextFormatFlags.WordBreak | TextFormatFlags.SingleLine | TextFormatFlags.PathEllipsis : Flags; }
+        }
+
         public override Size GetPreferredSize(Size proposed)
         {
             if (Text.Length == 0) return Size.Empty;
             Size limit = new Size(proposed.Width > 0 ? proposed.Width : int.MaxValue, int.MaxValue);
-            Size needed = TextRenderer.MeasureText(Text, Font, limit, Flags);
+            Size needed = TextRenderer.MeasureText(Text, Font, limit, Style);
             return new Size(needed.Width, needed.Height);
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, ForeColor, Flags | TextFormatFlags.VerticalCenter);
+            TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, ForeColor, Style | TextFormatFlags.VerticalCenter);
         }
     }
 
@@ -266,6 +274,19 @@ namespace VoiceTtsHelper
         protected override void OnLayout(LayoutEventArgs e)
         {
             Arrange(Width, true);
+        }
+
+        // After a new text or font. By itself, Windows only does this for what changes its size.
+        public void ArrangeAll()
+        {
+            ArrangeAll(this);
+        }
+
+        static void ArrangeAll(Control parent)
+        {
+            parent.PerformLayout();
+            foreach (Control child in parent.Controls) ArrangeAll(child);
+            parent.Invalidate();
         }
     }
 

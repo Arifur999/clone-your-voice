@@ -42,7 +42,10 @@ const audioFrames = (mp3: Buffer) => {
   return isInfoFrame ? audio.subarray(firstFrame.length) : audio;
 };
 
-export const joinMp3 = (files: Buffer[]): Buffer => {
+// Also answers how many bytes of the result each file takes, so it can be cut out again later.
+export const joinMp3 = (files: Buffer[]): { mp3: Buffer; sizes: number[] } => {
   const [only] = files;
-  return files.length === 1 && only ? only : Buffer.concat(files.map(audioFrames));
+  if (files.length === 1 && only) return { mp3: only, sizes: [only.length] };
+  const parts = files.map(audioFrames);
+  return { mp3: Buffer.concat(parts), sizes: parts.map(({ length }) => length) };
 };

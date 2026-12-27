@@ -8,6 +8,9 @@ export const PIECE_LENGTH = 2_500;
 
 export const MAX_DIALOGUE_LINES = 50;
 
+// A long text has many of them, because a linked computer speaks short ones.
+export const MAX_PARTS = 200;
+
 export const SPEED = { min: 0.7, max: 1.3, step: 0.05, normal: 1 };
 
 // Every provider asks for at least 10 seconds. Three minutes is about the most that fits in

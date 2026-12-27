@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAction } from "@/hooks/useAction";
 import { useApiChoice, type ApiOption } from "@/hooks/useApiChoice";
 import { useShowNewAudio } from "@/hooks/useShowNewAudio";
-import { MAX_SOUND_PROMPT, SOUND_SECONDS } from "@/lib/limits";
+import { SOUND_SECONDS } from "@/lib/limits";
 
 // Not translated, because the models want English.
 const EXAMPLE = "Heavy rain on a tin roof, distant thunder";
@@ -21,7 +21,7 @@ export function SoundForm({ apis, start }: { apis: ApiOption[]; start?: { connec
   const choice = useApiChoice(apis, start);
   const [prompt, setPrompt] = useState("");
   const [seconds, setSeconds] = useState(SOUND_SECONDS.normal);
-  const { run, isPending, problem } = useAction<string>();
+  const { run, isPending, problem } = useAction<string>(choice.key, [prompt, seconds]);
   const showNewAudio = useShowNewAudio();
 
   const handleSubmit = (event: FormEvent) => {
@@ -39,7 +39,6 @@ export function SoundForm({ apis, start }: { apis: ApiOption[]; start?: { connec
           id="prompt"
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
-          maxLength={MAX_SOUND_PROMPT}
           placeholder={EXAMPLE}
           className="min-h-24 text-base leading-relaxed md:text-base"
         />
@@ -50,7 +49,7 @@ export function SoundForm({ apis, start }: { apis: ApiOption[]; start?: { connec
           id="seconds"
           label={
             <>
-              {t("Length")} <span className="font-normal text-muted-foreground tabular-nums">{t("{count} seconds", { count: seconds })}</span>
+              {t("Length")} <span className="font-normal text-muted-foreground tabular-nums">{seconds === 1 ? t("1 second") : t("{count} seconds", { count: seconds })}</span>
             </>
           }
         >

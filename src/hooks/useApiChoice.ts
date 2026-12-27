@@ -17,7 +17,9 @@ export function useApiChoice(apis: ApiOption[], start?: { connectionId: string; 
 
   const api = apis.find(({ id }) => id === apiId) ?? apis[0];
   const model = api?.models.find(({ id }) => id === modelId) ?? api?.models[0];
-  return { apis, api, model, setApiId, setModelId };
+  // Tells one choice from another.
+  const key = `${api?.id}/${model?.id}`;
+  return { apis, api, model, key, setApiId, setModelId };
 }
 
 export type ApiChoice = ReturnType<typeof useApiChoice>;

@@ -1,15 +1,28 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
-// Scrolls to audio that was just made. The list below a form is often outside the screen.
+const LOOK_MS = 100;
+// After this it is no longer a surprise when the page moves.
+const PATIENCE_MS = 5_000;
+
+// Scrolls to audio that was just made. The list below a form is often outside the screen, and the
+// audio is there a moment after its action is done.
 export function useShowNewAudio() {
   const [newId, setNewId] = useState<string>();
 
   useEffect(() => {
-    if (newId) document.getElementById(newId)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (!newId) return;
+    const until = Date.now() + PATIENCE_MS;
+    const timer = setInterval(() => {
+      const audio = document.getElementById(newId);
+      if (!audio && Date.now() < until) return;
+      audio?.scrollIntoView({ block: "center", behavior: "smooth" });
+      // Only once, and not again when the user comes back to this page.
+      setNewId(undefined);
+    }, LOOK_MS);
+    return () => clearInterval(timer);
   }, [newId]);
 
-  // In a transition, so it is only done together with the list that the action refreshed.
-  return (id?: string) => startTransition(() => setNewId(id));
+  return setNewId;
 }

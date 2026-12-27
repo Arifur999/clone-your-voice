@@ -1,5 +1,6 @@
 import type { AppText } from "@/lib/i18n/text";
 import type { LanguageCode } from "@/lib/languages";
+import type { ComputerSystem } from "./computer";
 
 // Free voice models that run on the user's own computer, inside the free app VoiceStudio.
 // Checked in December 2026 against its docs, its model list and the models' own pages.
@@ -20,6 +21,7 @@ export interface LocalModel {
   speaks: LanguageCode[];
   languageCount: number | null;
   clones: boolean;
+  // 0 when it comes without a download of its own.
   downloadGb: number;
   license: string;
   isCommercialAllowed: boolean;
@@ -30,7 +32,8 @@ export interface LocalModel {
   // How it runs without a graphics card.
   onProcessor: "fast" | "slow" | "no";
   memoryGb: number;
-  isForWindows: boolean;
+  // Where VoiceStudio does not offer it at all.
+  notOn?: ComputerSystem[];
 }
 
 const ALL: LanguageCode[] = ["bn", "en", "hi", "ur", "ar"];
@@ -50,7 +53,6 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: { onlyNvidia: false, least: 6, enough: 8 },
     onProcessor: "slow",
     memoryGb: 16,
-    isForWindows: true,
   },
   {
     id: "omnivoice-gguf",
@@ -66,7 +68,20 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: { onlyNvidia: false, least: 1, enough: 4 },
     onProcessor: "slow",
     memoryGb: 8,
-    isForWindows: true,
+  },
+  {
+    id: "omnivoice-subprocess",
+    name: "OmniVoice (separate)",
+    summary: "The full OmniVoice in a program of its own, so one text that hangs does not stop the rest.",
+    speaks: ALL,
+    languageCount: 646,
+    clones: true,
+    downloadGb: 2.4,
+    license: "CC BY-NC 4.0",
+    isCommercialAllowed: false,
+    gpu: { onlyNvidia: false, least: 6, enough: 8 },
+    onProcessor: "slow",
+    memoryGb: 16,
   },
   {
     id: "voxcpm2",
@@ -81,7 +96,6 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: { onlyNvidia: false, least: 6, enough: 8 },
     onProcessor: "slow",
     memoryGb: 16,
-    isForWindows: true,
   },
   {
     id: "moss-tts-v15",
@@ -96,7 +110,6 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: { onlyNvidia: true, least: 16, enough: 16 },
     onProcessor: "no",
     memoryGb: 32,
-    isForWindows: true,
   },
   {
     id: "audiocpp-drama3",
@@ -105,13 +118,12 @@ export const LOCAL_MODELS: LocalModel[] = [
     speaks: ["en"],
     languageCount: null,
     clones: true,
-    downloadGb: 19,
+    downloadGb: 15.9,
     license: "Fish Audio Community",
     isCommercialAllowed: false,
     gpu: { onlyNvidia: false, least: 8, enough: 12 },
     onProcessor: "slow",
     memoryGb: 32,
-    isForWindows: true,
   },
   {
     id: "qwen3-tts",
@@ -126,7 +138,6 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: { onlyNvidia: true, least: 6, enough: 6 },
     onProcessor: "no",
     memoryGb: 16,
-    isForWindows: true,
   },
   {
     id: "indextts2",
@@ -142,7 +153,6 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: { onlyNvidia: true, least: 6, enough: 8 },
     onProcessor: "slow",
     memoryGb: 16,
-    isForWindows: true,
   },
   {
     id: "cosyvoice",
@@ -157,7 +167,20 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: { onlyNvidia: true, least: 4, enough: 6 },
     onProcessor: "slow",
     memoryGb: 16,
-    isForWindows: true,
+  },
+  {
+    id: "cosyvoice-gguf",
+    name: "CosyVoice 3 GGUF",
+    summary: "CosyVoice 3 made smaller, also for a graphics card that is not from NVIDIA.",
+    speaks: ["en"],
+    languageCount: 9,
+    clones: true,
+    downloadGb: 0.9,
+    license: "Apache 2.0",
+    isCommercialAllowed: true,
+    gpu: { onlyNvidia: false, least: 2, enough: 4 },
+    onProcessor: "slow",
+    memoryGb: 8,
   },
   {
     id: "audiocpp-dots",
@@ -172,7 +195,6 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: { onlyNvidia: false, least: 4, enough: 6 },
     onProcessor: "slow",
     memoryGb: 16,
-    isForWindows: true,
   },
   {
     id: "confucius4-tts",
@@ -187,7 +209,34 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: { onlyNvidia: true, least: 6, enough: 8 },
     onProcessor: "slow",
     memoryGb: 16,
-    isForWindows: true,
+  },
+  {
+    id: "ming-tts",
+    name: "Ming 3.0 TTS",
+    summary: "Cloning in 7 languages, on an NVIDIA graphics card.",
+    speaks: ["en"],
+    languageCount: 7,
+    clones: true,
+    downloadGb: 2.8,
+    license: "MIT",
+    isCommercialAllowed: true,
+    gpu: { onlyNvidia: true, least: 4, enough: 6 },
+    onProcessor: "no",
+    memoryGb: 16,
+  },
+  {
+    id: "gpt-sovits",
+    name: "GPT-SoVITS",
+    summary: "Well-known cloning in 5 languages. It needs a server of its own that you start yourself.",
+    speaks: ["en"],
+    languageCount: 5,
+    clones: true,
+    downloadGb: 2,
+    license: "MIT",
+    isCommercialAllowed: true,
+    gpu: { onlyNvidia: true, least: 4, enough: 6 },
+    onProcessor: "slow",
+    memoryGb: 16,
   },
   {
     id: "audiocpp",
@@ -202,7 +251,6 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: { onlyNvidia: false, least: 4, enough: 6 },
     onProcessor: "slow",
     memoryGb: 16,
-    isForWindows: true,
   },
   {
     id: "moss-tts-nano",
@@ -217,7 +265,6 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: null,
     onProcessor: "fast",
     memoryGb: 8,
-    isForWindows: true,
   },
   {
     id: "pockettts",
@@ -232,7 +279,6 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: null,
     onProcessor: "fast",
     memoryGb: 4,
-    isForWindows: true,
   },
   {
     id: "supertonic3",
@@ -248,7 +294,34 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: null,
     onProcessor: "fast",
     memoryGb: 4,
-    isForWindows: true,
+  },
+  {
+    id: "caramel-2",
+    name: "Caramel-2",
+    summary: "One woman's voice and one man's, in English.",
+    speaks: ["en"],
+    languageCount: 1,
+    clones: false,
+    downloadGb: 2.4,
+    license: "Apache 2.0",
+    isCommercialAllowed: true,
+    gpu: { onlyNvidia: false, least: 4, enough: 6 },
+    onProcessor: "slow",
+    memoryGb: 8,
+  },
+  {
+    id: "sherpa-onnx",
+    name: "Sherpa-ONNX",
+    summary: "Runs many small voice models. For people who know them.",
+    speaks: ["en"],
+    languageCount: null,
+    clones: false,
+    downloadGb: 0,
+    license: "Apache 2.0",
+    isCommercialAllowed: true,
+    gpu: null,
+    onProcessor: "fast",
+    memoryGb: 4,
   },
   {
     id: "kittentts",
@@ -263,7 +336,36 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: null,
     onProcessor: "fast",
     memoryGb: 4,
-    isForWindows: true,
+  },
+  {
+    id: "mlx-audio",
+    name: "MLX-Audio",
+    summary: "Kokoro and other small models with 54 ready voices, only on a Mac with an Apple chip.",
+    speaks: ["en"],
+    languageCount: null,
+    clones: false,
+    downloadGb: 0.2,
+    license: "One for each model",
+    isCommercialAllowed: true,
+    gpu: { onlyNvidia: false, least: 4, enough: 8 },
+    onProcessor: "slow",
+    memoryGb: 8,
+    notOn: ["windows", "linux"],
+  },
+  {
+    id: "zonos3-small",
+    name: "ZONOS3 Small",
+    summary: "Cloning with a very large model, only on a Mac with an Apple chip and 64 GB of memory.",
+    speaks: ["en"],
+    languageCount: null,
+    clones: true,
+    downloadGb: 40.4,
+    license: "Apache 2.0",
+    isCommercialAllowed: true,
+    gpu: { onlyNvidia: false, least: 38, enough: 38 },
+    onProcessor: "no",
+    memoryGb: 64,
+    notOn: ["windows", "linux"],
   },
   {
     id: "dots-tts",
@@ -278,7 +380,7 @@ export const LOCAL_MODELS: LocalModel[] = [
     gpu: { onlyNvidia: true, least: 12, enough: 16 },
     onProcessor: "slow",
     memoryGb: 24,
-    isForWindows: false,
+    notOn: ["windows"],
   },
 ];
 
@@ -288,11 +390,16 @@ export interface ListeningModel {
   // Its name on Hugging Face, which VoiceStudio also knows it by.
   id: string;
   name: string;
+  summary: AppText;
   downloadGb: number;
 }
 
 // Whisper turns speech into text. Cloning needs it too, to know what the sample says.
 export const LISTENING_MODELS = {
-  small: { id: "Systran/faster-whisper-small", name: "Whisper small", downloadGb: 0.5 },
-  turbo: { id: "deepdml/faster-whisper-large-v3-turbo-ct2", name: "Whisper large v3 turbo", downloadGb: 1.6 },
+  base: { id: "Systran/faster-whisper-base", name: "Whisper base", summary: "The smallest one. It mishears the most.", downloadGb: 0.15 },
+  small: { id: "Systran/faster-whisper-small", name: "Whisper small", summary: "Small and quick.", downloadGb: 0.5 },
+  medium: { id: "Systran/faster-whisper-medium", name: "Whisper medium", summary: "Hears better than the small one, but takes longer.", downloadGb: 1.5 },
+  turbo: { id: "deepdml/faster-whisper-large-v3-turbo-ct2", name: "Whisper large v3 turbo", summary: "Hears nearly as well as the largest one, and is much quicker.", downloadGb: 1.6 },
+  distil: { id: "Systran/faster-distil-whisper-large-v3", name: "Distil-Whisper large v3", summary: "Very quick, but only for English.", downloadGb: 1.5 },
+  large: { id: "Systran/faster-whisper-large-v3", name: "Whisper large v3", summary: "Hears best, and is the slowest.", downloadGb: 2.9 },
 } satisfies Record<string, ListeningModel>;

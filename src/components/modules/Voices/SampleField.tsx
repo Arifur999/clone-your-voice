@@ -24,7 +24,9 @@ function ClipPreview({ clip }: { clip: PreparedClip }) {
       <p className="text-sm text-muted-foreground tabular-nums">
         {clip.wasTrimmed
           ? t("{count} seconds, cut to the first {minutes} minutes", { count, minutes: CLIP_SECONDS.max / 60 })
-          : t("{count} seconds", { count })}
+          : count === 1
+            ? t("1 second")
+            : t("{count} seconds", { count })}
       </p>
       {clip.isTooShort && <Message isError>{t("This is too short. A clone needs at least {seconds} seconds of speech.", { seconds: CLIP_SECONDS.min })}</Message>}
       {clip.warnings.map((warning) => (

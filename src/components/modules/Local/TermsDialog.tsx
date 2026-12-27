@@ -2,6 +2,7 @@
 
 import { ExternalLink } from "lucide-react";
 import { useT } from "@/components/shared/Language";
+import { Message } from "@/components/shared/Message";
 import {
   AlertDialogAction,
   AlertDialogCancel,
@@ -17,17 +18,19 @@ import type { ModelTerms } from "@/lib/local/studio";
 const MEANINGS: Record<ModelTerms["kind"], AppText> = {
   noncommercial: "This model is free, but you may not earn money with it. So no ads, no paid work and no videos that earn, such as on YouTube.",
   conditions: "This model is free, but its licence has rules about what you may use it for. Read them before you agree.",
-  unknown: "It is not clear what this model's licence allows. Read the full terms before you agree.",
+  unknown: "It is not clear what this model's licence allows. Read the terms on the model's page before you agree.",
 };
 
 interface TermsDialogProps {
   name: string;
   terms: ModelTerms;
+  // Something else to know before it.
+  warning?: AppText;
   onAgree: () => void;
 }
 
 // What a model's makers ask for, in short and as a link to all of it.
-export function TermsDialog({ name, terms: { kind, license, maker, url }, onAgree }: TermsDialogProps) {
+export function TermsDialog({ name, terms: { kind, license, maker, url }, warning, onAgree }: TermsDialogProps) {
   const t = useT();
 
   return (
@@ -37,6 +40,7 @@ export function TermsDialog({ name, terms: { kind, license, maker, url }, onAgre
         <AlertDialogDescription>{t(MEANINGS[kind])}</AlertDialogDescription>
       </AlertDialogHeader>
       <div className="min-w-0 space-y-4 text-sm">
+        {warning && <Message>{t(warning)}</Message>}
         <dl className="space-y-3">
           <div>
             <dt className="text-muted-foreground">{t("Licence")}</dt>
@@ -51,7 +55,7 @@ export function TermsDialog({ name, terms: { kind, license, maker, url }, onAgre
         </dl>
         {url && (
           <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-primary underline underline-offset-4">
-            {t("Read the full terms (in English)")}
+            {t("Open the model’s page with its terms (in English)")}
             <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
           </a>
         )}

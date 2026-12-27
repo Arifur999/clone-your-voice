@@ -6,13 +6,13 @@ using System.Runtime.Versioning;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Voice TTS Helper")]
-[assembly: AssemblyDescription("Lets the Voice TTS website use the voice models on this computer")]
-[assembly: AssemblyProduct("Voice TTS Helper")]
+[assembly: AssemblyTitle("Voice TTS")]
+[assembly: AssemblyDescription("Voice TTS")]
+[assembly: AssemblyProduct("Voice TTS")]
 [assembly: AssemblyCopyright("MIT licence, github.com/Arifur999/clone-your-voice")]
 // The website knows the newest one from src/lib/computer/helperVersion.ts.
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 // Without this Windows would give it the network rules of an old program.
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
@@ -20,7 +20,7 @@ namespace VoiceTtsHelper
 {
     static class App
     {
-        public const string Name = "Voice TTS Helper";
+        public const string Name = "Voice TTS";
         const string Id = "VoiceTtsHelper";
 
         public static Version Version
@@ -34,6 +34,12 @@ namespace VoiceTtsHelper
         //   --portable <folder>  keeps everything in that folder and installs nothing, for trying it
         [STAThread]
         static void Main(string[] arguments)
+        {
+            Embedded.Prepare();
+            Run(arguments);
+        }
+
+        static void Run(string[] arguments)
         {
             string command = arguments.Length > 0 ? arguments[0] : "";
             string portable = command == "--portable" && arguments.Length > 1 ? Path.GetFullPath(arguments[1]) : null;

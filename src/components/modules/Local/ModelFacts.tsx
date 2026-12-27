@@ -5,13 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import type { AppText } from "@/lib/i18n/text";
 import type { Fit, RatedModel } from "@/lib/local/fit";
 
-export const FIT_LABELS: Record<Fit, AppText> = { good: "Runs well", slow: "Runs slowly", no: "Too big for this computer" };
+export const FIT_LABELS: Record<Fit, AppText> = { good: "Runs well", slow: "Runs slowly", no: "Cannot run on this computer" };
 
 // What a model is, and how it would do on this computer.
-export function ModelFacts({ rated: { model, fit } }: { rated: RatedModel }) {
+export function ModelFacts({ rated: { model, fit }, isDownloaded = false }: { rated: RatedModel; isDownloaded?: boolean }) {
   const t = useT();
   const details = [
-    t("{size} GB to download", { size: model.downloadGb }),
+    !isDownloaded && model.downloadGb > 0 && t("{size} GB to download", { size: model.downloadGb }),
     model.languageCount === 1 ? t("1 language") : model.languageCount && t("{count} languages", { count: model.languageCount }),
     model.license,
     !model.isCommercialAllowed && t("not for commercial use"),

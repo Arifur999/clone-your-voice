@@ -181,5 +181,15 @@ export const getModels = ({ provider, models }: WithProvider & Pick<PublicConnec
   return addableModels.length > 0 ? [...named, ...known] : [...known, ...named];
 };
 
+// "tts-1" of VoiceStudio is left out, because other APIs use that name for a model of their own.
+const MODEL_NAMES = new Map(
+  Object.values(PROVIDERS)
+    .flatMap(({ models, addableModels }) => addableModels ?? Object.values(models).flat())
+    .map(({ id, label }) => [id, label]),
+);
+
+// How a model is called, as far as the app knows.
+export const modelName = (id: string) => MODEL_NAMES.get(id) ?? id;
+
 const MODEL_TASKS: ModelTask[] = ["speak", "changeVoice", "soundEffects"];
 export const getAllModels = (connection: Parameters<typeof getModels>[0]) => MODEL_TASKS.flatMap((task) => getModels(connection, task));

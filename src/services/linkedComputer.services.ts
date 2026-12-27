@@ -7,7 +7,7 @@ import type { Computer } from "@/lib/local/computer";
 import { logger } from "@/lib/logger";
 import { safeEqual } from "@/lib/session";
 import { z } from "@/lib/zod";
-import { STUDIO_POWERS, type StudioCommand, type StudioPower } from "@/types/computer.types";
+import { STUDIO_POWERS, type SharedFolder, type StudioCommand, type StudioInstall, type StudioPower } from "@/types/computer.types";
 import type { User } from "@/types/user.types";
 import { ProviderError } from "./providers/http";
 import { storage } from "./storage";
@@ -36,6 +36,10 @@ const computerFactsSchema: z.ZodType<Computer> = z.object({
   freeDiskGb: z.number().nullable(),
 });
 
+export const sharedFoldersSchema: z.ZodType<SharedFolder[]> = z.array(z.object({ id: z.string().regex(/^[0-9a-f]{12}$/), name: z.string().max(260) })).max(10);
+
+export const studioInstallSchema: z.ZodType<StudioInstall> = z.object({ percent: z.number().min(0).max(100).nullable(), hasFailed: z.boolean() });
+
 const savedSchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -48,11 +52,15 @@ const savedSchema = z.object({
   seenAt: z.number(),
   studio: z.enum(STUDIO_POWERS).nullable(),
   facts: computerFactsSchema.nullable(),
-  command: z.enum(["start", "stop"]).nullable(),
+  command: z.enum(["start", "stop", "open", "install"]).nullable(),
   // When its voices and models were asked.
   listedAt: z.number(),
   // Whether it had a speech-to-text model then.
   canListen: z.boolean().default(true),
+  // The first helper did not tell these two.
+  version: z.string().nullable().default(null),
+  folders: sharedFoldersSchema.nullable().default(null),
+  install: studioInstallSchema.nullable().default(null),
 });
 export type SavedComputer = z.infer<typeof savedSchema>;
 
@@ -136,25 +144,38 @@ export const wakeComputer = async (user: User, command?: StudioCommand) => {
 
 // ---- What the helper tells
 
-interface Report {
+export interface ComputerReport {
   studio: StudioPower;
+  // Only now and then.
   facts: Computer | null;
+  version: string | null;
+  folders: SharedFolder[] | null;
+  install: StudioInstall | null;
 }
 
+// Between the click and the first news from the computer.
+export const INSTALL_BEGINS: StudioInstall = { percent: 0, hasFailed: false };
+
 // Answers with the command that it has to carry out, which is given once.
-export const recordReport = async (user: User, seen: SavedComputer, { studio, facts }: Report): Promise<StudioCommand | null> => {
-  const isNews = studio !== seen.studio || facts !== null || seen.command !== null || seen.seenAt < Date.now() - SEEN_EVERY_MS;
+export const recordReport = async (user: User, seen: SavedComputer, { facts, ...report }: ComputerReport): Promise<StudioCommand | null> => {
+  const { studio, version, folders, install } = seen;
+  const isChanged = JSON.stringify([studio, version, folders, install]) !== JSON.stringify([report.studio, report.version, report.folders, report.install]);
+  const isNews = isChanged || facts !== null || seen.command !== null || seen.seenAt < Date.now() - SEEN_EVERY_MS;
   if (!isNews) return null;
   let command: StudioCommand | null = null;
   await changeComputer(user, (computer) => {
     command = computer.command;
-    return { ...computer, studio, facts: facts ?? computer.facts, command: null, seenAt: Date.now() };
+    const install = command === "install" && report.studio === "missing" ? INSTALL_BEGINS : report.install;
+    return { ...computer, ...report, install, facts: facts ?? computer.facts, command: null, seenAt: Date.now() };
   });
   return command;
 };
 
 export const recordLists = async (user: User, { canListen, isFresh }: { canListen: boolean; isFresh: boolean }) =>
   changeComputer(user, (computer) => ({ ...computer, canListen, listedAt: isFresh ? Date.now() : 0 }));
+
+// So that they are asked again the next time.
+export const outdateLists = async (user: User) => changeComputer(user, (computer) => ({ ...computer, listedAt: 0 }));
 
 // Lets it sleep when nobody uses it. False when somebody came back in the meantime. It counts as
 // not online from here on, so that the next visit wakes it at once.
@@ -178,7 +199,8 @@ const changeCodes = async (change: (codes: z.infer<typeof codesSchema>) => z.inf
     change(Object.fromEntries(Object.entries(codesSchema.safeParse(saved).data ?? {}).filter(([, { until }]) => until > Date.now()))),
   );
 
-// The user types it into the helper. Only the last one works.
+// The helper turns it into its token. The user types it there, unless this website is open inside
+// the helper. Only the last one works.
 export const createLinkCode = async (user: User) => {
   const code = makeLinkCode();
   const until = Date.now() + CODE_MS;
@@ -225,6 +247,9 @@ export const linkComputer = async (code: string, name: string): Promise<{ token:
     command: null,
     listedAt: 0,
     canListen: true,
+    version: null,
+    folders: null,
+    install: null,
   };
   await storage.changeJson(computerKey(user), () => computer);
   await storage.remove(userKey(user, "computer-lists.json"));

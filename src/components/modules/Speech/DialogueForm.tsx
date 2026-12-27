@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAction } from "@/hooks/useAction";
 import { useShowNewAudio } from "@/hooks/useShowNewAudio";
-import { MAX_DIALOGUE_LINES, MAX_TEXT_LENGTH } from "@/lib/limits";
+import { MAX_DIALOGUE_LINES } from "@/lib/limits";
 import { pickVoice, type EngineStart } from "@/lib/tts/pickStart";
 import type { Workspace } from "@/types/tts.types";
 import { EngineFields } from "./EngineFields";
@@ -30,7 +30,7 @@ export function DialogueForm({ workspaces, start }: { workspaces: Workspace[]; s
     { key: 1, voiceId: "", text: "" },
     { key: 2, voiceId: "", text: "" },
   ]);
-  const { run, isPending, problem } = useAction<string>();
+  const { run, isPending, problem } = useAction<string>(engine.choice.key, [lines, engine.language, engine.speed]);
   const showNewAudio = useShowNewAudio();
 
   const voiceIdOf = (line: Line) => pickVoice(engine.voices, line.voiceId)?.id ?? "";
@@ -56,6 +56,8 @@ export function DialogueForm({ workspaces, start }: { workspaces: Workspace[]; s
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
+    // A line that is still empty has nothing to say.
+    const written = lines.filter(({ text }) => text.trim());
     run(
       () =>
         generateAudioAction({
@@ -64,7 +66,7 @@ export function DialogueForm({ workspaces, start }: { workspaces: Workspace[]; s
           modelId: engine.model?.id,
           language: engine.language,
           speed: engine.speed,
-          lines: lines.map((line) => ({ voiceId: voiceIdOf(line), text: line.text })),
+          lines: (written.length > 0 ? written : lines).map((line) => ({ voiceId: voiceIdOf(line), text: line.text })),
         }),
       ({ data }) => showNewAudio(data),
     );
@@ -99,7 +101,6 @@ export function DialogueForm({ workspaces, start }: { workspaces: Workspace[]; s
             <Textarea
               value={line.text}
               onChange={(event) => updateLine(line.key, { text: event.target.value })}
-              maxLength={MAX_TEXT_LENGTH}
               aria-label={t("Line {number}", { number: index + 1 })}
               placeholder={t("What does this person say?")}
               className="min-h-16 text-base leading-relaxed md:text-base"

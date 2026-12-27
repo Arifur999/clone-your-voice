@@ -19,17 +19,24 @@ const id3Tag = () => Buffer.concat([Buffer.from("ID3"), Buffer.from([4, 0, 0, 0,
 describe("joinMp3", () => {
   it("returns a single file untouched", () => {
     const file = Buffer.concat([id3Tag(), infoFrame(), frame("a")]);
-    expect(joinMp3([file])).toBe(file);
+    expect(joinMp3([file])).toEqual({ mp3: file, sizes: [file.length] });
   });
 
   it("keeps only the audio frames of each file, in order", () => {
     const first = Buffer.concat([id3Tag(), infoFrame(), frame("a"), frame("b")]);
     const second = Buffer.concat([id3Tag(), infoFrame(), frame("c")]);
-    expect(joinMp3([first, second]).equals(Buffer.concat([frame("a"), frame("b"), frame("c")]))).toBe(true);
+    expect(joinMp3([first, second]).mp3.equals(Buffer.concat([frame("a"), frame("b"), frame("c")]))).toBe(true);
+  });
+
+  it("tells how long each file is in the result, so it can be cut out and joined again", () => {
+    const { mp3, sizes } = joinMp3([Buffer.concat([id3Tag(), infoFrame(), frame("a"), frame("b")]), frame("c")]);
+    expect(sizes).toEqual([2 * FRAME_LENGTH, FRAME_LENGTH]);
+    const [first, second] = [mp3.subarray(0, sizes[0]), mp3.subarray(sizes[0])];
+    expect(joinMp3([second, first]).mp3.equals(Buffer.concat([frame("c"), frame("a"), frame("b")]))).toBe(true);
   });
 
   it("does not drop a first frame that holds audio", () => {
-    expect(joinMp3([frame("a"), frame("b")]).equals(Buffer.concat([frame("a"), frame("b")]))).toBe(true);
+    expect(joinMp3([frame("a"), frame("b")]).mp3.equals(Buffer.concat([frame("a"), frame("b")]))).toBe(true);
   });
 
   it("also drops the info frame of 24 kHz files", () => {
@@ -41,10 +48,10 @@ describe("joinMp3", () => {
       return buffer;
     };
     const file = Buffer.concat([lowRateFrame("Info"), lowRateFrame("aaaa")]);
-    expect(joinMp3([file, file]).equals(Buffer.concat([lowRateFrame("aaaa"), lowRateFrame("aaaa")]))).toBe(true);
+    expect(joinMp3([file, file]).mp3.equals(Buffer.concat([lowRateFrame("aaaa"), lowRateFrame("aaaa")]))).toBe(true);
   });
 
   it("passes through data it does not recognise", () => {
-    expect(joinMp3([Buffer.from("abc"), Buffer.from("d")]).toString()).toBe("abcd");
+    expect(joinMp3([Buffer.from("abc"), Buffer.from("d")]).mp3.toString()).toBe("abcd");
   });
 });

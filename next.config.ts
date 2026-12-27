@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_IS_CLOUD: isCloud ? "1" : "" },
   // scripts/prepare-cloud.mjs puts ffmpeg there, and nothing imports it.
   outputFileTracingIncludes: isCloud ? { "/**": ["./ffmpeg/**"] } : {},
+  // The name that the Windows app had in the beginning.
+  redirects: async () => [{ source: "/Voice-TTS-Helper.exe", destination: "/Voice-TTS.exe", permanent: false }],
   // No "X-Powered-By: Next.js".
   poweredByHeader: false,
   // By default `next dev` prints what every Server Action receives, which includes API keys.

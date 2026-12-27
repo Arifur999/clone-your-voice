@@ -23,7 +23,7 @@ interface CloneResultProps {
 export function CloneResult({ voice, audioId, savedName }: CloneResultProps) {
   const t = useT();
   const [name, setName] = useState(() => t("My voice"));
-  const { run, isPending, problem } = useAction();
+  const { run, isPending, problem } = useAction("", [name]);
 
   const handleSave = (event: FormEvent) => {
     event.preventDefault();
@@ -36,9 +36,7 @@ export function CloneResult({ voice, audioId, savedName }: CloneResultProps) {
         <h2 id="clone-title" className="text-lg font-semibold">
           {t("Your cloned voice")}
         </h2>
-        <p className="text-sm text-muted-foreground">
-          {t(voice.isReady ? "To hear another text, change it above and generate again. The voice is not cloned again." : "The voice is still being prepared. Generate the audio in a minute.")}
-        </p>
+        {voice.isReady && <p className="text-sm text-muted-foreground">{t("To hear another text, change it above and generate again. The voice is not cloned again.")}</p>}
       </div>
       {audioId && <SavedAudio key={audioId} id={audioId} />}
 

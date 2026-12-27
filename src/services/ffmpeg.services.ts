@@ -82,6 +82,10 @@ export const toMp3 = async (input: Buffer) => convert(input, "output.mp3", ["-ar
 export const changeTempo = async (mp3: Buffer, tempo: number) =>
   convert(mp3, "output.mp3", ["-af", `atempo=${tempo.toFixed(4)}`, "-ar", String(SAMPLE_RATE), "-b:a", "128k"]);
 
+// Smaller than WAV, and nothing of a voice is lost.
+export const toFlac = async (input: Buffer) => convert(input, "output.flac", ["-ac", "1", "-ar", String(SAMPLE_RATE), "-sample_fmt", "s16"]);
+export const toWav = async (input: Buffer) => convert(input, "output.wav", ["-ac", "1", "-ar", String(SAMPLE_RATE), "-c:a", "pcm_s16le"]);
+
 export const toSpeechWav = async (input: Buffer, maxSeconds: number) =>
   convert(input, "output.wav", ["-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", "-t", String(maxSeconds)]);
 

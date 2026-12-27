@@ -2,6 +2,7 @@ import "server-only";
 import type { TextKey } from "@/lib/i18n/text";
 import type { LanguageCode } from "@/lib/languages";
 import { localModel } from "@/lib/local/models";
+import { readModelVoice, toModelVoiceId } from "@/lib/local/modelVoices";
 import { transcribeModelOf } from "@/lib/providers/catalog";
 import type { Connection, Gender, ProviderVoice } from "@/types/tts.types";
 import { toMp3, toShortWav } from "@/services/ffmpeg.services";
@@ -39,14 +40,17 @@ export const DESCRIBED_PROVIDER_VOICES: ProviderVoice[] = DESCRIBED_VOICES.map((
   previewUrl: null,
 }));
 
-// A voice that belongs to one model has the id "<model>/<voice>".
-const SEPARATOR = "/";
-
 interface Profile {
   id: string;
   name: string;
   audio_url: string | null;
 }
+
+// Some models only tell it in the name of a voice: "F1", "caramel-2-female".
+const readGender = (voice: string): Gender | null => {
+  const [, letter] = /(?:^|-)([fm])(?:emale|ale)?\d*$/i.exec(voice) ?? [];
+  return letter ? (letter.toLowerCase() === "f" ? "female" : "male") : null;
+};
 
 const loadModelVoices = async (connection: Connection): Promise<ProviderVoice[]> => {
   // The list of models takes VoiceStudio a while, so it is only read when one of them has voices.
@@ -58,11 +62,11 @@ const loadModelVoices = async (connection: Connection): Promise<ProviderVoice[]>
     .filter(({ id }) => withVoices.includes(id))
     .flatMap(({ id, preset_voices = [] }) =>
       preset_voices.map((voice) => ({
-        id: `${id}${SEPARATOR}${voice}`,
+        id: toModelVoiceId(id, voice),
         name: `${localModel(id)?.name}: ${voice}`,
         isMine: false,
         isReady: true,
-        gender: null,
+        gender: readGender(voice),
         previewUrl: null,
       })),
     );
@@ -70,8 +74,8 @@ const loadModelVoices = async (connection: Connection): Promise<ProviderVoice[]>
 
 const voiceFields = (voiceId: string) => {
   if (voiceId.startsWith(DESCRIBED)) return { voice: "default", instruct: voiceId.slice(DESCRIBED.length), seed: SEED };
-  const [model, voice] = voiceId.split(SEPARATOR);
-  return voice ? { model, voice } : { voice: voiceId };
+  const own = readModelVoice(voiceId);
+  return own ? { model: own.modelId, voice: own.voice } : { voice: voiceId };
 };
 
 // ---- The questions, which a linked computer gets one by one (see computerSteps.services.ts)
@@ -111,7 +115,9 @@ export const profileRequest = ({ name, sample, words }: { name: string; sample: 
 // A speech-to-text model that is downloaded there, from the answer of /models.
 export const findListeningModel = (answer: unknown) => {
   const { models } = answer as { models: { repo_id: string; role: string; installed: boolean; engines?: string[] }[] };
-  return models.find(({ role, installed, engines }) => role === "ASR" && installed && engines?.includes("faster-whisper"))?.repo_id;
+  const ready = models.filter(({ role, installed, engines }) => role === "ASR" && installed && engines?.includes("faster-whisper"));
+  // The distilled ones only know English.
+  return (ready.find(({ repo_id }) => !repo_id.includes("distil")) ?? ready[0])?.repo_id;
 };
 
 export const chooseListeningRequest = (modelId: string): StudioRequest => ({

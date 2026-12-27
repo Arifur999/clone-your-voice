@@ -43,4 +43,7 @@ it("holds a limited number of voices, and can still rename one when full", async
   for (let i = 0; i < 100; i += 1) await saveVoice(OWNER, { provider: "fish", voiceId: `v${i}`, name: "x" });
   await expect(saveVoice(OWNER, { provider: "fish", voiceId: "a", name: "x" })).rejects.toThrow("up to 100");
   await saveVoice(OWNER, { provider: "fish", voiceId: "v5", name: "new name" });
+  // Without it, the next text would pay for cloning that sample again.
+  await saveVoice(OWNER, { provider: "fish", voiceId: "a", name: "of a sample", sampleId: "s1" });
+  expect((await markSaved(OWNER, "fish", voices))[0]).toMatchObject({ id: "a", isSaved: true, sampleId: "s1" });
 });

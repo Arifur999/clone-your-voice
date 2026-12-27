@@ -31,11 +31,13 @@ export const readLinesAction = async (form: FormData): Promise<ActionResult<Read
     return { status: "success", message: "Lines ready to check", data };
   });
 
+const lineTextSchema = z.string().trim().max(PIECE_LENGTH, "Keep every line under {maximum} characters." satisfies TextKey);
+
 const translateSchema = z.object({
   translatorId: z.uuid(),
   from: z.enum(LANGUAGE_CODES),
   to: z.enum(LANGUAGE_CODES),
-  texts: z.array(z.string().trim().min(1).max(PIECE_LENGTH)).min(1).max(MAX_DUB_LINES),
+  texts: z.array(lineTextSchema.min(1)).min(1).max(MAX_DUB_LINES),
 });
 
 // One translation for each text, in the same order.
@@ -46,7 +48,7 @@ export const translateLinesAction = async (values: unknown): Promise<ActionResul
   });
 
 const linesSchema = z
-  .array(z.object({ start: z.number().min(0), translation: z.string().trim().max(PIECE_LENGTH), voiceId: voiceIdSchema }))
+  .array(z.object({ start: z.number().min(0), translation: lineTextSchema, voiceId: voiceIdSchema }))
   .max(MAX_DUB_LINES)
   // An emptied line stays silent.
   .transform((lines) => lines.filter((line) => line.translation))

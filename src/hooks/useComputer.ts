@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useState } from "react";
 import { isOpen } from "@/lib/computer/isOpen";
+import { tellDesktop } from "@/lib/desktop/bridge";
 import type { ComputerView } from "@/types/computer.types";
 
 const ASK_MS = { busy: 2_500, calm: 8_000 };
@@ -32,13 +33,15 @@ export function useComputer(given: ComputerView, { isNeeded, onChange }: UseComp
   const computer = asked.at > given.at ? asked : given;
   const isWorking = computer.jobs.some(isOpen);
   const isFollowed = isNeeded || isWorking;
-  const waitMs = computer.isOnline && !isWorking && computer.studio !== "starting" ? ASK_MS.calm : ASK_MS.busy;
+  const isInstalling = computer.install !== null && !computer.install.hasFailed;
+  const waitMs = computer.isOnline && !isWorking && !isInstalling && computer.studio !== "starting" ? ASK_MS.calm : ASK_MS.busy;
 
   const receive = useEffectEvent((next: ComputerView | null) => {
     onChange(computer, next);
     if (!next) return;
     setAsked(next);
     setMisses(next.isOnline ? 0 : misses + 1);
+    if (!next.isOnline) tellDesktop({ type: "look" });
   });
 
   useEffect(() => {
@@ -49,12 +52,21 @@ export function useComputer(given: ComputerView, { isNeeded, onChange }: UseComp
       const next = document.visibilityState === "visible" ? await askApp() : undefined;
       if (isOver) return;
       if (next !== undefined) receive(next);
+      clearTimeout(timer);
       timer = setTimeout(look, waitMs);
     };
     void look();
+    // Somebody comes back to the page.
+    const lookNow = () => {
+      if (document.visibilityState !== "visible") return;
+      clearTimeout(timer);
+      void look();
+    };
+    document.addEventListener("visibilitychange", lookNow);
     return () => {
       isOver = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", lookNow);
     };
   }, [isFollowed, waitMs]);
 

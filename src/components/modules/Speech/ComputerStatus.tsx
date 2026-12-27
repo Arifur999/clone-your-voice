@@ -75,13 +75,15 @@ export function ComputerStatus({ computer: given, isChosen, isCloning }: Compute
     },
   });
 
-  // The voices and models are asked again when somebody comes back after a while.
+  // The voices and models are asked again when somebody comes back after a while, and when the
+  // computer could not make something.
   const hasAsked = useRef(false);
   const lacksListening = isCloning && !computer.canListen;
   const isOutdated = isChosen && computer.isOnline && computer.studio === "on" && (!computer.hasFreshLists || lacksListening);
   useEffect(() => {
-    if (!isOutdated || hasAsked.current) return;
-    hasAsked.current = true;
+    const isAsked = hasAsked.current;
+    hasAsked.current = isOutdated;
+    if (!isOutdated || isAsked) return;
     void fetch("/api/computer/lists", { method: "POST" }).then(
       ({ ok }) => ok && router.refresh(),
       () => undefined,
@@ -109,7 +111,7 @@ export function ComputerStatus({ computer: given, isChosen, isCloning }: Compute
       </div>
       {isChosen && lacksListening && (
         <Message>
-          {t("Cloning also needs a speech-to-text model, to know what your sample says.")} <Link href="/local">{t("Download it on the page On your computer")}</Link>
+          {t("Cloning also needs a speech-to-text model, to know what your sample says.")} <Link href="/local/listening">{t("Download it on the page On your computer")}</Link>
         </Message>
       )}
       {jobs.length > 0 && (

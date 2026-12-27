@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { NEXT_PAGE } from "@/lib/nextPage";
 import { SESSION_COOKIE } from "@/lib/session";
 import { findUserByToken } from "@/services/users.services";
 
@@ -15,7 +16,11 @@ export async function proxy(request: NextRequest) {
   }
   if (user) return NextResponse.next();
   if (pathname.startsWith("/api/")) return NextResponse.json({ message: "Sign in first" }, { status: 401 });
-  return NextResponse.redirect(new URL("/login", request.url));
+  // A Server Action checks the login itself, and tells the open page that it is signed out.
+  if (request.headers.has("next-action")) return NextResponse.next();
+  const login = new URL("/login", request.url);
+  if (pathname !== "/") login.searchParams.set(NEXT_PAGE, pathname);
+  return NextResponse.redirect(login);
 }
 
 export const config = {
