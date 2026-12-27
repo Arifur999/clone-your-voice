@@ -42,7 +42,7 @@ export function ThisComputer({ computer, studio }: ThisComputerProps) {
         <ComputerFacts computer={computer} />
       </section>
       <Recommendation recommended={recommended}>
-        {recommended && <SetupSteps studio={studio} model={recommended.model} listening={recommendListeningModel(computer)} />}
+        {recommended && <SetupSteps computer={computer} studio={studio} model={recommended.model} listening={recommendListeningModel(computer)} />}
       </Recommendation>
       <ModelLists rated={rated} studio={studio} />
     </div>

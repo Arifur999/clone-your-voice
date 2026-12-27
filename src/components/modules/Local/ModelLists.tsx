@@ -24,7 +24,7 @@ export function ModelLists({ rated, studio }: ModelListsProps) {
   const t = useT();
 
   return (
-    <section aria-labelledby="all-models-title" className="space-y-6">
+    <section id="all-models" aria-labelledby="all-models-title" className="scroll-mt-20 space-y-6">
       <div className="space-y-1">
         <h2 id="all-models-title" className="text-lg font-semibold">
           {t("All free models")}
@@ -35,6 +35,7 @@ export function ModelLists({ rated, studio }: ModelListsProps) {
             {t("VoiceStudio has a few more for experts.")}
           </a>
         </p>
+        {studio?.isRunning === false && <p className="text-sm text-muted-foreground">{t("Once VoiceStudio is open, the download buttons appear next to the models.")}</p>}
       </div>
       {GROUPS.map(({ fit, title }) => {
         const models = rated.filter((item) => item.fit === fit);

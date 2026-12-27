@@ -395,15 +395,22 @@ export const bn = {
   "not for commercial use": "ব্যবসার কাজে নয়",
   "VoiceStudio is running": "VoiceStudio চালু আছে",
   "Install VoiceStudio and open it": "VoiceStudio ইনস্টল করে খুলুন",
-  "A free app that runs the models. The installer is about {megabytes} MB. With its first models it needs about {gigabytes} GB of disk space.":
-    "এই ফ্রি অ্যাপটি মডেলগুলো চালায়। ইনস্টলার প্রায় {megabytes} MB। প্রথম মডেলগুলোসহ ডিস্কে প্রায় {gigabytes} GB জায়গা লাগে।",
+  "A free app that runs the models. With its first models it needs about {gigabytes} GB of disk space.":
+    "এই ফ্রি অ্যাপটি মডেলগুলো চালায়। প্রথম মডেলগুলোসহ ডিস্কে প্রায় {gigabytes} GB জায়গা লাগে।",
   "If you have it already, open it.": "আগে থেকে থাকলে শুধু খুলুন।",
   "Download VoiceStudio": "VoiceStudio ডাউনলোড করুন",
+  "Download VoiceStudio ({megabytes} MB)": "VoiceStudio ডাউনলোড করুন ({megabytes} MB)",
+  "The download starts right away. Then open the file, install it and open VoiceStudio.":
+    "ক্লিক করলেই ডাউনলোড শুরু হবে। এরপর ফাইলটি খুলে ইনস্টল করুন, তারপর VoiceStudio খুলুন।",
+  "Other files": "অন্য ফাইলগুলো",
   "Check again": "আবার দেখুন",
   "Get the voice model {name}": "ভয়েসের মডেল {name} নিন",
   "Get the speech-to-text model {name}": "কথা থেকে লেখার মডেল {name} নিন",
   "Cloning needs it, to know what your sample says. It also writes down any recording.":
     "নমুনায় কী বলা হয়েছে তা জানতে ক্লোনের জন্য এটি লাগে। যেকোনো রেকর্ডিংও এটি লিখে দেয়।",
+  "Or choose another model from the list": "অথবা তালিকা থেকে অন্য মডেল নিন",
+  "Add another model from the list": "তালিকা থেকে আরও মডেল যোগ করুন",
+  "Once VoiceStudio is open, the download buttons appear next to the models.": "VoiceStudio খুললে মডেলগুলোর পাশে ডাউনলোডের বাটন আসবে।",
   "Clone your voice and use it": "নিজের ভয়েস ক্লোন করে ব্যবহার করুন",
   "Run this app on the same computer": "একই কম্পিউটারে এই অ্যাপটি চালান",
   "How to run it": "কীভাবে চালাবেন",

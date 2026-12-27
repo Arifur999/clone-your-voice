@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { guessGpuMemory, readMaker, readRendererName, readSystem, type Computer } from "./computer";
 import { rateModels, recommendListeningModel, recommendModel } from "./fit";
+import { installerFor } from "./installer";
 import { LISTENING_MODELS, LOCAL_MODELS } from "./models";
 
 const computer = (changes: Partial<Computer>): Computer => ({ system: "windows", processor: null, threads: 8, memoryGb: 16, gpu: null, freeDiskGb: 100, ...changes });
@@ -37,6 +38,15 @@ it("reads the graphics card's name out of what a browser says", () => {
   expect(name).toBe("NVIDIA GeForce GTX 1050 Ti");
   expect(readMaker(name!)).toBe("nvidia");
   expect(guessGpuMemory(name!)).toBe(4);
+});
+
+it.each([
+  ["Windows", { system: "windows" as const }, "win-x64.exe"],
+  ["a Mac with an Apple chip", { system: "mac" as const, gpu: { name: "Apple M3", maker: "apple" as const, memoryGb: null } }, "mac-arm64.dmg"],
+  ["an older Mac", { system: "mac" as const }, "mac-x64.dmg"],
+  ["a phone", { system: "phone" as const }, undefined],
+])("knows VoiceStudio's installer for %s", (_, changes, file) => {
+  expect(installerFor(computer(changes))?.file).toBe(file);
 });
 
 it("knows a phone from a computer", () => {

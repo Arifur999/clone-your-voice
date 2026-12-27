@@ -1,59 +1,56 @@
 "use client";
 
-import { ExternalLink, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useEffect, useTransition } from "react";
 import { downloadListeningModelAction } from "@/app/_actions/local.actions";
 import { useT } from "@/components/shared/Language";
 import { Button } from "@/components/ui/button";
 import type { AppText } from "@/lib/i18n/text";
-import { localModel, VOICE_STUDIO, type ListeningModel, type LocalModel } from "@/lib/local/models";
+import type { Computer } from "@/lib/local/computer";
+import { localModel, type ListeningModel, type LocalModel } from "@/lib/local/models";
 import type { Studio } from "@/lib/local/studio";
 import { cn } from "@/lib/utils";
 import { DownloadState } from "./DownloadState";
 import { ModelButton } from "./ModelButton";
 import { Step } from "./Step";
+import { StudioDownload } from "./StudioDownload";
 
-function InstallStudio({ reason }: { reason: AppText }) {
+function InstallStudio({ computer, reason }: { computer: Computer; reason: AppText }) {
   const t = useT();
   const router = useRouter();
   const [isChecking, startTransition] = useTransition();
 
+  // Somebody who comes back to this page may have just opened VoiceStudio.
+  useEffect(() => {
+    const check = () => startTransition(() => router.refresh());
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [router]);
+
   return (
     <>
-      <p className="text-sm text-muted-foreground">
-        {t("A free app that runs the models. The installer is about {megabytes} MB. With its first models it needs about {gigabytes} GB of disk space.", {
-          megabytes: VOICE_STUDIO.installerMb,
-          gigabytes: VOICE_STUDIO.diskGb,
-        })}{" "}
-        {t("If you have it already, open it.")}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button asChild>
-          <a href={VOICE_STUDIO.download} target="_blank" rel="noreferrer">
-            <ExternalLink aria-hidden="true" />
-            {t("Download VoiceStudio")}
-          </a>
-        </Button>
+      <StudioDownload computer={computer}>
         <Button type="button" variant="outline" disabled={isChecking} onClick={() => startTransition(() => router.refresh())}>
           <RefreshCw className={cn(isChecking && "animate-spin")} aria-hidden="true" />
           {t("Check again")}
         </Button>
-      </div>
+      </StudioDownload>
       <p className="text-sm text-muted-foreground">{t(reason)}</p>
     </>
   );
 }
 
 interface SetupStepsProps {
+  computer: Computer;
   studio: Studio;
   model: LocalModel;
   listening: ListeningModel;
 }
 
 // From nothing to the first cloned voice, with the model recommended for this computer.
-export function SetupSteps({ studio, model, listening }: SetupStepsProps) {
+export function SetupSteps({ computer, studio, model, listening }: SetupStepsProps) {
   const t = useT();
   // Maybe not the recommended one.
   const chosen = studio.isRunning ? studio.inUse.map(localModel).find((item) => item && studio.models[item.id]?.step === "ready") : undefined;
@@ -64,10 +61,15 @@ export function SetupSteps({ studio, model, listening }: SetupStepsProps) {
   return (
     <ol className="space-y-6">
       <Step number={1} title={t(studio.isRunning ? "VoiceStudio is running" : "Install VoiceStudio and open it")} isDone={studio.isRunning}>
-        {!studio.isRunning && <InstallStudio reason={studio.reason} />}
+        {!studio.isRunning && <InstallStudio computer={computer} reason={studio.reason} />}
       </Step>
       <Step number={2} title={t("Get the voice model {name}", { name: (chosen ?? model).name })} isDone={isChosen}>
         {studio.isRunning && !isChosen && <ModelButton model={model} studio={studio} isMain />}
+        <p className="text-sm text-muted-foreground">
+          <a href="#all-models" className="text-primary underline underline-offset-4">
+            {t(isChosen ? "Add another model from the list" : "Or choose another model from the list")}
+          </a>
+        </p>
       </Step>
       <Step number={3} title={t("Get the speech-to-text model {name}", { name: listening.name })} isDone={canListen}>
         {!canListen && <p className="text-sm text-muted-foreground">{t("Cloning needs it, to know what your sample says. It also writes down any recording.")}</p>}

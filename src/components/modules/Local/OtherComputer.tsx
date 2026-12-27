@@ -80,7 +80,7 @@ export function OtherComputer({ reason }: { reason: AppText }) {
       </section>
       <Recommendation recommended={recommended}>
         <Message>{t(reason)}</Message>
-        <StepsElsewhere />
+        <StepsElsewhere computer={computer} />
       </Recommendation>
       <ModelLists rated={rated} />
     </div>

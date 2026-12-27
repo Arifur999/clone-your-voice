@@ -7,7 +7,6 @@ export const VOICE_STUDIO = {
   url: "http://127.0.0.1:3900",
   site: "https://github.com/debpalash/VoiceStudio",
   download: "https://github.com/debpalash/VoiceStudio/releases/latest",
-  installerMb: 169,
   // For the app, its Python and the first models.
   diskGb: 10,
 };

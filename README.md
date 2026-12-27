@@ -38,7 +38,7 @@ Prices and limits change. Check the provider's own page.
 VoiceStudio is a separate, free app (AGPL-3.0) that runs open voice models. This app talks to it at `http://127.0.0.1:3900`, so both have to run on the same computer. The online version cannot reach your computer: there the page only shows which model would suit it.
 
 1. Open **On your computer**. It reads the processor, memory, graphics card and free disk space, and sorts the models into those that run well, slowly or not at all.
-2. Install VoiceStudio from the link there (about 169 MB, and about 10 GB of disk space with its first models), open it and press **Check again**.
+2. Press **Download VoiceStudio**. The newest installer for your system comes straight from its GitHub page (about 169 MB, and about 10 GB of disk space with its first models). Install and open it, and come back to the page.
 3. Download the recommended voice model and the speech-to-text model, and press **Use this model**. Cloning needs both.
 4. Clone your voice as usual. The model then shows up on every page.
 
