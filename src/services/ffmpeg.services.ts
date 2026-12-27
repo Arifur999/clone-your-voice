@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import { cutAtPause } from "@/lib/audio/cutAtPause";
 import { encodeWav } from "@/lib/audio/wav";
 import type { AppText } from "@/lib/i18n/text";
 import { IS_CLOUD } from "@/lib/limits";
@@ -89,6 +90,10 @@ const readSamples = async (audio: Buffer, tempo = 1) => {
   // Copied, because a Float32Array has to start at a multiple of 4 bytes.
   return new Float32Array(new Uint8Array(raw).buffer);
 };
+
+// The first seconds of a recording, up to a pause.
+export const toShortWav = async (input: Buffer, seconds: Parameters<typeof cutAtPause>[2]) =>
+  Buffer.from(encodeWav(cutAtPause(await readSamples(input), SAMPLE_RATE, seconds), SAMPLE_RATE));
 
 export const getSpeechSeconds = async (audio: Buffer) => (await readSamples(audio)).length / SAMPLE_RATE;
 

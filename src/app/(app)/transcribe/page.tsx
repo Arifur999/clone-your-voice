@@ -12,7 +12,8 @@ export const generateMetadata = pageTitle("Speech to text");
 async function Transcribe() {
   const user = await requireUser();
   const apis = await listConnectionsFor(user, "transcribe");
-  return apis.length === 0 ? <NoApiYet reason="Add an API first. Fish Audio, Google Gemini and Cartesia all understand Bangla." /> : <TranscribeForm apis={apis} />;
+  if (apis.length === 0) return <NoApiYet reason="Add an API first. Fish Audio, Google Gemini and Cartesia all understand Bangla." hasLocalModels />;
+  return <TranscribeForm apis={apis} />;
 }
 
 export default function TranscribePage() {

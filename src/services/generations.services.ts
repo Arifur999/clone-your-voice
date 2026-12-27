@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { AppText } from "@/lib/i18n/text";
 import { PIECE_LENGTH } from "@/lib/limits";
+import { PROVIDERS } from "@/lib/providers/catalog";
 import { joinMp3 } from "@/lib/tts/joinMp3";
 import { splitText } from "@/lib/tts/splitText";
 import { z } from "@/lib/zod";
@@ -107,7 +108,8 @@ const atTempo = async (audio: Buffer[], tempo: number) => {
 export const generateAudio = async (user: User, { kind, connection, options, tempo, lines }: GenerateInput): Promise<GenerateResult> => {
   await assertRoom(user);
   if (tempo !== 1) await checkTools();
-  const pieces = lines.flatMap(({ voice, text }) => splitText(text, PIECE_LENGTH).map((piece) => ({ voice, text: piece })));
+  const pieceLength = PROVIDERS[connection.provider].pieceLength ?? PIECE_LENGTH;
+  const pieces = lines.flatMap(({ voice, text }) => splitText(text, pieceLength).map((piece) => ({ voice, text: piece })));
   const { audio, stoppedBy } = await speakPieces(connection, options, pieces);
 
   const spoken = stoppedBy ? pieces.slice(0, audio.length) : lines;

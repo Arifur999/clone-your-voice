@@ -18,7 +18,7 @@ describe.each(PROVIDER_IDS)("%s", (id) => {
   it("can do exactly the tasks that the catalog lists", () => {
     const { tasks } = PROVIDERS[id];
     const promised = tasks.flatMap((task) => METHODS[task]);
-    const written = Object.keys(PROVIDER_CLIENTS[id]).filter((method) => method !== "check");
+    const written = Object.keys(PROVIDER_CLIENTS[id]).filter((method) => method !== "check" && method !== "readSample");
     expect(written.sort()).toEqual(promised.sort());
   });
 });

@@ -8,12 +8,14 @@ import { googleProvider } from "./google";
 import { ProviderError } from "./http";
 import { openaiCompatibleProvider } from "./openaiCompatible";
 import type { SpeechProvider } from "./provider.types";
+import { voicestudioProvider } from "./voicestudio";
 
 export const PROVIDER_CLIENTS: Record<ProviderId, SpeechProvider> = {
   fish: fishProvider,
   google: googleProvider,
   cartesia: cartesiaProvider,
   fal: falProvider,
+  voicestudio: voicestudioProvider,
   openai: openaiCompatibleProvider,
 };
 

@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { getEnv } from "@/env";
-import { canDo, getModels, PROVIDER_IDS, type ModelTask, type Task } from "@/lib/providers/catalog";
+import { canDo, getModels, PROVIDER_IDS, type ModelTask, type ProviderId, type Task } from "@/lib/providers/catalog";
 import { decryptSecret, encryptSecret } from "@/lib/secretBox";
 import { z } from "@/lib/zod";
 import type { Connection, PublicConnection, Workspace } from "@/types/tts.types";
@@ -30,7 +30,7 @@ const storedSchema = z.array(
 
 const connectionsKey = (user: User) => userKey(user, "connections.json");
 
-const mayUseLocalApis = (user: User) => user.isOwner || getEnv().USERS_MAY_USE_LOCAL_APIS;
+export const mayUseLocalApis = (user: User) => user.isOwner || getEnv().USERS_MAY_USE_LOCAL_APIS;
 
 const listConnections = async (user: User): Promise<Connection[]> => {
   const stored = (await storage.readJson(connectionsKey(user))) ?? [];
@@ -55,6 +55,9 @@ export const getConnection = async (user: User, id: string): Promise<Connection>
   if (!connection) throw new ProviderError("That API is no longer in API settings. Reload the page.");
   return connection;
 };
+
+export const findConnection = async (user: User, provider: ProviderId): Promise<Connection | undefined> =>
+  (await listConnections(user)).find((item) => item.provider === provider);
 
 // Without an id this adds a connection. An empty key on an existing one means "keep the old key".
 export const saveConnection = async (user: User, { id, ...input }: Omit<Connection, "id" | "isLocalAllowed"> & { id?: string }) => {

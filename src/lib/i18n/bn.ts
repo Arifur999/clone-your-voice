@@ -356,6 +356,101 @@ export const bn = {
   "About {price} a second": "সেকেন্ডে প্রায় {price}",
   "About {price} each": "প্রতিটি প্রায় {price}",
 
+  // On your computer
+  "On your computer": "নিজের কম্পিউটার",
+  "Free voice models that run on your own computer. No key, no limit, and your voice stays with you.":
+    "নিজের কম্পিউটারে চলে এমন ফ্রি ভয়েস মডেল। কোনো key লাগে না, কোনো সীমা নেই, আর আপনার ভয়েস আপনার কাছেই থাকে।",
+  "No key? Use a free model on your computer": "Key নেই? নিজের কম্পিউটারে ফ্রি মডেল চালান",
+  "This website cannot reach your computer. The models work when the app runs on the same computer as VoiceStudio.":
+    "এই ওয়েবসাইট আপনার কম্পিউটারে পৌঁছাতে পারে না। যে কম্পিউটারে VoiceStudio আছে, অ্যাপটিও সেখানে চালালে মডেলগুলো কাজ করবে।",
+  "Only the owner of this app can use the models of the computer it runs on. On your own computer, run the app yourself.":
+    "অ্যাপটি যে কম্পিউটারে চলছে, তার মডেল শুধু অ্যাপের মালিক ব্যবহার করতে পারেন। নিজের কম্পিউটারে চাইলে অ্যাপটি নিজে চালান।",
+  "Your computer": "আপনার কম্পিউটার",
+  Processor: "প্রসেসর",
+  "{count} threads": "{count}টি থ্রেড",
+  "Memory (RAM)": "মেমরি (RAM)",
+  "Graphics card": "গ্রাফিক্স কার্ড",
+  "Graphics memory": "গ্রাফিক্স কার্ডের মেমরি",
+  "Free disk space": "ডিস্কে খালি জায়গা",
+  "Not found": "পাওয়া যায়নি",
+  "Not known": "জানা নেই",
+  None: "নেই",
+  "A browser cannot see everything. Correct these if they are wrong.": "ব্রাউজার সবকিছু দেখতে পায় না। এগুলো ভুল হলে ঠিক করে দিন।",
+  "Recommended for this computer": "এই কম্পিউটারের জন্য সবচেয়ে ভালো",
+  "It works without a strong graphics card, but a sentence may take a minute or more.": "শক্তিশালী গ্রাফিক্স কার্ড ছাড়াও চলে, তবে একটি বাক্যে এক মিনিট বা বেশি লাগতে পারে।",
+  "None of these models can run here. They need a computer with at least 4 GB of memory.": "এখানে কোনো মডেল চলবে না। কমপক্ষে 4 GB মেমরির একটি কম্পিউটার লাগবে।",
+  "All free models": "সব ফ্রি মডেল",
+  "Choose another one if you like. You can have several.": "চাইলে অন্যটি নিন। একসাথে কয়েকটিও রাখতে পারেন।",
+  "VoiceStudio has a few more for experts.": "অভিজ্ঞদের জন্য VoiceStudio-তে আরও কয়েকটি আছে।",
+  "Run well on this computer": "এই কম্পিউটারে ভালো চলবে",
+  "Run slowly on this computer": "এই কম্পিউটারে ধীরে চলবে",
+  "Too big for this computer": "এই কম্পিউটারের জন্য বেশি বড়",
+  "Runs well": "ভালো চলবে",
+  "Runs slowly": "ধীরে চলবে",
+  "Speaks Bangla": "বাংলা বলে",
+  "Clones voices": "ভয়েস ক্লোন করে",
+  "{size} GB to download": "ডাউনলোড {size} GB",
+  "1 language": "1টি ভাষা",
+  "{count} languages": "{count}টি ভাষা",
+  "not for commercial use": "ব্যবসার কাজে নয়",
+  "VoiceStudio is running": "VoiceStudio চালু আছে",
+  "Install VoiceStudio and open it": "VoiceStudio ইনস্টল করে খুলুন",
+  "A free app that runs the models. The installer is about {megabytes} MB. With its first models it needs about {gigabytes} GB of disk space.":
+    "এই ফ্রি অ্যাপটি মডেলগুলো চালায়। ইনস্টলার প্রায় {megabytes} MB। প্রথম মডেলগুলোসহ ডিস্কে প্রায় {gigabytes} GB জায়গা লাগে।",
+  "If you have it already, open it.": "আগে থেকে থাকলে শুধু খুলুন।",
+  "Download VoiceStudio": "VoiceStudio ডাউনলোড করুন",
+  "Check again": "আবার দেখুন",
+  "Get the voice model {name}": "ভয়েসের মডেল {name} নিন",
+  "Get the speech-to-text model {name}": "কথা থেকে লেখার মডেল {name} নিন",
+  "Cloning needs it, to know what your sample says. It also writes down any recording.":
+    "নমুনায় কী বলা হয়েছে তা জানতে ক্লোনের জন্য এটি লাগে। যেকোনো রেকর্ডিংও এটি লিখে দেয়।",
+  "Clone your voice and use it": "নিজের ভয়েস ক্লোন করে ব্যবহার করুন",
+  "Run this app on the same computer": "একই কম্পিউটারে এই অ্যাপটি চালান",
+  "How to run it": "কীভাবে চালাবেন",
+  "Open this page there. It downloads the model and sets it up.": "সেখানে এই পেজটি খুলুন। মডেল ডাউনলোড আর সেটআপ এখান থেকেই হবে।",
+  "Download ({size} GB)": "ডাউনলোড করুন ({size} GB)",
+  "Download {name}": "{name} ডাউনলোড করুন",
+  "Downloading {name}": "{name} ডাউনলোড হচ্ছে",
+  "Downloading...": "ডাউনলোড হচ্ছে...",
+  "Downloading, {percent}%": "ডাউনলোড হচ্ছে, {percent}%",
+  "Download started": "ডাউনলোড শুরু হয়েছে",
+  "The download could not be started.": "ডাউনলোড শুরু করা যায়নি।",
+  "Use this model": "এই মডেল ব্যবহার করুন",
+  "In use": "ব্যবহার হচ্ছে",
+  "Ready. This model is now in the lists of every page.": "তৈরি। মডেলটি এখন সব পেজের তালিকায় আছে।",
+  "The model could not be chosen.": "মডেলটি বেছে নেওয়া যায়নি।",
+  "Only the owner of this app can use models on this computer.": "এই কম্পিউটারের মডেল শুধু অ্যাপের মালিক ব্যবহার করতে পারেন।",
+  "Your VoiceStudio does not know this model. Update it.": "আপনার VoiceStudio এই মডেল চেনে না। VoiceStudio আপডেট করুন।",
+  "VoiceStudio says: {reason}": "VoiceStudio বলছে: {reason}",
+  "Set this one up inside VoiceStudio, under Model Catalogue. It says: {reason}": "এটি VoiceStudio-র ভেতরে Model Catalogue থেকে সেটআপ করুন। সেখানে লেখা: {reason}",
+  "The model chosen there": "সেখানে যে মডেল বেছে নেওয়া",
+  "Free models on your own computer, without a key. Set it up on the page On your computer.":
+    "নিজের কম্পিউটারে ফ্রি মডেল, key ছাড়া। “নিজের কম্পিউটার” পেজ থেকে সেটআপ করুন।",
+  "This copies the voice from about the first 10 seconds of the sample, so start with clear speech.":
+    "নমুনার প্রথম 10 সেকেন্ডের মতো শুনে ভয়েস কপি হয়, তাই শুরুটা পরিষ্কার কথা দিয়ে করুন।",
+  "Download a speech-to-text model first, on the page On your computer. Cloning needs it too, to know what the sample says.":
+    "আগে “নিজের কম্পিউটার” পেজ থেকে কথা থেকে লেখার মডেলটি ডাউনলোড করুন। নমুনায় কী বলা হয়েছে তা জানতে ক্লোনের জন্যও এটি লাগে।",
+
+  // The free models
+  "The full version. Speaks Bangla and copies a voice from a few seconds of it.": "পুরো সংস্করণ। বাংলা বলে, আর কয়েক সেকেন্ড শুনেই ভয়েস কপি করে।",
+  "OmniVoice made smaller, for a graphics card with little memory. Speaks Bangla and clones voices.":
+    "OmniVoice-এর ছোট সংস্করণ, কম মেমরির গ্রাফিক্স কার্ডের জন্য। বাংলা বলে, ভয়েস ক্লোনও করে।",
+  "Natural speech and cloning in 30 languages, with Hindi and Arabic.": "হিন্দি ও আরবিসহ 30টি ভাষায় স্বাভাবিক কথা আর ক্লোন।",
+  "A very large model for a strong graphics card.": "অনেক বড় মডেল, শক্তিশালী গ্রাফিক্স কার্ডের জন্য।",
+  "The largest one here, made for acting. Only for a very strong computer.": "এখানকার সবচেয়ে বড়, অভিনয়ের জন্য বানানো। শুধু খুব শক্তিশালী কম্পিউটারের জন্য।",
+  "Clear speech and cloning in 10 languages.": "10টি ভাষায় পরিষ্কার কথা আর ক্লোন।",
+  "Clones a voice and lets it sound happy, sad or angry.": "ভয়েস ক্লোন করে, আর খুশি, দুঃখ বা রাগের সুরে বলতে পারে।",
+  "Cloning in 9 languages, mostly known for Chinese.": "9টি ভাষায় ক্লোন, চীনা ভাষার জন্য বেশি পরিচিত।",
+  "Strong cloning in 24 languages, in a smaller version.": "24টি ভাষায় ভালো ক্লোন, ছোট সংস্করণে।",
+  "Cloning in 14 languages.": "14টি ভাষায় ক্লোন।",
+  "Cloning, and voices made from a description.": "ক্লোন, আর বর্ণনা থেকে নতুন ভয়েস।",
+  "Small and quick on any computer, with cloning in 20 languages.": "ছোট, সব কম্পিউটারে দ্রুত চলে, 20টি ভাষায় ক্লোন।",
+  "Quick cloning in 6 languages without a graphics card. Its makers want a free Hugging Face account first.":
+    "গ্রাফিক্স কার্ড ছাড়াই 6টি ভাষায় দ্রুত ক্লোন। তবে আগে একটি ফ্রি Hugging Face অ্যাকাউন্ট লাগে।",
+  "Very quick, with 7 ready voices in 31 languages.": "খুব দ্রুত, 7টি তৈরি ভয়েস, 31টি ভাষা।",
+  "The smallest one, with 8 ready English voices.": "সবচেয়ে ছোট, 8টি তৈরি ইংরেজি ভয়েস।",
+  "The full version of dots.tts. It does not run on Windows.": "dots.tts-এর পুরো সংস্করণ। Windows-এ চলে না।",
+
   // Users
   "Add a user": "ব্যবহারকারী যোগ করুন",
   "Add user": "যোগ করুন",
@@ -392,6 +487,8 @@ export const bn = {
 
   // What went wrong with an API
   "{api} says there is not enough credit for this.": "{api} জানাচ্ছে, এর জন্য যথেষ্ট ক্রেডিট নেই।",
+  "{api} is not running on the computer that runs this app. Open it there and try again.":
+    "অ্যাপটি যে কম্পিউটারে চলছে, সেখানে {api} চালু নেই। খুলে আবার চেষ্টা করুন।",
   "{api} rejected the API key. Check it in API settings.": "{api} এই API key নেয়নি। API সেটিংসে গিয়ে দেখুন।",
   "{api} is busy, or its request limit is used up. Try again in a minute.": "{api} এখন ব্যস্ত, নয়তো ব্যবহারের সীমা শেষ। এক মিনিট পরে আবার চেষ্টা করুন।",
   "{api} did not give this key the permission {scope}. Edit the key on their site, turn on {scope}, save it, and try again in a minute.":

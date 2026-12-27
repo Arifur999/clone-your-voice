@@ -12,7 +12,7 @@ import { ConnectionForm } from "./ConnectionForm";
 export function ConnectionCard({ connection }: { connection: PublicConnection }) {
   const t = useT();
   const [isEditing, setIsEditing] = useState(false);
-  const needsKey = !connection.hasKey && !PROVIDERS[connection.provider].isCustom;
+  const needsKey = !connection.hasKey && PROVIDERS[connection.provider].needsKey;
 
   return (
     <li className="space-y-4 rounded-lg border p-4">

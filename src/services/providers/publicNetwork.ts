@@ -56,7 +56,14 @@ const publicLookup: LookupFunction = (hostname, options, callback) => {
 
 const connect = buildConnector({ lookup: publicLookup });
 
+// Without these, undici gives up on an answer after 5 minutes by itself. `callUrl` has its own limit.
+const NO_LIMIT = { headersTimeout: 0, bodyTimeout: 0 };
+
+// Anywhere, for the owner's own APIs. A model on this computer may need many minutes.
+export const anyNetwork = new Agent(NO_LIMIT);
+
 export const publicNetwork = new Agent({
+  ...NO_LIMIT,
   connect: (options, callback) => {
     // An address written as numbers is never looked up, so it is checked here.
     const host = options.hostname.replace(/^\[|\]$/g, "");

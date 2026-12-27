@@ -26,7 +26,7 @@ export async function SpeechStudio({ kind, searchParams }: SpeechStudioProps) {
   return (
     <>
       {workspaces.length === 0 ? (
-        <NoApiYet reason="Add a voice API to start. Fish Audio speaks Bangla, clones voices and has a free model." />
+        <NoApiYet reason="Add a voice API to start. Fish Audio speaks Bangla, clones voices and has a free model." hasLocalModels />
       ) : (
         <Form key={wanted?.voice} workspaces={withSamples(workspaces, generations)} start={start} />
       )}

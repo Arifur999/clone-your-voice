@@ -18,14 +18,14 @@ async function Voices() {
   const user = await requireUser();
   const [workspaces, generations] = await Promise.all([listWorkspaces(user), listGenerations(user)]);
   const cloning = workspaces.filter(({ connection }) => canDo(connection, "clone"));
-  if (cloning.length === 0) return <NoApiYet reason="Add an API that can clone voices, such as Fish Audio." />;
+  if (cloning.length === 0) return <NoApiYet reason="Add an API that can clone voices, such as Fish Audio." hasLocalModels />;
 
   // The form does not open with an API that may refuse to clone while there is another.
-  const withoutNote = cloning.filter(({ connection }) => !PROVIDERS[connection.provider].cloneNote);
+  const willClone = cloning.filter(({ connection: { provider } }) => PROVIDERS[provider].isOnThisComputer || !PROVIDERS[provider].cloneNote);
 
   return (
     <>
-      <CloneForm workspaces={cloning} start={pickStart(withoutNote.length > 0 ? withoutNote : cloning, generations)} />
+      <CloneForm workspaces={cloning} start={pickStart(willClone.length > 0 ? willClone : cloning, generations)} />
       <SavedVoices workspaces={withSamples(cloning, generations)} />
     </>
   );

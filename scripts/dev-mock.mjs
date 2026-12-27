@@ -6,6 +6,8 @@
 //   Cartesia    http://localhost:4010/cartesia
 //   fal.ai      http://localhost:4010/fal
 //   Other       http://localhost:4010/openai   (model "mock-tts", voice "mock-voice")
+// For the page "On your computer", open and close a fake VoiceStudio with
+// `node scripts/mock-voicestudio.mjs`, as somebody does with the real one.
 // Text containing "[fail]" gets a "no credit" error, which also shows what happens halfway
 // through a long text. "[busy]" makes the fake Google refuse the first try, which the app
 // repeats after 20 seconds, except for the first piece. In a line to translate, "[busy]" is

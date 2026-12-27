@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAction } from "@/hooks/useAction";
 import type { AppText } from "@/lib/i18n/text";
+import { IS_CLOUD } from "@/lib/limits";
 import { PROVIDER_IDS, PROVIDERS, type ModelTask, type ProviderId } from "@/lib/providers/catalog";
 import type { PublicConnection } from "@/types/tts.types";
 
@@ -19,6 +20,8 @@ const MORE_MODELS: Record<ModelTask, AppText> = {
   changeVoice: "More voice changer models (optional)",
   soundEffects: "More sound effect models (optional)",
 };
+
+const CHOICES = PROVIDER_IDS.filter((id) => !(IS_CLOUD && PROVIDERS[id].isOnThisComputer));
 
 interface ConnectionFormProps {
   // Left out when adding a new API.
@@ -85,7 +88,7 @@ export function ConnectionForm({ connection, onClose }: ConnectionFormProps) {
             id={idOf("provider")}
             label={t("Provider")}
             value={provider}
-            options={PROVIDER_IDS.map((id) => ({ value: id, label: PROVIDERS[id].isCustom ? t("Other (OpenAI format)") : PROVIDERS[id].label }))}
+            options={CHOICES.map((id) => ({ value: id, label: PROVIDERS[id].isCustom ? t("Other (OpenAI format)") : PROVIDERS[id].label }))}
             onChange={(id) => setProvider(id as ProviderId)}
           />
           <p className="text-sm text-muted-foreground">{t(info.summary)}</p>
@@ -99,7 +102,7 @@ export function ConnectionForm({ connection, onClose }: ConnectionFormProps) {
         </Field>
         <Field
           id={idOf("apiKey")}
-          label={t(info.isCustom ? "API key (optional)" : "API key")}
+          label={t(info.needsKey ? "API key" : "API key (optional)")}
           hint={
             <>
               {t(connection?.hasKey ? "Leave empty to keep the saved key." : "Stored encrypted on the server that runs this app.")}{" "}

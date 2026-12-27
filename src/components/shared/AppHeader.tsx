@@ -10,6 +10,7 @@ import {
   Menu,
   MessagesSquare,
   Mic,
+  Monitor,
   Music,
   Users,
   Volume2,
@@ -41,7 +42,10 @@ const VOICE_LINKS: NavLink[] = [
   { href: "/transcribe", label: "Speech to text", icon: Captions },
 ];
 
-const SETTINGS_LINKS: NavLink[] = [{ href: "/settings", label: "API settings", icon: KeyRound }];
+const SETTINGS_LINKS: NavLink[] = [
+  { href: "/local", label: "On your computer", icon: Monitor },
+  { href: "/settings", label: "API settings", icon: KeyRound },
+];
 const OWNER_LINKS: NavLink[] = [...SETTINGS_LINKS, { href: "/users", label: "Users", icon: Users }];
 
 function NavLinks({ links, onOpen }: { links: NavLink[]; onOpen: () => void }) {

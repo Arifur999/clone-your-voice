@@ -39,6 +39,8 @@ export interface SpeechProvider {
   // A cheap call that fails when the key or the base URL is wrong.
   check(connection: Connection): Promise<void>;
   listVoices?(connection: Connection): Promise<ProviderVoice[]>;
+  // The MP3 behind /api/voices, for an API whose samples the browser cannot open itself.
+  readSample?(connection: Connection, voiceId: string): Promise<Buffer>;
   // Always an MP3, and always the same format for one connection, so pieces can be joined.
   synthesize?(connection: Connection, input: SynthesizeInput): Promise<Buffer>;
   cloneVoice?(connection: Connection, input: CloneInput): Promise<{ id: string; isReady: boolean }>;

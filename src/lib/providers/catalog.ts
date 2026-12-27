@@ -1,9 +1,10 @@
 import type { AppText } from "@/lib/i18n/text";
 import type { LanguageCode } from "@/lib/languages";
+import { LOCAL_MODELS, VOICE_STUDIO } from "@/lib/local/models";
 import type { ModelOption, PublicConnection } from "@/types/tts.types";
 import { GOOGLE_CONSENT } from "./googleVoices";
 
-export const PROVIDER_IDS = ["fish", "google", "cartesia", "fal", "openai"] as const;
+export const PROVIDER_IDS = ["fish", "google", "cartesia", "fal", "voicestudio", "openai"] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 export type Task = "speak" | "clone" | "transcribe" | "translate" | "changeVoice" | "soundEffects";
@@ -22,6 +23,13 @@ interface ProviderInfo {
   models: Partial<Record<ModelTask, ModelOption[]>>;
   // Where model ids that the user adds in API settings show up.
   addedModelsFor: ModelTask;
+  // How some of those are called, when the app knows them.
+  addableModels?: ModelOption[];
+  needsKey: boolean;
+  // True for a program on the computer that runs this app. Vercel cannot reach one.
+  isOnThisComputer?: boolean;
+  // Text is sent in smaller pieces than PIECE_LENGTH, for a slow API.
+  pieceLength?: number;
   // True when the user has to type the models and voices, because the API cannot list them.
   isCustom: boolean;
   // The sentence a speaker has to read aloud before this API clones their voice.
@@ -50,6 +58,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
       ],
     },
     addedModelsFor: "speak",
+    needsKey: true,
     isCustom: false,
     transcribeModel: "transcribe-2-pro",
     translateModel: "",
@@ -68,6 +77,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
       ],
     },
     addedModelsFor: "speak",
+    needsKey: true,
     isCustom: false,
     consentSentence: GOOGLE_CONSENT,
     cloneNote: "Google only clones voices with a paid API key. A Google AI plan alone is not enough: billing has to be on for the key in AI Studio. With a free key, use Fish Audio here. Google listens to the first 30 seconds of the sample.",
@@ -89,6 +99,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
       ],
     },
     addedModelsFor: "speak",
+    needsKey: true,
     isCustom: false,
     transcribeModel: "ink-whisper",
     translateModel: "",
@@ -111,8 +122,26 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
       ],
     },
     addedModelsFor: "soundEffects",
+    needsKey: true,
     isCustom: false,
     transcribeModel: "",
+    translateModel: "",
+  },
+  voicestudio: {
+    label: "VoiceStudio",
+    summary: "Free models on your own computer, without a key. Set it up on the page On your computer.",
+    defaultBaseUrl: VOICE_STUDIO.url,
+    keyUrl: null,
+    tasks: ["speak", "clone", "transcribe"],
+    models: { speak: [{ id: "tts-1", label: "VoiceStudio", hint: "The model chosen there", hasSpeed: false }] },
+    addedModelsFor: "speak",
+    addableModels: LOCAL_MODELS.map(({ id, name }) => ({ id, label: name, hasSpeed: false })),
+    needsKey: false,
+    isOnThisComputer: true,
+    pieceLength: 600,
+    isCustom: false,
+    cloneNote: "This copies the voice from about the first 10 seconds of the sample, so start with clear speech.",
+    transcribeModel: "whisper-1",
     translateModel: "",
   },
   openai: {
@@ -123,6 +152,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     tasks: ["speak", "transcribe", "translate"],
     models: {},
     addedModelsFor: "speak",
+    needsKey: false,
     isCustom: true,
     transcribeModel: "",
     translateModel: "",
@@ -140,13 +170,15 @@ export const translateModelOf = ({ provider, translateModel }: WithProvider & Pi
   translateModel || PROVIDERS[provider].translateModel;
 
 export const getModels = ({ provider, models }: WithProvider & Pick<PublicConnection, "models">, task: ModelTask): ModelOption[] => {
-  const { models: builtIn, addedModelsFor } = PROVIDERS[provider];
+  const { models: builtIn, addedModelsFor, addableModels = [] } = PROVIDERS[provider];
   const known = builtIn[task] ?? [];
   if (task !== addedModelsFor) return known;
   const added = models.filter((id) => !known.some((model) => model.id === id));
   // An added model is taken to be like the ones that the app knows from this provider.
   const hasSpeed = known.length === 0 || known.some((model) => model.hasSpeed);
-  return [...known, ...added.map((id) => ({ id, label: id, hasSpeed }))];
+  const named = added.map((id) => addableModels.find((model) => model.id === id) ?? { id, label: id, hasSpeed });
+  // One that was picked from a list is the one to start with.
+  return addableModels.length > 0 ? [...named, ...known] : [...known, ...named];
 };
 
 const MODEL_TASKS: ModelTask[] = ["speak", "changeVoice", "soundEffects"];

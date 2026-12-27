@@ -11,6 +11,7 @@ A personal text-to-speech app that speaks in your own cloned voice. You bring th
 | Dubbing | Gives a video or recording (up to 15 minutes, 200 MB) a new voice, in the same or another language |
 | Clone voice | Takes a sample (a file or a recording, up to 3 minutes) and a text, and speaks the text in that voice. Save the voice under a name, and it is at the top of every voice list |
 | Speech to text | Turns a recording into text |
+| On your computer | Shows what your computer has, recommends a free voice model for it, and downloads and sets it up. No key needed |
 | API settings | Add providers, change keys and base URLs, add new model ids |
 
 ## Providers
@@ -21,6 +22,7 @@ A personal text-to-speech app that speaks in your own cloned voice. You bring th
 | [Google Gemini](https://aistudio.google.com/apikey) | Yes | Paid tier | Yes | Yes | No |
 | [Cartesia](https://play.cartesia.ai/keys) | Yes | Paid plan | Yes | No | No |
 | [fal.ai](https://fal.ai/dashboard/keys) | No | No | No | No | Yes |
+| [VoiceStudio](https://github.com/debpalash/VoiceStudio), on your own computer | Yes | Yes | Yes | No | No |
 | Other (OpenAI format) | Yes | No | Yes | Yes | No |
 
 - Fish Audio's `s3-pro-free` model is $0 with fair-use limits. Its other models are paid.
@@ -30,6 +32,17 @@ A personal text-to-speech app that speaks in your own cloned voice. You bring th
 - "Other" is any API or local server with `/audio/speech`. Speech to text and translation work if it also has `/audio/transcriptions` and `/chat/completions`.
 
 Prices and limits change. Check the provider's own page.
+
+## Free models on your own computer
+
+VoiceStudio is a separate, free app (AGPL-3.0) that runs open voice models. This app talks to it at `http://127.0.0.1:3900`, so both have to run on the same computer. The online version cannot reach your computer: there the page only shows which model would suit it.
+
+1. Open **On your computer**. It reads the processor, memory, graphics card and free disk space, and sorts the models into those that run well, slowly or not at all.
+2. Install VoiceStudio from the link there (about 169 MB, and about 10 GB of disk space with its first models), open it and press **Check again**.
+3. Download the recommended voice model and the speech-to-text model, and press **Use this model**. Cloning needs both.
+4. Clone your voice as usual. The model then shows up on every page.
+
+OmniVoice is the model that speaks Bangla, and its license does not allow commercial use. Each model's license is shown next to it. Only `admin` can use the models of the computer that the app runs on, unless `USERS_MAY_USE_LOCAL_APIS` is `true`.
 
 ## How dubbing works
 
@@ -88,7 +101,7 @@ On your computer everything is in `DATA_DIR` (default `./data`): audio and its d
 
 ## Try it without an account
 
-`npm run dev:mock` starts the app with fake providers that return test tones. The password is in `.env.mock`, and the base URLs to use are at the top of `scripts/dev-mock.mjs`.
+`npm run dev:mock` starts the app with fake providers that return test tones. The password is in `.env.mock`, and the base URLs to use are at the top of `scripts/dev-mock.mjs`. `node scripts/mock-voicestudio.mjs` is a fake VoiceStudio, for the page **On your computer**.
 
 ## Add a provider in code
 

@@ -2,9 +2,10 @@ import "server-only";
 import { TRANSLATORS, type AppText } from "@/lib/i18n/text";
 import { IS_CLOUD } from "@/lib/limits";
 import { logger } from "@/lib/logger";
+import { PROVIDERS } from "@/lib/providers/catalog";
 import { describeProviderError } from "@/lib/providers/providerError";
 import type { Connection } from "@/types/tts.types";
-import { PRIVATE_ADDRESS, publicNetwork } from "./publicNetwork";
+import { anyNetwork, PRIVATE_ADDRESS, publicNetwork } from "./publicNetwork";
 
 // `text` is always safe to show to the user, and `message` is the same in English for the log.
 export class ProviderError extends Error {
@@ -23,24 +24,29 @@ export const TIMEOUT_MS = {
   clone: 120_000,
   speech: IS_CLOUD ? 90_000 : 180_000,
   transcribe: IS_CLOUD ? 200_000 : 900_000,
+  // A model on the user's own computer costs nothing, but may be slow.
+  local: 1_800_000,
 };
+
+const LOOPBACK = /^https?:\/\/(localhost|127\.|\[::1\])/;
 
 interface RequestOptions extends Omit<RequestInit, "headers"> {
   headers?: Record<string, string>;
   timeoutMs?: number;
+  isOnThisComputer?: boolean;
 }
 
 export const callUrl = async (
   { name: apiName, isLocalAllowed }: Pick<Connection, "name" | "isLocalAllowed">,
   url: string,
-  { timeoutMs = TIMEOUT_MS.read, ...init }: RequestOptions = {},
+  { timeoutMs = TIMEOUT_MS.read, isOnThisComputer, ...init }: RequestOptions = {},
 ): Promise<Response> => {
   // Upload links carry a signature after the "?", so only the part before it is logged.
   const path = url.split("?")[0];
   let response: Response;
   try {
     // TypeScript's fetch types leave out Node's `dispatcher`, which decides where a request may go.
-    const network = (isLocalAllowed ? {} : { dispatcher: publicNetwork }) as RequestInit;
+    const network = { dispatcher: isLocalAllowed ? anyNetwork : publicNetwork } as RequestInit;
     response = await fetch(url, { ...init, ...network, signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
   } catch (error) {
     const reason = error instanceof Error ? error.name : "unknown";
@@ -49,17 +55,15 @@ export const callUrl = async (
       throw new ProviderError({ key: "{api} is on a private network, which only the owner of this app can use.", values: { api: apiName } });
     }
     logger.warn("Provider request failed", { api: apiName, path, reason });
-    throw new ProviderError(
-      {
-        key: reason === "TimeoutError" ? "{api} took too long to answer." : "Could not reach {api}. Check the internet connection and the base URL.",
-        values: { api: apiName },
-      },
-    );
+    const values = { api: apiName };
+    if (reason === "TimeoutError") throw new ProviderError({ key: "{api} took too long to answer.", values });
+    if (LOOPBACK.test(url)) throw new ProviderError({ key: "{api} is not running on the computer that runs this app. Open it there and try again.", values });
+    throw new ProviderError({ key: "Could not reach {api}. Check the internet connection and the base URL.", values });
   }
 
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
-    const error = new ProviderError(describeProviderError(apiName, response.status, body), response.status);
+    const error = new ProviderError(describeProviderError(apiName, response.status, body, isOnThisComputer), response.status);
     logger.warn("Provider returned an error", { api: apiName, path, status: response.status, message: error.message });
     throw error;
   }
@@ -72,9 +76,10 @@ interface ProviderRequestOptions extends RequestOptions {
 }
 
 export const callProvider = async (connection: Connection, path: string, { auth, headers, ...options }: ProviderRequestOptions = {}) => {
-  const { baseUrl, apiKey } = connection;
+  const { baseUrl, apiKey, provider } = connection;
   return callUrl(connection, `${baseUrl.replace(/\/+$/, "")}${path}`, {
     ...options,
+    isOnThisComputer: PROVIDERS[provider].isOnThisComputer,
     headers: { ...headers, ...(auth ?? (apiKey ? { Authorization: `Bearer ${apiKey}` } : {})) },
   });
 };

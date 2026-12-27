@@ -24,7 +24,7 @@ const connectionSchema = z
     transcribeModel: z.string().trim().default(""),
     translateModel: z.string().trim().default(""),
   })
-  .refine(({ provider, id, apiKey }) => PROVIDERS[provider].isCustom || id || apiKey, "Paste the API key first." satisfies TextKey)
+  .refine(({ provider, id, apiKey }) => !PROVIDERS[provider].needsKey || id || apiKey, "Paste the API key first." satisfies TextKey)
   .refine(({ provider, models }) => !PROVIDERS[provider].isCustom || models.length > 0, "Add at least one model name." satisfies TextKey)
   .refine(({ provider, voices }) => !PROVIDERS[provider].isCustom || voices.length > 0, "Add at least one voice name." satisfies TextKey);
 
