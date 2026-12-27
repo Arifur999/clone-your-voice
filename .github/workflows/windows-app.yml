@@ -38,7 +38,7 @@ jobs:
       # It waits here until somebody approves the request on SignPath.
       - name: Sign
         id: sign
-        if: github.event_name == 'workflow_dispatch' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.SIGNPATH_ORGANIZATION_ID != ''
         uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -84,4 +84,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/Voice-TTS.exe src/lib/computer/helperFile.json
           git commit -m "Offer the signed Windows app"
+          # Somebody may have pushed while it waited for the approval.
+          git pull --rebase
           git push

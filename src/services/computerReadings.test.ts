@@ -7,8 +7,10 @@ import type { HelperAnswer, HelperTask } from "@/types/computer.types";
 import type { User } from "@/types/user.types";
 import { queueDub } from "./computerDubs.services";
 import { readQueue, removeJob } from "./computerQueue.services";
-import { findDraftRecording, listHeardTexts, queueLines, queueText, readDraft } from "./computerReadings.services";
-import { connectComputer } from "./computerStudio.services";
+import { correctLines, correctText, findDraftRecording, listDrafts, listHeardTexts, queueLines, queueText, readDraft } from "./computerReadings.services";
+import { queueSpeech } from "./computerSpeech.services";
+import { connectComputer, disconnectComputer } from "./computerStudio.services";
+import { saveAgain } from "./computerWork.services";
 import type { MixClip } from "./ffmpeg.services";
 import { listGenerations } from "./generations.services";
 import { giveOrders, takeAnswer } from "./helper.services";
@@ -23,7 +25,10 @@ vi.mock("./ffmpeg.services", () => ({
   checkTools: async () => {},
   getSeconds: async (audio: Buffer) => 100 * audio.toString().split("|").length,
   getSpeechSeconds: async () => 2,
-  toMp3: async (audio: Buffer) => audio,
+  toMp3: async (audio: Buffer) => {
+    if (audio.toString() === "not audio") throw new Error("ffmpeg stopped");
+    return audio;
+  },
   changeTempo: async (audio: Buffer) => audio,
   cutRecording: async (audio: Buffer) =>
     audio
@@ -45,7 +50,10 @@ beforeEach(async () => {
   token = `Bearer ${linked.token}`;
   mixDub.mockReset().mockResolvedValue({ mp3: Buffer.from("dub"), video: null, videoProblem: null });
 });
-afterEach(async () => rm(env.DATA_DIR, { recursive: true, force: true }));
+afterEach(async () => {
+  vi.useRealTimers();
+  await rm(env.DATA_DIR, { recursive: true, force: true });
+});
 
 const ask = async () => {
   const linked = (await findByToken(token))!;
@@ -66,6 +74,15 @@ const readForm = async ({ body, type }: HelperTask) =>
 const readBody = ({ body }: HelperTask) => JSON.parse(Buffer.from(body!, "base64").toString()) as Record<string, unknown>;
 const savedFiles = async (pattern: RegExp) => (await readdir(env.DATA_DIR, { recursive: true, withFileTypes: true })).filter((file) => file.isFile() && pattern.test(path.join(file.parentPath, file.name)));
 const recording = (parts: string) => new File([parts], "talk.mp4");
+const speak = async (texts: string[]) =>
+  queueSpeech(RAHIM, {
+    kind: "speech",
+    connection: (await connectComputer(RAHIM))!,
+    options: { modelId: "omnivoice", language: "bn", speed: 1 },
+    tempo: 1,
+    lines: texts.map((text) => ({ voice: VOICE, text })),
+  });
+const NOT_JSON: HelperAnswer = { status: 200, type: "text/html", problem: null, body: Buffer.from("<html>busy</html>") };
 
 describe("speech to text", () => {
   const start = async (parts: string) => queueText(RAHIM, { connection: (await connectComputer(RAHIM))!, recording: recording(parts), language: "bn" });
@@ -89,6 +106,20 @@ describe("speech to text", () => {
 
     await removeJob(RAHIM, heard!.id);
     expect(await listHeardTexts(RAHIM)).toEqual([]);
+    expect(await savedFiles(/computer-results/)).toEqual([]);
+  });
+
+  it("keeps what the user corrected in it", async () => {
+    await start("one");
+    const { id } = (await readQueue(RAHIM))[0]!;
+    await expect(correctText(RAHIM, id, "Too early")).rejects.toThrow("deleted");
+    await answerNext(json({ text: "Good mourning." }));
+
+    await correctText(RAHIM, id, "Good morning.");
+    expect(await listHeardTexts(RAHIM)).toMatchObject([{ id, text: "Good morning.", problem: null }]);
+    await expect(correctText(KARIM, id, "Mine")).rejects.toThrow("deleted");
+    await removeJob(RAHIM, id);
+    await expect(correctText(RAHIM, id, "Again")).rejects.toThrow("deleted");
     expect(await savedFiles(/computer-results/)).toEqual([]);
   });
 
@@ -125,6 +156,34 @@ describe("speech to text", () => {
     expect(JSON.stringify(job?.problem)).toContain(reason);
     expect(await listHeardTexts(RAHIM)).toEqual([]);
     expect(await savedFiles(/speech-(jobs|parts)/)).toEqual([]);
+  });
+
+  it("keeps what it heard when an answer cannot be understood", async () => {
+    await start("one|two|three");
+    await answerNext(json({ text: "one." }));
+    await answerNext(NOT_JSON);
+    expect(await listHeardTexts(RAHIM)).toMatchObject([{ text: "one.", problem: { values: { done: 1, total: 3 } } }]);
+    expect(JSON.stringify(await listHeardTexts(RAHIM))).toContain("could not be written down");
+  });
+
+  it("keeps the newest 20 texts, and deletes none for a recording that is refused", async () => {
+    for (let count = 1; count <= 20; count += 1) {
+      await start(`${count}`);
+      await answerNext(json({ text: `Text ${count}.` }));
+    }
+    const texts = async () => (await listHeardTexts(RAHIM)).map(({ text }) => text);
+    for (let count = 1; count <= 5; count += 1) await speak(["Something else."]);
+    await expect(start("21")).rejects.toThrow("already has");
+    expect(await texts()).toHaveLength(20);
+
+    for (const { id, isFinished } of await readQueue(RAHIM)) if (!isFinished) await removeJob(RAHIM, id);
+    // Lines for a dub do not take the place of a text.
+    await readRecording();
+    expect(await texts()).toHaveLength(20);
+    await start("21");
+    expect(await texts()).toHaveLength(19);
+    expect(await texts()).not.toContain("Text 1.");
+    expect(await savedFiles(/computer-results/)).toHaveLength(19);
   });
 
   it("refuses a recording that is too long", async () => {
@@ -174,6 +233,23 @@ describe("reading a recording for a dub", () => {
     expect(await savedFiles(/uploads|computer-results|speech-(jobs|parts)/)).toEqual([]);
   });
 
+  it("keeps what the user corrected in the lines", async () => {
+    await readRecording("en", "bn", null);
+    await answerNext(PART("Good mourning.", 3));
+    await answerNext(PART("Fine.", 5));
+    const { id } = (await readQueue(RAHIM))[0]!;
+    const corrected = [
+      { speaker: 1, text: "Good morning.", translation: "সুপ্রভাত।", translatedText: "Good mourning." },
+      { speaker: 2, text: "Fine.", translation: "", translatedText: null },
+    ];
+    await correctLines(RAHIM, id, corrected);
+    expect((await readDraft(RAHIM, id)).lines).toEqual([
+      { ...corrected[0], start: 3, end: 5 },
+      { ...corrected[1], start: 105, end: 106 },
+    ]);
+    await expect(correctLines(KARIM, id, [])).rejects.toThrow("no longer there");
+  });
+
   it("keeps the lines when they cannot be translated", async () => {
     await readRecording();
     await answerNext(PART("One.", 0));
@@ -220,6 +296,62 @@ describe("reading a recording for a dub", () => {
     const { lines, readingProblem } = await readFirstDraft();
     expect(lines).toHaveLength(1);
     expect(readingProblem).toMatchObject({ values: { done: 1, total: 2 } });
+  });
+});
+
+describe("a job that ends in another way", () => {
+  it("tells the real reason when nobody spoke until then", async () => {
+    await readRecording();
+    await answerNext(json({ text: "", words: [], segments: [] }));
+    await answerNext(BROKEN);
+    expect(JSON.stringify((await readQueue(RAHIM))[0]?.problem)).toContain("CUDA out of memory");
+    expect(await listDrafts(RAHIM)).toEqual([]);
+  });
+
+  it("keeps the lines when the answer to a translation cannot be understood", async () => {
+    await readRecording();
+    await answerNext(PART("One.", 0));
+    await answerNext(PART("Two.", 0));
+    await answerNext(json({ segments: [] }));
+    const { lines, translationProblem } = await readFirstDraft();
+    expect(lines).toHaveLength(2);
+    expect(translationProblem).not.toBeNull();
+  });
+
+  it("keeps the finished parts of a text when an answer is no sound", async () => {
+    await speak(["One.", "Two.", "Three."]);
+    await answerNext(sound("1"));
+    await answerNext(sound("not audio"));
+    expect(await listGenerations(RAHIM)).toHaveLength(1);
+    expect((await readQueue(RAHIM))[0]?.problem).toMatchObject({ values: { done: 1, total: 3 } });
+  });
+
+  it("leaves nothing behind when it is cancelled while it is saved", async () => {
+    await readRecording("bn", "bn");
+    await answerNext(PART("এক।", 0));
+    const [job] = await readQueue(RAHIM);
+    const [task] = (await ask()).tasks;
+    // Cancelled as soon as the app began to save the lines.
+    const saving = takeAnswer(RAHIM, task!.id, PART("দুই।", 0));
+    await vi.waitFor(async () => expect((await readQueue(RAHIM))[0]?.savingAt).not.toBeNull());
+    await removeJob(RAHIM, job!.id);
+    await saving;
+    expect(await savedFiles(/uploads|computer-results|speech-(jobs|parts)/)).toEqual([]);
+  });
+
+  it("is cancelled when the computer is disconnected, and what is finished stays", async () => {
+    await readRecording("bn", "bn");
+    await answerNext(PART("এক।", 0));
+    await answerNext(PART("দুই।", 0));
+    await queueText(RAHIM, { connection: (await connectComputer(RAHIM))!, recording: recording("three"), language: "bn" });
+    await disconnectComputer(RAHIM);
+    expect(await connectComputer(RAHIM)).toBeNull();
+    expect(await readQueue(RAHIM)).toMatchObject([{ makes: "lines", isFinished: true }]);
+    expect(await savedFiles(/speech-(jobs|parts)/)).toEqual([]);
+    const [draft] = await listDrafts(RAHIM);
+    expect(draft).toMatchObject({ name: "talk.mp4" });
+    expect(await listDrafts(KARIM)).toEqual([]);
+    expect((await readDraft(RAHIM, draft!.id)).lines).toHaveLength(2);
   });
 });
 
@@ -274,6 +406,48 @@ describe("dubbing", () => {
     finish({ mp3: Buffer.from("dub"), video: null, videoProblem: null });
     await saving;
     expect(mixDub).toHaveBeenCalledTimes(1);
+    expect(await listGenerations(RAHIM)).toHaveLength(1);
+    expect(await readQueue(RAHIM)).toEqual([]);
+  });
+
+  it("is put together once more when that went wrong, also when only a part was made", async () => {
+    mixDub.mockRejectedValueOnce(new Error("The storage is away"));
+    await start(["One", "Two"]);
+    await answerNext(sound("1"));
+    await answerNext(BROKEN);
+    expect(await readQueue(RAHIM)).toMatchObject([{ problem: null, isFinished: false }]);
+    // The computer has nothing to do with it any more.
+    expect((await ask()).tasks).toEqual([]);
+
+    const jobs = await readQueue(RAHIM);
+    await Promise.all([saveAgain(RAHIM, jobs), saveAgain(RAHIM, jobs)]);
+    expect(mixDub).toHaveBeenCalledTimes(2);
+    expect(await listGenerations(RAHIM)).toHaveLength(1);
+    expect(JSON.stringify((await readQueue(RAHIM))[0]?.problem)).toContain("CUDA out of memory");
+  });
+
+  it("gives up when it goes wrong a second time", async () => {
+    mixDub.mockRejectedValue(new Error("The storage is away"));
+    await start(["One"]);
+    await answerNext(sound("1"));
+    await saveAgain(RAHIM, await readQueue(RAHIM));
+    expect((await readQueue(RAHIM))[0]?.problem).toBe("The audio could not be generated or saved.");
+    await saveAgain(RAHIM, await readQueue(RAHIM));
+    expect(mixDub).toHaveBeenCalledTimes(2);
+    expect(await savedFiles(/speech-(jobs|parts)/)).toEqual([]);
+  });
+
+  it("is put together once more when the app was stopped in the middle of it", async () => {
+    mixDub.mockReturnValueOnce(new Promise(() => {}));
+    await start(["One"]);
+    const [task] = (await ask()).tasks;
+    void takeAnswer(RAHIM, task!.id, sound("1"));
+    await vi.waitFor(() => expect(mixDub).toHaveBeenCalled());
+    await saveAgain(RAHIM, await readQueue(RAHIM));
+    expect(mixDub).toHaveBeenCalledTimes(1);
+
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 61 * 60_000 });
+    await saveAgain(RAHIM, await readQueue(RAHIM));
     expect(await listGenerations(RAHIM)).toHaveLength(1);
     expect(await readQueue(RAHIM)).toEqual([]);
   });

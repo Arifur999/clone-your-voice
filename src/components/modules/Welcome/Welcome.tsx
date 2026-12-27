@@ -2,7 +2,7 @@
 
 import { AudioLines, Captions, Clapperboard, MessagesSquare, Mic, Volume2, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useT } from "@/components/shared/Language";
 import { LanguageSwitch } from "@/components/shared/LanguageSwitch";
 import type { AppText } from "@/lib/i18n/text";
@@ -43,6 +43,11 @@ interface WelcomeProps {
 
 export function Welcome({ returnButton, startButton }: WelcomeProps) {
   const t = useT();
+
+  // The browser looks for the #part of the address before this page is there.
+  useEffect(() => {
+    if (window.scrollY === 0) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, []);
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4">

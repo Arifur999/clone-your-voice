@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import type { AppText } from "@/lib/i18n/text";
 import { IS_CLOUD, MAX_VIDEO_BYTES } from "@/lib/limits";
 import { UPLOAD_FIELD } from "@/lib/uploadField";
 import { z } from "@/lib/zod";
@@ -25,12 +26,14 @@ export const startUpload = async (user: User) => {
   return { id, url };
 };
 
+export const UPLOAD_GONE: AppText = "The uploaded file is no longer there. Choose it again.";
+
 // Files that are already saved do not have to be saved again.
 const savedIds = new WeakMap<File, string>();
 
 export const openUpload = async (user: User, id: string, name = "", type = "") => {
   const data = await storage.readFile(uploadKey(user, id));
-  if (!data) throw new ProviderError("The uploaded file is no longer there. Choose it again.");
+  if (!data) throw new ProviderError(UPLOAD_GONE);
   const file = new File([new Uint8Array(data)], name, { type });
   savedIds.set(file, id);
   return file;

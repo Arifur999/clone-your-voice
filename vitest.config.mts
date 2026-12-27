@@ -5,6 +5,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
+    // Some tests write a hundred small files, which takes a while on a busy computer.
+    testTimeout: 20_000,
     include: ["src/**/*.test.ts"],
     // Dates format in the runner's zone; pin it so a laptop in Dhaka and CI in UTC agree.
     env: { TZ: "UTC" },

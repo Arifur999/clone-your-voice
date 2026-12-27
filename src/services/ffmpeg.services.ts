@@ -146,7 +146,8 @@ export interface MixClip {
 }
 
 interface DubMix {
-  source: Buffer;
+  // Null when there is only the speech.
+  source: Buffer | null;
   clips: MixClip[];
   seconds: number;
   keepsOriginal: boolean;
@@ -174,13 +175,14 @@ export const mixDub = async ({ source, clips, seconds, keepsOriginal }: DubMix):
   for (const { samples, offset } of spoken) track.set(samples, offset);
 
   return inTempFolder(async (folder) => {
-    await writeFile(path.join(folder, "source"), source);
+    if (source) await writeFile(path.join(folder, "source"), source);
     await writeFile(path.join(folder, "track.wav"), new Uint8Array(encodeWav(track, SAMPLE_RATE)));
 
     const mix = `[1:a:0]volume=${QUIET_VOLUME}[original];[0:a][original]amix=inputs=2:duration=longest:normalize=0[mixed]`;
-    const mixArgs = keepsOriginal ? [...openAsMedia("source"), "-filter_complex", mix, "-map", "[mixed]"] : [];
+    const mixArgs = source && keepsOriginal ? [...openAsMedia("source"), "-filter_complex", mix, "-map", "[mixed]"] : [];
     await ffmpeg(folder, ...openAsMedia("track.wav"), ...mixArgs, "-ar", String(SAMPLE_RATE), "-b:a", "192k", "dub.mp3");
     const mp3 = await readFile(path.join(folder, "dub.mp3"));
+    if (!source) return { mp3, video: null, videoProblem: null };
 
     // "V" leaves out the cover picture that some MP3s carry.
     const codec = await runTool("ffprobe", folder, ["-select_streams", "V:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0", ...openAsMedia("source")]);

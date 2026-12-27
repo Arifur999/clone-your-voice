@@ -23,7 +23,7 @@ export const JOB_RESULTS = ["audio", "text", "lines", "dub"] as const;
 export interface ComputerJob {
   id: string;
   makes: (typeof JOB_RESULTS)[number];
-  // When it was added.
+  // When it was added, or sooner when an earlier job uses the same recording: how old that is.
   at: number;
   // The start of the text, or the name of the new voice or of the recording.
   text: string;
@@ -38,6 +38,10 @@ export interface ComputerJob {
   recordingId: string | null;
   // When the app began to put the finished parts together. Null before that.
   savingAt: number | null;
+  // Why only some parts are put together. Null when all of them are.
+  stoppedBy: AppText | null;
+  // True when putting them together went wrong before.
+  isSecondTry: boolean;
   // What the user still has to look at stays in the list when it is finished: a voice that is not
   // saved, a text, and the lines for a dub.
   isFinished: boolean;

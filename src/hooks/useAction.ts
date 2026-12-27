@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { useT } from "@/components/shared/Language";
 import type { ActionResult } from "@/types/tts.types";
+import { useAskBeforeLeaving } from "./useAskBeforeLeaving";
 
 interface Given<T> {
   about: string;
@@ -28,12 +29,7 @@ export function useAction<T = undefined>(about = "", filledIn: readonly unknown[
   if (given && !given.filledIn) setGiven({ ...given, filledIn });
 
   // The text and the files of the form are gone after a reload.
-  useEffect(() => {
-    if (!isPending) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [isPending]);
+  useAskBeforeLeaving(isPending);
 
   const run = async (action: () => Promise<ActionResult<T>>, onSuccess?: (result: ActionResult<T>) => void, onPartial?: (result: ActionResult<T>) => void) => {
     setIsPending(true);

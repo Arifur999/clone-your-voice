@@ -22,7 +22,8 @@ const DONE_TEXTS = { audio: "Audio ready", text: "Text ready", lines: "Lines rea
 const describeProgress = ({ makes, done, total, clone, savingAt }: ComputerJob, isNow: boolean, t: ReturnType<typeof useT>) => {
   if (savingAt !== null) return t("Putting everything together...");
   if (!isNow) return t("Waiting for its turn");
-  if (makes === "text" || makes === "lines") return t("Listening, step {done} of {total}", { done: done + 1, total });
+  if (makes === "lines") return t("Reading the recording, step {done} of {total}", { done: done + 1, total });
+  if (makes === "text") return t("Listening, step {done} of {total}", { done: done + 1, total });
   if (clone && !clone.voiceId) return t("Making your voice...");
   return total === 1 || clone ? t("Making the audio...") : t("Making part {part} of {total}", { part: done + 1, total });
 };

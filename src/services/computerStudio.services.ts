@@ -7,9 +7,9 @@ import type { Connection, Workspace } from "@/types/tts.types";
 import type { User } from "@/types/user.types";
 import { askComputer } from "./computerCalls.services";
 import { readLists } from "./computerLists.services";
-import { readQueue } from "./computerQueue.services";
+import { readQueue, removeJob } from "./computerQueue.services";
 import { getConnection, listConnectionsFor, listWorkspaces, toPublic } from "./connections.services";
-import { findComputer, getComputer, INSTALL_BEGINS, isOnline, wakeComputer, type SavedComputer } from "./linkedComputer.services";
+import { findComputer, getComputer, INSTALL_BEGINS, isOnline, unlinkComputer, wakeComputer, type SavedComputer } from "./linkedComputer.services";
 import { markSaved } from "./savedVoices.services";
 
 // A linked computer as something that speaks, next to the user's APIs.
@@ -57,6 +57,14 @@ export const turnOnStudio = async (user: User) => {
   if (!(await mayComeOn())) return;
   await wakeComputer(user, "start");
   while (Date.now() < until && (await mayComeOn())) await new Promise((resolve) => setTimeout(resolve, LOOK_EVERY_MS));
+};
+
+// What it still had to do is cancelled, so that the next computer does not begin with it. What is
+// finished stays, and the app goes on with what it is putting together.
+export const disconnectComputer = async (user: User) => {
+  await unlinkComputer(user);
+  const left = (await readQueue(user)).filter(({ isFinished, problem, savingAt }) => !isFinished && (problem || savingAt === null));
+  for (const { id } of left) await removeJob(user, id);
 };
 
 export const readComputerView = async (user: User): Promise<ComputerView | null> => {

@@ -2,7 +2,7 @@ import "server-only";
 import { isOpen } from "@/lib/computer/isOpen";
 import type { AppText } from "@/lib/i18n/text";
 import { LANGUAGE_CODES } from "@/lib/languages";
-import { IS_CLOUD } from "@/lib/limits";
+import { IS_CLOUD, MAX_READINGS } from "@/lib/limits";
 import { splitText } from "@/lib/tts/splitText";
 import { z } from "@/lib/zod";
 import { JOB_RESULTS, type ComputerJob } from "@/types/computer.types";
@@ -21,20 +21,19 @@ import { userKey } from "./userFolder";
 // and computerDubs, and how it is done is in computerWork.
 
 const MAX_JOBS = 5;
-const MAX_RESULTS = 20;
 const TITLE_LENGTH = 120;
 // Short enough that the sound of a piece fits in what Vercel lets a computer send.
 export const COMPUTER_PIECE_LENGTH = 400;
-// Vercel ends every request after 5 minutes. Whatever is still being saved then never will be.
+// Vercel ends every request after 5 minutes. Whatever is still being saved then was cut off.
 const LONGEST_SAVE_MS = (IS_CLOUD ? 6 : 60) * 60_000;
 // Uploads are gone after a day there.
 const KEEP_RECORDING_MS = IS_CLOUD ? 23 * 60 * 60_000 : Infinity;
 
-export const NOT_SAVED: AppText = "The audio could not be generated or saved.";
+export const RECORDING_TOO_OLD: AppText = "A recording is only kept for one day, and that time is over. Choose it again.";
 
 // ---- What is saved
 
-const dubLineSchema = z.object({ speaker: z.number(), start: z.number(), end: z.number(), text: z.string(), translation: z.string() });
+const dubLineSchema = z.object({ speaker: z.number(), start: z.number(), end: z.number(), text: z.string(), translation: z.string(), translatedText: z.string().nullable().optional() });
 export const dubLinesSchema = z.array(dubLineSchema);
 
 const jobSchema = z.object({
@@ -85,6 +84,8 @@ const queueSchema = z.array(
       .default(null),
     recordingId: z.uuid().nullable().default(null),
     savingAt: z.number().nullable().default(null),
+    stoppedBy: z.custom<AppText>().nullable().default(null),
+    isSecondTry: z.boolean().default(false),
     isFinished: z.boolean().default(false),
   }),
 );
@@ -117,8 +118,15 @@ export const readResult = async (user: User, id: string) => storage.readJson(res
 
 // ---- The queue
 
-const isLost = (job: ComputerJob) => isOpen(job) && job.savingAt !== null && job.savingAt < Date.now() - LONGEST_SAVE_MS;
-const toQueue = (saved: unknown): ComputerJob[] => (queueSchema.safeParse(saved).data ?? []).map((job) => (isLost(job) ? { ...job, problem: NOT_SAVED } : job));
+const isReading = ({ makes }: Pick<ComputerJob, "makes">) => makes === "text" || makes === "lines";
+
+export const describeLoss = (job: Pick<ComputerJob, "makes">): AppText =>
+  isReading(job) ? "The recording could not be written down. Send it again." : "The audio could not be generated or saved.";
+
+// Whether it has to be put together again, because that did not come to an end.
+export const isCutOff = (job: ComputerJob) => isOpen(job) && job.savingAt !== null && job.savingAt < Date.now() - LONGEST_SAVE_MS;
+const toQueue = (saved: unknown): ComputerJob[] =>
+  (queueSchema.safeParse(saved).data ?? []).map((job) => (isCutOff(job) && job.isSecondTry ? { ...job, problem: describeLoss(job) } : job));
 
 export const readQueue = async (user: User) => toQueue(await storage.readJson(queueKey(user)));
 
@@ -137,9 +145,11 @@ export const removeWorkFiles = async (user: User, { id, total }: Pick<ComputerJo
   await storage.remove(jobKey(user, id), soundKey(user, id, null), ...indexes.flatMap((index) => [partKey(user, id, index), soundKey(user, id, index)]));
 };
 
+export const removeResult = async (user: User, id: string) => storage.remove(resultKey(user, id));
+
 const removeTraces = async (user: User, job: ComputerJob, others: ComputerJob[]) => {
   await removeWorkFiles(user, job);
-  await storage.remove(resultKey(user, job.id));
+  await removeResult(user, job.id);
   const { recordingId } = job;
   if (recordingId && !others.some((other) => other.recordingId === recordingId)) await dropUpload(user, recordingId);
 };
@@ -156,18 +166,15 @@ export const removeJob = async (user: User, id: string) => {
   );
 };
 
-// Whether the lines of a dub can still be used.
-export const isTooOld = ({ makes, at }: ComputerJob) => makes === "lines" && at < Date.now() - KEEP_RECORDING_MS;
+// Whether the recording that it needs may be gone.
+export const isTooOld = ({ recordingId, at }: ComputerJob) => recordingId !== null && at < Date.now() - KEEP_RECORDING_MS;
 
-const isReading = ({ makes }: ComputerJob) => makes === "text" || makes === "lines";
-
-// What makes room for a new job.
+// What nobody needs once there is this new job.
 const findOutdated = (jobs: ComputerJob[], entry: ComputerJob) => {
-  const ended = jobs.filter((job) => !isOpen(job));
-  const readings = ended.filter(isReading);
-  const surplus = isReading(entry) ? readings.slice(0, Math.max(0, readings.length + 1 - MAX_RESULTS)) : [];
+  const readings = jobs.filter(({ makes, isFinished }) => isFinished && makes === entry.makes && isReading(entry));
+  const surplus = readings.slice(0, Math.max(0, readings.length + 1 - MAX_READINGS));
   // The screen only shows the newest voice, or why it failed.
-  return ended.filter((job) => (entry.clone && job.clone) || isTooOld(job) || surplus.includes(job));
+  return jobs.filter((job) => (entry.clone && job.clone && !isOpen(job)) || (job.isFinished && isTooOld(job)) || surplus.includes(job));
 };
 
 interface NewJob extends Pick<ComputerJob, "id" | "makes" | "text"> {
@@ -176,20 +183,23 @@ interface NewJob extends Pick<ComputerJob, "id" | "makes" | "text"> {
 }
 
 export const addJob = async (user: User, { text, clone = null, recordingId = null, ...about }: NewJob, job: Job) => {
-  const entry: ComputerJob = { ...about, at: Date.now(), text: text.slice(0, TITLE_LENGTH), done: 0, total: job.steps.length, problem: null, clone, recordingId, savingAt: null, isFinished: false };
-  const outdated = findOutdated(await readQueue(user), entry);
-  for (const { id } of outdated) await removeJob(user, id);
-
+  const entry: ComputerJob = { ...about, at: Date.now(), text: text.slice(0, TITLE_LENGTH), done: 0, total: job.steps.length, problem: null, clone, recordingId, savingAt: null, stoppedBy: null, isSecondTry: false, isFinished: false };
   await saveJob(user, entry.id, job);
   let isFull = false;
+  let outdated: ComputerJob[] = [];
   await changeQueue(user, (jobs) => {
     isFull = jobs.filter(isOpen).length >= MAX_JOBS;
-    return isFull ? null : [...jobs, entry];
+    if (isFull) return null;
+    outdated = findOutdated(jobs, entry);
+    const sameRecording = jobs.filter((other) => recordingId !== null && other.recordingId === recordingId);
+    return [...jobs, { ...entry, at: Math.min(entry.at, ...sameRecording.map(({ at }) => at)) }];
   });
   if (isFull) {
     await removeTraces(user, entry, await readQueue(user));
     throw new ProviderError({ key: "Your computer already has {count} things to do. Wait for one to finish, or cancel one.", values: { count: MAX_JOBS } });
   }
+  // Only now, because a job that is refused must not cost anything.
+  for (const { id } of outdated) await removeJob(user, id);
   // Also gives VoiceStudio another chance when it did not start before.
   await wakeComputer(user, "start");
 };

@@ -2,8 +2,9 @@
 
 import { Languages } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { makeDubAction, translateLinesAction } from "@/app/_actions/dub.actions";
+import { correctLinesAction, makeDubAction, translateLinesAction } from "@/app/_actions/dub.actions";
 import { ApiModelFields } from "@/components/shared/ApiModelFields";
+import { AutosaveNote } from "@/components/shared/AutosaveNote";
 import { ComputerStatus } from "@/components/shared/ComputerStatus";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Field } from "@/components/shared/Field";
@@ -15,6 +16,8 @@ import { SubmitButton } from "@/components/shared/SubmitButton";
 import { VoiceSelect } from "@/components/shared/VoiceSelect";
 import { Button } from "@/components/ui/button";
 import { useAction } from "@/hooks/useAction";
+import { useAskBeforeLeaving } from "@/hooks/useAskBeforeLeaving";
+import { useAutosave } from "@/hooks/useAutosave";
 import { useEngine } from "@/hooks/useEngine";
 import { useShowNewAudio } from "@/hooks/useShowNewAudio";
 import { languageLabel } from "@/lib/languages";
@@ -32,21 +35,26 @@ interface LinesStepProps {
   onBack: () => void;
 }
 
-interface EditedLine extends DubLine {
-  // The original that the translation belongs to. Null while there is no translation.
-  translatedText: string | null;
-}
+type EditedLine = DubLine & Required<Pick<DubLine, "translatedText">>;
 
 // Step 2: correct the lines, give each speaker a voice, and make the dub.
 export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps) {
   const t = useT();
   const engine = useEngine(workspaces, start);
-  const [lines, setLines] = useState<EditedLine[]>(() => script.lines.map((line) => ({ ...line, translatedText: line.translation ? line.text : null })));
+  const [lines, setLines] = useState<EditedLine[]>(() => script.lines.map((line) => ({ translatedText: line.translation ? line.text : null, ...line })));
   // The chosen voice id of each speaker.
   const [voiceIds, setVoiceIds] = useState<Record<number, string>>({});
   const { run, isPending, problem } = useAction<string>(engine.choice.key, [lines, voiceIds]);
   const showNewAudio = useShowNewAudio();
   const translating = useAction<string[]>();
+  // Lines that a linked computer wrote down are kept with its draft. All others are only on the page.
+  const draftId = script.recording instanceof File ? null : script.recording.draftId;
+  const autosave = useAutosave(
+    lines,
+    draftId === null ? null : (changed) => correctLinesAction({ id: draftId, lines: changed.map(({ start: _start, end: _end, ...line }) => line) }),
+  );
+  const [dubbedLines, setDubbedLines] = useState<EditedLine[] | null>(null);
+  useAskBeforeLeaving(draftId === null && lines !== dubbedLines);
   const [firstProblem, setFirstProblem] = useState(script.translationProblem);
 
   const speakers = [...new Set(lines.map((line) => line.speaker))].sort((a, b) => a - b);
@@ -95,7 +103,10 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
     form.set("lines", JSON.stringify(lines.map(({ start, translation, speaker }) => ({ start, translation, voiceId: voiceIdOf(speaker) }))));
     run(
       () => sendForm(makeDubAction, form),
-      ({ data }) => showNewAudio(data),
+      ({ data }) => {
+        setDubbedLines(lines);
+        showNewAudio(data);
+      },
     );
   };
 
@@ -105,18 +116,30 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
         <p className="mr-auto min-w-0 text-sm break-all text-muted-foreground">
           {t("{file}, {from} to {to}", { file: script.recording.name, from: t(languageLabel(script.from)), to: t(languageLabel(script.to)) })}
         </p>
-        <ConfirmDialog
-          title={t("Use another recording?")}
-          consequence={t("The lines below and everything you changed in them are gone then.")}
-          label={t("Use another recording")}
-          isDestructive
-          onConfirm={onBack}
-        >
-          <Button type="button" variant="outline" disabled={isPending}>
+        {draftId === null ? (
+          <ConfirmDialog
+            title={t("Use another recording?")}
+            consequence={t("The lines below and everything you changed in them are gone then.")}
+            label={t("Use another recording")}
+            isDestructive
+            onConfirm={onBack}
+          >
+            <Button type="button" variant="outline" disabled={isPending}>
+              {t("Use another recording")}
+            </Button>
+          </ConfirmDialog>
+        ) : (
+          <Button type="button" variant="outline" disabled={isPending} onClick={onBack}>
             {t("Use another recording")}
           </Button>
-        </ConfirmDialog>
+        )}
       </div>
+      {draftId !== null && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <p className="text-sm text-muted-foreground">{t("What you change here is saved by itself.")}</p>
+          <AutosaveNote {...autosave} />
+        </div>
+      )}
       {script.readingProblem && <Message isError>{t(script.readingProblem)}</Message>}
       {translationProblem && (
         <Message isError>{t("{reason} You can translate the lines again, or write the translation yourself.", { reason: { text: translationProblem } })}</Message>
@@ -145,7 +168,7 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
       </ol>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <ApiModelFields choice={engine.choice} />
+        <ApiModelFields choice={engine.choice} hasComputer={engine.computer !== undefined} />
         {engine.model && speakers.map((speaker) => (
           <Field key={speaker} id={`voice-${speaker}`} label={speakers.length === 1 ? t("Voice") : t("Voice for speaker {number}", { number: speaker })}>
             <VoiceSelect

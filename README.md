@@ -99,7 +99,7 @@ People can make their own account with **Create an account** on the sign-in page
 
 - Every user adds their own API keys, so each pays for their own use. Nobody sees another user's keys, voices or audio in the app.
 - Whoever runs the app has the saved data and `SESSION_SECRET`, so they could read the saved keys. Tell your users that.
-- Everybody agrees to the terms (`/terms`) once: that they only clone voices they may use, and what is saved where. They are in `src/components/modules/Terms/TermsText.tsx`, in plain words. No lawyer has checked them, so read them before you open the app to many people. After changing what they say, raise `TERMS_VERSION` in `src/lib/terms.ts`, and everybody is asked again.
+- Everybody agrees to the terms (`/terms`) once: that they only clone voices they may use, and what is saved where. They are in `src/lib/terms.ts`, in plain words. No lawyer has checked them, so read them before you open the app to many people. After changing what they say, raise `TERMS_VERSION` there, and everybody is asked again.
 - Users can only add APIs on the internet. An API on localhost or the home network is for `admin`, unless `USERS_MAY_USE_LOCAL_APIS=true`.
 - Someone on the same network can open `http://<this computer's IP>:3000`, but browsers block the mic there, so they can only upload. Everyone else needs the app online.
 

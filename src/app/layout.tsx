@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Figtree, Hind_Siliguri } from "next/font/google";
 import { Suspense, type ReactNode } from "react";
 import { LanguageProvider } from "@/components/shared/Language";
+import { OneSound } from "@/components/shared/OneSound";
 import { Toaster } from "@/components/ui/sonner";
 import { getUiLanguage } from "@/lib/i18n/server";
 import "./globals.css";
@@ -25,7 +26,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col" suppressHydrationWarning>
         <Suspense>
           <InChosenLanguage>{children}</InChosenLanguage>
+          <OneSound />
         </Suspense>
+        {/* Without JavaScript nothing else is shown, and the chosen language is not known here. */}
+        <noscript>
+          <div className="mx-auto max-w-prose space-y-3 px-4 py-10">
+            <p>{"Voice TTS needs JavaScript. Switch it on in your browser, and open this page again."}</p>
+            <p lang="bn">{"Voice TTS চালাতে JavaScript লাগে। ব্রাউজারে এটি চালু করে পেজটি আবার খুলুন।"}</p>
+          </div>
+        </noscript>
         <Toaster position="top-center" />
       </body>
     </html>

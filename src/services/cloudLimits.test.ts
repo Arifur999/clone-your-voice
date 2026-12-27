@@ -69,6 +69,8 @@ describe("the free storage", () => {
     for (let n = 1; n <= 7; n += 1) await recordUserRemoved(user(n));
     await expect(assertRoom(OWNER)).resolves.toBeUndefined();
     await expect(assertRoom(user(8))).rejects.toThrow("this month");
+    // What they saved still counts, but nothing says who it was.
+    expect(JSON.stringify(saved.get("usage.json"))).not.toContain(user(1).id);
   });
 });
 

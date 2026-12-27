@@ -27,6 +27,10 @@ export const MAX_DUB_LINES = 400;
 // Of a recording that a linked computer writes down. Its parts wait in the database.
 export const MAX_LISTENING_SECONDS = (IS_CLOUD ? 30 : 60) * 60;
 
+// Texts and lines that a linked computer wrote down, of each kind. The oldest one goes when there is
+// a new one.
+export const MAX_READINGS = 20;
+
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 // next.config.ts allows slightly more, to leave room for the rest of the form.
 export const MAX_VIDEO_BYTES = (IS_CLOUD ? 100 : 200) * 1024 * 1024;

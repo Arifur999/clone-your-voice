@@ -1,9 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { Check } from "lucide-react";
 import { cancelWeightsAction, chooseListeningModelAction, deleteWeightsAction, downloadWeightsAction } from "@/app/_actions/local.actions";
 import { useT } from "@/components/shared/Language";
+import { useNewLists } from "@/hooks/useNewLists";
 import { useRefreshWhile } from "@/hooks/useRefreshWhile";
 import { recommendListeningModel } from "@/lib/local/fit";
 import { LISTENING_MODELS, type ListeningModel } from "@/lib/local/models";
@@ -17,6 +17,8 @@ function ListeningButton({ model: { id, name, downloadGb }, studio, isMain }: { 
   const t = useT();
   const state = studio.listening[id];
   if (!state) return null;
+  // With only one, there is nothing to choose.
+  const isOnly = Object.values(studio.listening).filter(({ step }) => step === "ready").length === 1;
   return (
     <DownloadState
       name={name}
@@ -27,9 +29,16 @@ function ListeningButton({ model: { id, name, downloadGb }, studio, isMain }: { 
       onCancel={() => cancelWeightsAction(id)}
       onDelete={() => deleteWeightsAction(id)}
     >
-      <StartButton name={name} action={() => chooseListeningModelAction(id)} variant="outline" aria-label={t("Use {name}", { name })}>
-        {t("Use this model")}
-      </StartButton>
+      {isOnly ? (
+        <p className="flex items-center gap-2 text-sm">
+          <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          {t("In use")}
+        </p>
+      ) : (
+        <StartButton name={name} action={() => chooseListeningModelAction(id)} variant="outline" aria-label={t("Use {name}", { name })}>
+          {t("Use this model")}
+        </StartButton>
+      )}
     </DownloadState>
   );
 }
@@ -41,26 +50,16 @@ interface ListeningStepProps extends ModelStepProps {
 
 export function ListeningStep({ computer, studio, refreshMs, isNews = false }: ListeningStepProps) {
   const t = useT();
-  const router = useRouter();
   useRefreshWhile(isDownloading(studio), refreshMs);
   const recommended = recommendListeningModel(computer);
   const canListen = studio.isRunning && studio.canListen;
-
-  const hasTold = useRef(false);
-  useEffect(() => {
-    if (!canListen || !isNews || hasTold.current) return;
-    hasTold.current = true;
-    void fetch("/api/computer/lists", { method: "POST" }).then(
-      ({ ok }) => ok && router.refresh(),
-      () => undefined,
-    );
-  }, [canListen, isNews, router]);
+  useNewLists(canListen && isNews);
 
   const others = Object.values(LISTENING_MODELS).filter((model) => canListen || model !== recommended);
   return (
     <div className="space-y-6">
       {canListen ? (
-        <Done title={t("Your computer can clone voices now")} />
+        <Done title={t("Your computer can clone voices and write down recordings now")} />
       ) : (
         <section aria-labelledby="listening-title" className="space-y-4 rounded-lg border border-primary p-5">
           <div className="space-y-1">

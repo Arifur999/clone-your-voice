@@ -9,15 +9,13 @@ import { Message } from "@/components/shared/Message";
 import { Button } from "@/components/ui/button";
 import { useAction } from "@/hooks/useAction";
 import { useShowNewResults } from "@/hooks/useShowNewResults";
-import { IS_CLOUD } from "@/lib/limits";
-import type { ComputerJob } from "@/types/computer.types";
-import type { DubDraft } from "@/types/tts.types";
+import { IS_CLOUD, MAX_READINGS } from "@/lib/limits";
+import type { DubDraft, Recorded } from "@/types/tts.types";
 
 // Recordings that the linked computer has read. The user checks the lines before they are spoken.
-export function DraftList({ jobs, onOpen }: { jobs: ComputerJob[]; onOpen: (draft: DubDraft) => void }) {
+export function DraftList({ drafts, onOpen }: { drafts: Recorded[]; onOpen: (draft: DubDraft) => void }) {
   const t = useT();
   const { run, isPending, problem } = useAction<DubDraft>();
-  const drafts = jobs.filter(({ makes, isFinished }) => makes === "lines" && isFinished).reverse();
   useShowNewResults(drafts.map(({ id }) => id));
   if (drafts.length === 0) return null;
 
@@ -28,11 +26,11 @@ export function DraftList({ jobs, onOpen }: { jobs: ComputerJob[]; onOpen: (draf
           {t("Read by your computer")}
         </h2>
         <p className="text-sm text-muted-foreground">
-          {t("Check the lines, then choose a voice.")} {IS_CLOUD && t("A recording is kept here for one day.")}
+          {t("Check the lines, then choose a voice.")} {IS_CLOUD ? t("A recording is kept here for one day.") : t("Only the newest {count} are kept.", { count: MAX_READINGS })}
         </p>
       </div>
       <ul className="space-y-2">
-        {drafts.map(({ id, text: name }) => (
+        {drafts.map(({ id, name }) => (
           <li key={id} id={id} className="flex flex-wrap items-center gap-2 border-t pt-2">
             <span className="min-w-32 flex-1 text-sm break-all">{name}</span>
             <Button type="button" disabled={isPending} onClick={() => run(async () => readDraftAction(id), ({ data }) => data && onOpen(data))}>

@@ -167,6 +167,9 @@ export interface DubLine {
   end: number;
   text: string;
   translation: string;
+  // The text that the translation belongs to, once the user changed the line. Null when there was
+  // no translation yet.
+  translatedText?: string | null;
 }
 
 // The lines that a linked computer found in a recording, which the app still has.
@@ -182,11 +185,14 @@ export interface DubDraft {
   readingProblem: AppText | null;
 }
 
-// What a linked computer heard in a recording.
-export interface HeardText {
+// A recording that a linked computer has listened to.
+export interface Recorded {
   id: string;
-  // Of the recording.
   name: string;
+}
+
+// What it heard in there.
+export interface HeardText extends Recorded {
   text: string;
   // Why it is not everything.
   problem: AppText | null;

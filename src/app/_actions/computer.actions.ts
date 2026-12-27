@@ -4,7 +4,8 @@ import { refresh } from "next/cache";
 import { runAction } from "@/lib/runAction";
 import { z } from "@/lib/zod";
 import { findWaiting, readQueue, removeJob } from "@/services/computerQueue.services";
-import { createLinkCode, getComputer, unlinkComputer, wakeComputer } from "@/services/linkedComputer.services";
+import { disconnectComputer } from "@/services/computerStudio.services";
+import { createLinkCode, getComputer, wakeComputer } from "@/services/linkedComputer.services";
 import { listShared, sharedPathSchema } from "@/services/sharedFiles.services";
 import type { SharedEntry } from "@/types/computer.types";
 import type { ActionResult } from "@/types/tts.types";
@@ -18,7 +19,7 @@ export const createLinkCodeAction = async (): Promise<ActionResult<{ code: strin
 
 export const unlinkComputerAction = async (): Promise<ActionResult> =>
   runAction(z.undefined(), undefined, "The computer could not be disconnected.", async (_, user) => {
-    await unlinkComputer(user);
+    await disconnectComputer(user);
     refresh();
     return { status: "success", message: "Computer disconnected" };
   });

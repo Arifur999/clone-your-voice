@@ -4,6 +4,7 @@ import type { TextKey } from "./i18n/text";
 export const WELCOME_PAGE = "/welcome";
 export const LEARNING_VIDEO = `${WELCOME_PAGE}#video`;
 export const SOURCE_URL = "https://github.com/Arifur999/clone-your-voice";
+export const OWNER = { name: "Arifur999", url: "https://github.com/Arifur999" };
 
 // The parts of the learning video, in their order. Where each one starts is in welcomeMedia.json.
 export const CHAPTERS = [

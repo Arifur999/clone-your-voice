@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { encodeWav } from "@/lib/audio/wav";
-import { changeTempo, cutRecording, getSeconds, toMp3 } from "./ffmpeg.services";
+import { changeTempo, cutRecording, getSeconds, mixDub, toMp3 } from "./ffmpeg.services";
 
 vi.mock("server-only", () => ({}));
 
@@ -47,6 +47,16 @@ it.skipIf(!hasFfmpeg)("cuts a recording into small parts, each in a pause", asyn
   expect(parts.reduce((sum, { seconds }) => sum + seconds, 0)).toBeCloseTo(5, 1);
   // Two minutes of it have to fit into an answer of 4.5 MB.
   expect((parts[0]!.audio.length / parts[0]!.seconds) * 120).toBeLessThan(1_500_000);
+});
+
+it.skipIf(!hasFfmpeg)("puts spoken lines at their place, also when the recording is gone", async () => {
+  const clips = [{ start: 2, tempo: 1, audio: await toMp3(wav) }];
+  const { mp3, video } = await mixDub({ source: wav, seconds: 1, keepsOriginal: true, clips });
+  expect(await getSeconds(mp3)).toBeCloseTo(3, 0);
+  expect(video).toBeNull();
+  const alone = await mixDub({ source: null, seconds: 0, keepsOriginal: true, clips });
+  expect(await getSeconds(alone.mp3)).toBeCloseTo(3, 0);
+  expect(alone).toMatchObject({ video: null, videoProblem: null });
 });
 
 // An upload like this is a list that points at another file on the computer.

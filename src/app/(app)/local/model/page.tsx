@@ -13,7 +13,7 @@ async function Models({ setup, user }: { setup: Setup; user: User }) {
   if (setup.kind === "own") return <ModelStep computer={setup.computer} studio={setup.studio} refreshMs={REFRESH_MS.own} />;
   const { computer } = setup;
   if (!computer.facts) return <NoFactsYet />;
-  return <ModelStep computer={computer.facts} studio={await readLinkedStudio(user, computer)} refreshMs={REFRESH_MS.linked} linkedName={computer.studio === "missing" ? undefined : computer.name} />;
+  return <ModelStep computer={computer.facts} studio={await readLinkedStudio(user, computer)} refreshMs={REFRESH_MS.linked} isLinked linkedName={computer.studio === "missing" ? undefined : computer.name} />;
 }
 
 export default function ModelPage() {

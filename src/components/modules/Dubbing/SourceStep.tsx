@@ -52,6 +52,7 @@ export function SourceStep({ transcribers, translators, onRead }: SourceStepProp
   const isTooBig = recording !== null && recording.size > MAX_VIDEO_BYTES;
   const isSameLanguage = from === to;
   const isListener = computer?.id === transcriberId;
+  const cannotListen = isListener && !computer.canListen;
   const isTranslator = computer?.id === translatorId && !isSameLanguage;
 
   const handleSubmit = (event: FormEvent) => {
@@ -65,7 +66,9 @@ export function SourceStep({ transcribers, translators, onRead }: SourceStepProp
     if (!isSameLanguage && translatorId !== BY_HAND) form.set("translatorId", translatorId);
     run(
       () => sendForm(readLinesAction, form),
-      ({ data }) => data && onRead({ recording, from, to, translatorId: translatorId === BY_HAND ? null : translatorId, readingProblem: null, ...data }),
+      ({ data }) =>
+        // A computer reads it later. It is on its way there, and nobody wants it twice.
+        data ? onRead({ recording, from, to, translatorId: translatorId === BY_HAND ? null : translatorId, readingProblem: null, ...data }) : setRecording(null),
     );
   };
 
@@ -121,7 +124,7 @@ export function SourceStep({ transcribers, translators, onRead }: SourceStepProp
         label={t("Read the recording")}
         pendingLabel={t(isListener ? "Sending to your computer..." : "Listening...")}
         isPending={isPending}
-        disabled={!recording || isTooBig}
+        disabled={!recording || isTooBig || cannotListen}
       />
     </form>
   );

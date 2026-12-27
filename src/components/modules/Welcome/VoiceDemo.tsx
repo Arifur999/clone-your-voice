@@ -17,12 +17,7 @@ const CLIPS: Clip[] = [
   { name: "clone", title: "A typed text, in the same voice" },
 ];
 
-interface ClipPlayerProps extends Clip {
-  // Only one of them is heard at a time.
-  onPlay: (audio: HTMLAudioElement) => void;
-}
-
-function ClipPlayer({ name, title, onPlay }: ClipPlayerProps) {
+function ClipPlayer({ name, title }: Clip) {
   const t = useT();
   const { language } = useLanguage();
   const { text, peaks } = WELCOME_MEDIA[language][name];
@@ -64,10 +59,7 @@ function ClipPlayer({ name, title, onPlay }: ClipPlayerProps) {
         ref={audio}
         src={`/learn/${name}-${language}.mp3`}
         preload="none"
-        onPlay={(event) => {
-          setIsPlaying(true);
-          onPlay(event.currentTarget);
-        }}
+        onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onEnded={() => setHeard(0)}
         onTimeUpdate={({ currentTarget: { currentTime, duration } }) => setHeard(duration ? currentTime / duration : 0)}
@@ -80,17 +72,11 @@ function ClipPlayer({ name, title, onPlay }: ClipPlayerProps) {
 export function VoiceDemo() {
   const t = useT();
   const { language } = useLanguage();
-  const playing = useRef<HTMLAudioElement>(null);
-
-  const stopOther = (audio: HTMLAudioElement) => {
-    if (playing.current !== audio) playing.current?.pause();
-    playing.current = audio;
-  };
 
   return (
     <section aria-label={t("Listen to an example")} className="space-y-10 border-y py-10">
       {CLIPS.map((clip) => (
-        <ClipPlayer key={`${clip.name}-${language}`} {...clip} onPlay={stopOther} />
+        <ClipPlayer key={`${clip.name}-${language}`} {...clip} />
       ))}
       <p className="text-sm text-muted-foreground">
         {t("A computer made both voices, so no real person is heard here. The second one comes from OmniVoice, a free model that can run on your computer.")}

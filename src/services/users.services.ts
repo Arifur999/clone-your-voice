@@ -8,7 +8,7 @@ import { toLoginName } from "@/lib/userName";
 import { z } from "@/lib/zod";
 import type { User, UserSummary } from "@/types/user.types";
 import { recordUserRemoved } from "./budget.services";
-import { leavePlace } from "./linkedComputer.services";
+import { findComputer, forgetWake, leavePlace } from "./linkedComputer.services";
 import { storage } from "./storage";
 import { userKey } from "./userFolder";
 
@@ -165,7 +165,9 @@ export const removeUser = async (id: string) => {
   const user = (await readUsers()).find((item) => item.id === id);
   if (!user) return;
   await changeUsers((users) => users.filter((item) => item.id !== id));
+  const computer = await findComputer(toUser(user));
   await storage.removeFolder(userKey(toUser(user)));
   await recordUserRemoved(toUser(user));
   await leavePlace(toUser(user));
+  if (computer) await forgetWake(computer.id);
 };

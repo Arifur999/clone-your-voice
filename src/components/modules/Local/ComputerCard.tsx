@@ -55,7 +55,7 @@ export function ComputerCard({ computer: given, hasDetails = false }: ComputerCa
             <DeleteButton
               label={t("Disconnect")}
               title={t("Disconnect {name}?", { name: computer.name })}
-              consequence={t("This website can no longer use it. Nothing on the computer is deleted, and you can connect it again at any time.")}
+              consequence={t("This website can no longer use it, and what it is still working on is cancelled. Nothing on the computer is deleted, and you can connect it again at any time.")}
               action={unlinkComputerAction}
               icon={<Unlink aria-hidden="true" />}
             />

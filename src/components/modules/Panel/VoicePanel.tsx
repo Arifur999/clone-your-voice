@@ -20,6 +20,7 @@ import { useEngine } from "@/hooks/useEngine";
 import { useShowNewAudio } from "@/hooks/useShowNewAudio";
 import type { PreparedClip } from "@/lib/audio/prepareClip";
 import { isOpen } from "@/lib/computer/isOpen";
+import { freeName } from "@/lib/freeName";
 import type { AppText } from "@/lib/i18n/text";
 import { CLIP_SECONDS, MAX_TEXT_LENGTH } from "@/lib/limits";
 import { PROVIDERS } from "@/lib/providers/catalog";
@@ -77,7 +78,8 @@ export function VoicePanel({ workspaces, start, samples, lastAudio }: VoicePanel
   const [readyId, setReadyId] = useState(start.voiceId);
   const [clip, setClip] = useState<PreparedClip | null>(null);
   const [isKept, setIsKept] = useState(true);
-  const [name, setName] = useState(() => t("My voice"));
+  const [typedName, setName] = useState<string | null>(null);
+  const name = typedName ?? freeName(t("My voice"), samples.map((saved) => saved.name));
   const [isAllowed, setIsAllowed] = useState(false);
   const [consent, setConsent] = useState<Consent | null>(null);
   const [isAskingConsent, setIsAskingConsent] = useState(false);
@@ -123,6 +125,7 @@ export function VoicePanel({ workspaces, start, samples, lastAudio }: VoicePanel
   const handleKind = (next: VoiceKind) => {
     setKind(next);
     handleClip(null);
+    setName(null);
     // So that a voice nobody decided about is there again.
     setShownJobId(undefined);
   };

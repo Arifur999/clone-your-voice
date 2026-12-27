@@ -28,9 +28,12 @@ export async function proxy(request: NextRequest) {
   if (SIGNED_OUT_PAGES.includes(pathname)) {
     return user ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next();
   }
-  if (pathname.startsWith("/api/")) return user ? NextResponse.next() : NextResponse.json({ message: "Sign in first" }, { status: 401 });
-  // A Server Action checks the login itself, and tells the open page what is wrong.
-  if (request.headers.has("next-action")) return NextResponse.next();
+  if (pathname.startsWith("/api/")) {
+    if (!user) return NextResponse.json({ message: "Sign in first" }, { status: 401 });
+    return user.mustAgree ? NextResponse.json({ message: "Agree to the terms first" }, { status: 403 }) : NextResponse.next();
+  }
+  // A Server Action checks the login and the terms itself, and tells the open page what is wrong.
+  if (request.method === "POST" && request.headers.has("next-action")) return NextResponse.next();
   if (!user) return sendTo(pathname === "/" && !isInWindowsApp(request) ? WELCOME_PAGE : "/login", request);
   return user.mustAgree && pathname !== AGREE_PAGE ? sendTo(AGREE_PAGE, request) : NextResponse.next();
 }

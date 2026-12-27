@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useT } from "@/components/shared/Language";
 import { HELPER, HELPER_FILE } from "@/lib/computer/helperVersion";
-import { SOURCE_URL } from "@/lib/welcome";
+import { TERMS_PAGE } from "@/lib/terms";
+import { OWNER, SOURCE_URL } from "@/lib/welcome";
 import { APP_MEGABYTES, DownloadButton } from "./DownloadButton";
 
 const SIGNPATH = "SignPath Foundation";
@@ -24,7 +26,8 @@ export function AboutTheApp() {
         <dt>{t("Signature")}</dt>
         <dd>{HELPER.signedBy ? t("Signed by {name}", { name: HELPER.signedBy }) : t("Not signed yet")}</dd>
         <dt>{"SHA-256"}</dt>
-        <dd className="font-mono text-sm break-all">{HELPER.sha256}</dd>
+        {/* In capitals, as PowerShell writes it */}
+        <dd className="font-mono text-sm break-all">{HELPER.sha256.toUpperCase()}</dd>
       </dl>
       <div className="space-y-2">
         <h3 className="font-semibold">{t("When Windows warns you")}</h3>
@@ -42,7 +45,16 @@ export function AboutTheApp() {
             {t("See the source code on GitHub")}
           </a>
         </p>
-        {/* SignPath asks for exactly this sentence, with these links. */}
+        {/* SignPath asks for these roles and the privacy policy, and for exactly the sentence below. */}
+        <p>
+          {t("Reviews the code and approves every new version:")}{" "}
+          <a href={OWNER.url} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-4">
+            {OWNER.name}
+          </a>
+        </p>
+        <Link href={TERMS_PAGE} className="inline-block font-medium underline underline-offset-4">
+          {t("Terms and privacy")}
+        </Link>
         {HELPER.signedBy === SIGNPATH && (
           <p lang="en">
             {"Free code signing provided by "}

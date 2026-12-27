@@ -9,7 +9,7 @@ Two things to know first:
 
 ## Free: SignPath Foundation
 
-For open source projects. The publisher that Windows shows is then "SignPath Foundation". They ask for proof that people already use the project (downloads, stars, articles), so a new one can be refused. Read [their terms](https://signpath.org/terms) before you apply.
+For open source projects. The publisher that Windows shows is then "SignPath Foundation". They ask for proof that people already use the project (downloads, stars, articles), so a new one can be refused. Read [their terms](https://signpath.org/terms) before you apply. The welcome page already has the "Code signing policy" that they ask for.
 
 1. Apply at [signpath.org/apply](https://signpath.org/apply):
    - Repository: `https://github.com/Arifur999/clone-your-voice`
@@ -17,7 +17,7 @@ For open source projects. The publisher that Windows shows is then "SignPath Fou
    - Privacy policy: `https://clone-your-voice.vercel.app/terms`
    - Tagline: Speak any text in your own voice, on your own Windows computer.
    - Build system: GitHub Actions
-2. When they accept, make a project there with the slug `clone-your-voice`, the signing policy `release-signing`, and this artifact configuration:
+2. When they accept, add the predefined trusted build system **GitHub.com** to your organization there. Then make a project with that build system, the slug `clone-your-voice`, the signing policy `release-signing`, and this artifact configuration:
 
    ```xml
    <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
@@ -32,8 +32,8 @@ For open source projects. The publisher that Windows shows is then "SignPath Fou
    </artifact-configuration>
    ```
 
-3. On GitHub, under **Settings > Secrets and variables > Actions**, add the secret `SIGNPATH_API_TOKEN` and the variable `SIGNPATH_ORGANIZATION_ID`.
-4. Under **Actions > Windows app**, press **Run workflow**, and approve the request on SignPath within an hour. The signed app is then committed, and Vercel puts it online.
+3. Give the user of your API token the role of submitter in that signing policy. On GitHub, under **Settings > Secrets and variables > Actions**, add the secret `SIGNPATH_API_TOKEN` and the variable `SIGNPATH_ORGANIZATION_ID`.
+4. Under **Actions > Windows app**, press **Run workflow** on `main`, and approve the request on SignPath within an hour. The signed app is then committed, and Vercel puts it online.
 
 ## Paid: a certificate in your own name
 

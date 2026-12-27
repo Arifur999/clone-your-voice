@@ -1,12 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { toDubLines } from "@/lib/dub/toDubLines";
 import { describeStop } from "@/lib/describeStop";
 import type { AppText } from "@/lib/i18n/text";
 import { LANGUAGE_CODES, type LanguageCode } from "@/lib/languages";
 import { MAX_DUB_SECONDS, MAX_LISTENING_SECONDS, SPEED } from "@/lib/limits";
 import { z } from "@/lib/zod";
 import type { ComputerJob } from "@/types/computer.types";
-import type { Connection, DubDraft, DubLine, HeardText, TimedText, TimedTranscript } from "@/types/tts.types";
+import type { Connection, DubDraft, DubLine, HeardText, Recorded, TimedText, TimedTranscript } from "@/types/tts.types";
 import type { User } from "@/types/user.types";
 import { addJob, dubLinesSchema, isTooOld, readOutput, readQueue, readResult, saveResult, saveSound, toJob, type Job } from "./computerQueue.services";
 import { transcriptSchema, type Step } from "./computerSteps.services";
@@ -15,7 +16,7 @@ import { assertShorter, LINES_PER_TRANSLATION, toLines, translateDraft, withTran
 import { cutRecording } from "./ffmpeg.services";
 import { ProviderError } from "./providers/http";
 import { toTimed } from "./providers/openaiTranscript";
-import { keepUpload } from "./uploads.services";
+import { keepUpload, UPLOAD_GONE } from "./uploads.services";
 
 // What is said in a recording, written down by a linked computer: as a text, or as the lines for
 // a dub.
@@ -131,8 +132,9 @@ const saveDraft = async (user: User, waiting: ComputerJob, job: Job, reading: Re
 
   if (!planned) {
     const heard = await readHeard(user, waiting, job);
-    if (heard.length === 0 || !stoppedBy) return false;
-    await save({ lines: toLines(joinTranscripts(heard)), translationProblem: null, readingProblem: describeRest(heard, reading, stoppedBy) });
+    const transcript = joinTranscripts(heard);
+    if (!stoppedBy || toDubLines(transcript).length === 0) return false;
+    await save({ lines: toLines(transcript), translationProblem: null, readingProblem: describeRest(heard, reading, stoppedBy) });
     return true;
   }
   if (translatorId === job.connectionId && from !== to) {
@@ -163,22 +165,41 @@ const draftSchema = z.object({
 
 const isReady = ({ isFinished, makes }: ComputerJob, wanted: ComputerJob["makes"]) => isFinished && makes === wanted;
 
-// The newest one first.
+// The newest one first, here and below.
 export const listHeardTexts = async (user: User): Promise<HeardText[]> => {
   const jobs = (await readQueue(user)).filter((job) => isReady(job, "text")).reverse();
   const results = await Promise.all(jobs.map(async ({ id, text: name }) => ({ id, name, ...textSchema.safeParse(await readResult(user, id)).data })));
   return results.filter((result): result is HeardText => result.text !== undefined);
 };
 
+// Those whose recording is still there.
+export const listDrafts = async (user: User): Promise<Recorded[]> =>
+  (await readQueue(user))
+    .filter((job) => isReady(job, "lines") && !isTooOld(job))
+    .map(({ id, text: name }) => ({ id, name }))
+    .reverse();
+
+// What the user corrected in one of them.
+export const correctText = async (user: User, id: string, text: string) => {
+  if (!(await readQueue(user)).some((job) => job.id === id && isReady(job, "text"))) throw new ProviderError("This text was deleted.");
+  await saveResult(user, id, { ...textSchema.parse(await readResult(user, id)), text });
+};
+
 const findDraft = async (user: User, id: string) => {
   const job = (await readQueue(user)).find((item) => item.id === id && isReady(item, "lines"));
-  if (!job?.recordingId || isTooOld(job)) throw new ProviderError("The uploaded file is no longer there. Choose it again.");
+  if (!job?.recordingId || isTooOld(job)) throw new ProviderError(UPLOAD_GONE);
   return { name: job.text, recordingId: job.recordingId };
 };
 
 export const readDraft = async (user: User, id: string): Promise<DubDraft> => {
   const { name } = await findDraft(user, id);
   return { recording: { draftId: id, name }, ...draftSchema.parse(await readResult(user, id)) };
+};
+
+export const correctLines = async (user: User, id: string, corrected: Omit<DubLine, "start" | "end">[]) => {
+  await findDraft(user, id);
+  const draft = draftSchema.parse(await readResult(user, id));
+  await saveResult(user, id, { ...draft, lines: draft.lines.map((line, index) => ({ ...line, ...corrected[index] })) });
 };
 
 // How to open the recording that the lines belong to.

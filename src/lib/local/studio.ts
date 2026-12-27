@@ -70,6 +70,10 @@ export const isDownloading = (studio: Studio) =>
 
 export const isDownloaded = (studio: Studio, modelId: string) => studio.isRunning && studio.models[modelId]?.step === "ready";
 
+// True when a model can speak that is not in the lists of the app yet.
+export const hasNewModel = (studio: Studio) =>
+  studio.isRunning && Object.entries(studio.models).some(([id, { step }]) => step === "ready" && !studio.terms[id] && !studio.inUse.includes(id));
+
 // The downloaded model that the app speaks with, once somebody agreed to its terms.
 export const findChosen = (studio: Studio) =>
   studio.isRunning ? studio.inUse.find((id) => studio.models[id]?.step === "ready" && !studio.terms[id]) : undefined;

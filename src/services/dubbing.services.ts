@@ -112,7 +112,8 @@ export const readLines = async ({ recording, transcriber, ...languages }: ReadLi
 };
 
 interface SpokenDub {
-  source: Buffer;
+  // Null when it is gone. Then only the lines are saved.
+  source: Buffer | null;
   // Of the source.
   seconds: number;
   lines: { start: number; text: string; voice: Pick<Voice, "id" | "name">; audio: Buffer }[];

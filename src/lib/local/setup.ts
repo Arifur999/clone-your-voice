@@ -25,7 +25,7 @@ export const SETUP_STEPS = {
     href: "/local/listening",
     label: "Cloning",
     title: "Get ready to clone",
-    description: "One more model, which writes down what your voice sample says. Without it a voice cannot be cloned.",
+    description: "One more model, which writes down what is said in a recording. Cloning, speech to text and dubbing need it.",
   },
   files: {
     href: "/local/files",

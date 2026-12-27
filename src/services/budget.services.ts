@@ -66,5 +66,15 @@ export const recordSave = change;
 
 export const recordRemoval = async (user: User, bytes: number) => change(user, { files: 0, bytes: -bytes });
 
-// The files stay counted, because they were saved this month.
-export const recordUserRemoved = async (user: User) => change(user, { files: 0, bytes: -Infinity });
+// The files stay counted, because they were saved this month, but no longer under this user's id.
+const REMOVED = "removed";
+
+export const recordUserRemoved = async (user: User) => {
+  if (!IS_CLOUD) return;
+  await storage.changeJson(KEY, (saved) => {
+    const { month, files, bytes } = toUsage(saved);
+    const { [user.id]: saves = 0, ...otherFiles } = files;
+    const { [user.id]: _space, ...otherBytes } = bytes;
+    return { month, files: { ...otherFiles, [REMOVED]: (files[REMOVED] ?? 0) + saves }, bytes: otherBytes };
+  });
+};

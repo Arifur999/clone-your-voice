@@ -10,7 +10,10 @@ vi.mock("@/app/_actions/upload.actions", () => ({
 
 const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
 vi.stubGlobal("fetch", fetchMock);
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.clearAllMocks();
+});
 
 const action = vi.fn(async (): Promise<ActionResult> => ({ status: "success", message: "Audio ready" }));
 const formWith = (file: File) => {
@@ -34,6 +37,14 @@ it("uploads a big file once, and then only says which one it is", async () => {
   await sendForm(action, formWith(file));
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(sentFields()).toEqual({ language: "bn", "uploaded:audio": JSON.stringify({ id: "the-id", name: "big.mp4", type: "video/mp4" }) });
+});
+
+it("uploads it again when the first one may be gone soon", async () => {
+  const file = big();
+  await sendForm(action, formWith(file));
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 13 * 60 * 60_000 });
+  await sendForm(action, formWith(file));
+  expect(fetchMock).toHaveBeenCalledTimes(2);
 });
 
 it("does not run the action when the upload fails", async () => {

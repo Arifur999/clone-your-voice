@@ -47,7 +47,7 @@ export function EngineFields({ engine, isCloning = false }: EngineFieldsProps) {
     return (
       <div className="@container space-y-5">
         <div className={GRID}>
-          <ApiModelFields choice={engine.choice} />
+          <ApiModelFields choice={engine.choice} hasComputer={engine.computer !== undefined} />
         </div>
         {computer}
         <NoModelYet isCloning={isCloning} />
@@ -58,7 +58,7 @@ export function EngineFields({ engine, isCloning = false }: EngineFieldsProps) {
   return (
     <div className="@container space-y-5">
       <div className={GRID}>
-        <ApiModelFields choice={engine.choice} />
+        <ApiModelFields choice={engine.choice} hasComputer={engine.computer !== undefined} />
         <LanguageSelect value={engine.language} onChange={engine.setLanguage} />
         <Field
           id="speed"

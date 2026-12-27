@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth";
 import { pageTitle } from "@/lib/i18n/server";
 import { pickStart } from "@/lib/tts/pickStart";
 import { withSamples } from "@/lib/tts/withSamples";
+import { listDrafts } from "@/services/computerReadings.services";
 import { listSpeakers, listWorkers, readComputerView } from "@/services/computerStudio.services";
 import { listGenerations } from "@/services/generations.services";
 
@@ -16,12 +17,13 @@ export const generateMetadata = pageTitle("Dubbing");
 
 async function Dubbing() {
   const user = await requireUser();
-  const [workspaces, transcribers, translators, generations, computer] = await Promise.all([
+  const [workspaces, transcribers, translators, generations, computer, drafts] = await Promise.all([
     listSpeakers(user),
     listWorkers(user, "transcribe"),
     listWorkers(user, "translate"),
     listGenerations(user),
     readComputerView(user),
+    listDrafts(user),
   ]);
 
   return (
@@ -35,6 +37,7 @@ async function Dubbing() {
             start={pickStart(workspaces, generations)}
             transcribers={transcribers}
             translators={translators}
+            drafts={drafts}
           />
         </LinkedComputerProvider>
       )}

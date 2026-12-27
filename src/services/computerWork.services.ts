@@ -8,7 +8,24 @@ import type { User } from "@/types/user.types";
 import { toTask } from "./computerCalls.services";
 import { saveDub } from "./computerDubs.services";
 import { addClonedVoice } from "./computerLists.services";
-import { changeQueue, NOT_SAVED, readJob, readQueue, readSound, removeJob, removeWorkFiles, saveJob, saveOutput, saveSpokenPart, updateEntry, type Job } from "./computerQueue.services";
+import {
+  changeQueue,
+  describeLoss,
+  isCutOff,
+  isTooOld,
+  readJob,
+  readQueue,
+  readSound,
+  RECORDING_TOO_OLD,
+  removeJob,
+  removeResult,
+  removeWorkFiles,
+  saveJob,
+  saveOutput,
+  saveSpokenPart,
+  updateEntry,
+  type Job,
+} from "./computerQueue.services";
 import { planLines, saveReading } from "./computerReadings.services";
 import { saveSpoken } from "./computerSpeech.services";
 import { readAnswer, toRequest, type Step } from "./computerSteps.services";
@@ -30,10 +47,15 @@ export const isStepId = (id: string) => STEP_ID.test(id);
 export const nextStep = async (user: User, waiting: ComputerJob, busy: string[]): Promise<HelperTask | null> => {
   const id = `${waiting.id}_${waiting.done}`;
   if (busy.includes(id)) return null;
+  // Nothing more is made for a recording that is gone.
+  if (isTooOld(waiting)) {
+    await stopJob(user, waiting, RECORDING_TOO_OLD);
+    return null;
+  }
   const job = await readJob(user, waiting.id);
   const step = job?.steps[waiting.done];
   if (!job || !step) {
-    await stopJob(user, waiting, NOT_SAVED);
+    await stopJob(user, waiting, describeLoss(waiting));
     return null;
   }
   const { path, ...request } = await toRequest(step, {
@@ -54,13 +76,17 @@ const showProblem = async (user: User, job: ComputerJob, problem: AppText) => {
 const keepForUser = async (user: User, job: ComputerJob) => {
   await updateEntry(user, job.id, { isFinished: true, problem: null });
   await removeWorkFiles(user, job);
+  // It may have been cancelled while it was saved.
+  if (!(await readQueue(user)).some(({ id }) => id === job.id)) await removeResult(user, job.id);
 };
 
 // Saves what is made. `stoppedBy` is why the rest is missing, and null when nothing is.
 const endJob = async (user: User, waiting: ComputerJob, stoppedBy: AppText | null) => {
   const job = await readJob(user, waiting.id);
-  if (!job) return showProblem(user, waiting, stoppedBy ?? NOT_SAVED);
+  if (!job) return showProblem(user, waiting, stoppedBy ?? describeLoss(waiting));
   if (job.reading) {
+    // Lines are of no use without their recording.
+    if (isTooOld(waiting)) return showProblem(user, waiting, RECORDING_TOO_OLD);
     const isSaved = await saveReading(user, waiting, job, job.reading, stoppedBy);
     return isSaved ? keepForUser(user, waiting) : showProblem(user, waiting, stoppedBy ?? "No speech was found in that audio");
   }
@@ -76,26 +102,50 @@ const endJob = async (user: User, waiting: ComputerJob, stoppedBy: AppText | nul
   return removeJob(user, waiting.id);
 };
 
-const trySaving = async (user: User, job: ComputerJob, stoppedBy: AppText | null) => {
+const describeError = (error: unknown, job: ComputerJob) => {
+  logger.error("Work of a computer could not be saved", { reason: error instanceof Error ? error.message : "unknown" });
+  return error instanceof ProviderError ? error.text : describeLoss(job);
+};
+
+const trySaving = async (user: User, job: ComputerJob) => {
   try {
-    await endJob(user, job, stoppedBy);
+    await endJob(user, job, job.stoppedBy);
   } catch (error) {
-    logger.error("Work of a computer could not be saved", { reason: error instanceof Error ? error.message : "unknown" });
-    await showProblem(user, job, error instanceof ProviderError ? error.text : NOT_SAVED);
+    const problem = describeError(error, job);
+    // The storage may work again a moment later, so what is made is not thrown away yet.
+    const mayTryAgain = !(error instanceof ProviderError) && !job.isSecondTry;
+    await (mayTryAgain ? updateEntry(user, job.id, { savingAt: 0 }) : showProblem(user, job, problem));
   }
 };
 
-export const stopJob = async (user: User, job: ComputerJob, reason: AppText) => {
-  let isMine = false;
-  // Saving may take a while, and meanwhile the computer goes on asking.
+// Saving may take a while, and meanwhile the computer and the page go on asking. So only one of
+// them gets the job, and the others get null.
+const takeToSave = async (user: User, id: string, isFree: (job: ComputerJob) => boolean, about: Partial<ComputerJob>): Promise<ComputerJob | null> => {
+  let taken: ComputerJob | null = null;
   await changeQueue(user, (jobs) => {
-    isMine = jobs.some((item) => item.id === job.id && isOpen(item) && item.savingAt === null);
-    return isMine ? jobs.map((item) => (item.id === job.id ? { ...item, savingAt: Date.now() } : item)) : null;
+    const job = jobs.find((item) => item.id === id && isOpen(item) && isFree(item));
+    const changed = job && { ...job, ...about, savingAt: Date.now() };
+    taken = changed ?? null;
+    return changed ? jobs.map((item) => (item.id === id ? changed : item)) : null;
   });
-  if (!isMine) return;
-  await trySaving(user, job, reason);
+  return taken;
+};
+
+// Saves what is made until now.
+export const stopJob = async (user: User, { id, done }: ComputerJob, stoppedBy: AppText) => {
+  const job = await takeToSave(user, id, (item) => item.savingAt === null && item.done === done, { stoppedBy });
+  if (!job) return;
+  await trySaving(user, job);
   // The voice or the model may have been deleted there.
   await outdateLists(user);
+};
+
+// Once more for what could not be put together, or not in the time that Vercel gives.
+export const saveAgain = async (user: User, jobs: ComputerJob[]) => {
+  for (const { id } of jobs.filter(isCutOff)) {
+    const job = await takeToSave(user, id, isCutOff, { isSecondTry: true });
+    if (job) await trySaving(user, job);
+  }
 };
 
 // ---- The answer to a step
@@ -167,9 +217,9 @@ export const saveStepAnswer = async (user: User, taskId: string, answer: HelperA
       return isMine ? jobs.map((item) => (isNext(item) ? after : item)) : null;
     });
     if (isCancelled) await removeWorkFiles(user, after);
-    if (isMine && isDone) await trySaving(user, after, null);
+    if (isMine && isDone) await trySaving(user, after);
   } catch (error) {
-    logger.error("Work of a computer could not be saved", { reason: error instanceof Error ? error.message : "unknown" });
-    await showProblem(user, waiting, error instanceof ProviderError ? error.text : NOT_SAVED);
+    // Something was wrong with this answer. The ones before it are saved.
+    await stopJob(user, waiting, describeError(error, waiting));
   }
 };

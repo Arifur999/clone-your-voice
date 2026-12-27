@@ -3,12 +3,12 @@
 import { refresh } from "next/cache";
 import type { TextKey } from "@/lib/i18n/text";
 import { LANGUAGE_CODES } from "@/lib/languages";
-import { MAX_DUB_LINES, MAX_VIDEO_BYTES, PIECE_LENGTH } from "@/lib/limits";
+import { MAX_DUB_LINES, MAX_TEXT_LENGTH, MAX_VIDEO_BYTES, PIECE_LENGTH } from "@/lib/limits";
 import { describeResult, runAction, runFormAction } from "@/lib/runAction";
 import { uploadedFile } from "@/lib/uploadedFile";
 import { z } from "@/lib/zod";
 import { queueDub } from "@/services/computerDubs.services";
-import { findDraftRecording, queueLines, readDraft } from "@/services/computerReadings.services";
+import { correctLines, findDraftRecording, queueLines, readDraft } from "@/services/computerReadings.services";
 import { getSpeaker, turnOnStudio } from "@/services/computerStudio.services";
 import { makeDub, readLines, translateLines, type ReadLinesResult } from "@/services/dubbing.services";
 import { loadSpeechSetup, speechSetupSchema, voiceIdSchema } from "@/services/speechSetup.services";
@@ -52,6 +52,19 @@ export const readDraftAction = async (id: string): Promise<ActionResult<DubDraft
     message: "Lines ready to check",
     data: await readDraft(user, draftId),
   }));
+
+// A line may be too long to speak for a while, until the user has shortened it.
+const correctedText = z.string().max(MAX_TEXT_LENGTH);
+const correctedSchema = z.object({
+  id: z.uuid(),
+  lines: z.array(z.object({ speaker: z.number().int().min(1), text: correctedText, translation: correctedText, translatedText: correctedText.nullable() })).max(MAX_DUB_LINES),
+});
+
+export const correctLinesAction = async (values: unknown): Promise<ActionResult> =>
+  runAction(correctedSchema, values, "The lines could not be saved.", async ({ id, lines }, user) => {
+    await correctLines(user, id, lines);
+    return { status: "success", message: "Saved" };
+  });
 
 const lineTextSchema = z.string().trim().max(PIECE_LENGTH, "Keep every line under {maximum} characters." satisfies TextKey);
 

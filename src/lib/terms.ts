@@ -31,9 +31,9 @@ export const TERMS: { title: AppText; points: AppText[] }[] = [
     points: [
       "Your name, your API keys (encrypted), and your password only as a code that cannot be turned back into it.",
       "The audio and video you made with their texts, what your computer wrote down from recordings, your list of voices, and the voice samples that you chose to keep.",
-      "Any other recording is deleted within two days after the work with it is done.",
-      "Of a computer you connected: its name, processor, memory, graphics card and free space, its list of voices, and the names of the folders you chose.",
-      "Your internet address for about a day, to stop people who guess passwords.",
+      "Any other recording is deleted within two days after the work with it is done, or together with the lines that you still check for a dub.",
+      "Of a computer you connected: its name, system, processor, memory, graphics card and free space, the version of the app on it, its lists of voices and models, and the names of the folders you chose.",
+      "Your internet address for about a day, to stop people who guess passwords. It is deleted when the next person signs in after that.",
       "Two cookies: one keeps you signed in, the other remembers your language. There are no ads, and nobody is followed.",
     ],
   },

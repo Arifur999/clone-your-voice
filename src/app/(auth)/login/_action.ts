@@ -5,6 +5,7 @@ import { startSession } from "@/lib/auth";
 import type { AppText } from "@/lib/i18n/text";
 import { NEXT_PAGE, toNextPage } from "@/lib/nextPage";
 import { PASSWORD_LENGTH } from "@/lib/password";
+import { AGREE_PAGE } from "@/lib/terms";
 import { toLoginName } from "@/lib/userName";
 import { z } from "@/lib/zod";
 import { forgetTries, getVisitor, takeTry } from "@/services/throttle.services";
@@ -26,5 +27,6 @@ export const loginAction = async (_previous: AppText | null, formData: FormData)
 
   await forgetTries("login", who);
   await startSession(user);
-  redirect(toNextPage(formData.get(NEXT_PAGE)));
+  const next = toNextPage(formData.get(NEXT_PAGE));
+  redirect(user.mustAgree ? `${AGREE_PAGE}?${NEXT_PAGE}=${encodeURIComponent(next)}` : next);
 };

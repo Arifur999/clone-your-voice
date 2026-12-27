@@ -1,7 +1,8 @@
-import { findByToken, unlinkComputer } from "@/services/linkedComputer.services";
+import { disconnectComputer } from "@/services/computerStudio.services";
+import { findByToken } from "@/services/linkedComputer.services";
 
 export async function POST(request: Request) {
   const linked = await findByToken(request.headers.get("authorization"));
-  if (linked) await unlinkComputer(linked.user);
+  if (linked) await disconnectComputer(linked.user);
   return new Response(null, { status: 204 });
 }

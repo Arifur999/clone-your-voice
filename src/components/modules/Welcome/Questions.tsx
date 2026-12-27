@@ -12,11 +12,11 @@ const QUESTIONS: { question: AppText; answer: AppText }[] = [
   { question: "Whose voice may I clone?", answer: "Only clone your own voice, or the voice of somebody who has clearly allowed it." },
   {
     question: "Who can reach my computer?",
-    answer: "Only you, with your account. You choose the folders yourself, and their recordings can be opened but not changed or deleted.",
+    answer: "Only you, with your account. You choose the folders yourself, and their recordings can be opened but not changed or deleted. Everything goes through this website, so the person who runs it could technically do the same.",
   },
   {
     question: "What if my computer is off?",
-    answer: "Then the work waits, and is done when the computer is on with the app open. With a voice API you do not need the computer.",
+    answer: "Then the work waits, and is done when the computer is on with the app open. Only a recording for a dub is deleted after one day. With a voice API you do not need the computer.",
   },
   {
     question: "Do my texts and recordings stay on my computer?",

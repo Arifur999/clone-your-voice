@@ -1,11 +1,12 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import type { AppText } from "@/lib/i18n/text";
 import { joinMp3 } from "@/lib/tts/joinMp3";
 import type { ComputerJob } from "@/types/computer.types";
 import type { User } from "@/types/user.types";
 import type { DubLine, Voice } from "@/types/tts.types";
 import { assertRoom } from "./budget.services";
-import { addJob, readSpokenPart, toJob, toSpeakSteps, type Job, type JobSetup, type SavedWork } from "./computerQueue.services";
+import { addJob, readSpokenPart, RECORDING_TOO_OLD, toJob, toSpeakSteps, type Job, type JobSetup, type SavedWork } from "./computerQueue.services";
 import { saveSpokenDub } from "./dubbing.services";
 import { getSeconds } from "./ffmpeg.services";
 import { ProviderError } from "./providers/http";
@@ -47,20 +48,32 @@ const readSpokenLines = async (user: User, { id, done }: ComputerJob, { lines, d
   return spoken;
 };
 
+// Null when it was deleted in the meantime.
+const readSource = async (user: User, recordingId: string | null) => {
+  if (!recordingId) return null;
+  try {
+    return Buffer.from(await (await openUpload(user, recordingId)).arrayBuffer());
+  } catch (error) {
+    if (error instanceof ProviderError) return null;
+    throw error;
+  }
+};
+
+const ONLY_SOUND: AppText = { key: "Only the sound could be made. {reason}", values: { reason: { text: RECORDING_TOO_OLD } } };
+
 export const saveDub = async (user: User, waiting: ComputerJob, job: Job): Promise<SavedWork> => {
   const lines = await readSpokenLines(user, waiting, job);
   const total = job.lines.length;
   if (lines.length === 0) return { made: 0, total, problem: null };
-  if (!waiting.recordingId) throw new ProviderError("The uploaded file is no longer there. Choose it again.");
 
-  const source = Buffer.from(await (await openUpload(user, waiting.recordingId)).arrayBuffer());
+  const source = await readSource(user, waiting.recordingId);
   const { videoProblem } = await saveSpokenDub(user, {
     source,
-    seconds: await getSeconds(source),
+    seconds: source ? await getSeconds(source) : 0,
     lines,
     connection: { id: job.connectionId, name: job.connectionName },
     modelId: job.options.modelId,
     keepsOriginal: job.dub?.keepsOriginal ?? false,
   });
-  return { made: lines.length, total, problem: videoProblem };
+  return { made: lines.length, total, problem: source ? videoProblem : ONLY_SOUND };
 };

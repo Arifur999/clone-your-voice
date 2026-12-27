@@ -8,7 +8,8 @@ import { TERMS_PAGE } from "@/lib/terms";
 
 export function AgreeField() {
   const t = useT();
-  // React empties a form after its action, and nobody has to agree twice.
+  // React sets a form back after its action, and nobody has to agree twice. That goes by the
+  // default, so this must not be `checked`.
   const [isOn, setIsOn] = useState(false);
 
   return (
@@ -17,7 +18,7 @@ export function AgreeField() {
         <input
           type="checkbox"
           name={AGREE_FIELD}
-          checked={isOn}
+          defaultChecked={isOn}
           onChange={(event) => setIsOn(event.target.checked)}
           required
           className="mt-0.5 size-4 shrink-0 accent-primary"

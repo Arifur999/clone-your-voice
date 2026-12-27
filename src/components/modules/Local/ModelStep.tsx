@@ -1,11 +1,12 @@
 "use client";
 
 import { useT } from "@/components/shared/Language";
+import { useNewLists } from "@/hooks/useNewLists";
 import { useRefreshWhile } from "@/hooks/useRefreshWhile";
 import type { Computer } from "@/lib/local/computer";
 import { rateModels, recommendModel } from "@/lib/local/fit";
 import { localModel } from "@/lib/local/models";
-import { findChosen, isDownloaded, isDownloading, type Studio } from "@/lib/local/studio";
+import { findChosen, hasNewModel, isDownloaded, isDownloading, type Studio } from "@/lib/local/studio";
 import { ComputerFacts } from "./ComputerFacts";
 import { Done } from "./Done";
 import { ModelButton } from "./ModelButton";
@@ -21,10 +22,17 @@ export interface ModelStepProps {
   refreshMs: number;
 }
 
+interface VoiceModelStepProps extends ModelStepProps {
+  isLinked?: boolean;
+  // Of the linked computer, when VoiceStudio can be opened there.
+  linkedName?: string;
+}
+
 // The computer, the model that fits it best, and all the others.
-export function ModelStep({ computer, studio, refreshMs, linkedName }: ModelStepProps & { linkedName?: string }) {
+export function ModelStep({ computer, studio, refreshMs, isLinked = false, linkedName }: VoiceModelStepProps) {
   const t = useT();
   useRefreshWhile(isDownloading(studio), refreshMs);
+  useNewLists(isLinked && hasNewModel(studio));
 
   const rated = rateModels(computer);
   const recommended = recommendModel(rated);

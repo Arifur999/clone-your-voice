@@ -38,7 +38,7 @@ export function DubLineEditor({ number, line, script: { from, to }, speakerCount
     <li className="space-y-2 rounded-lg border p-3">
       <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
         <span className="tabular-nums">
-          {t("{start} to {end}", { start: formatTime(line.start), end: formatTime(line.end) })}
+          {t("{start} to {end}", { start: formatTime(line.start), end: formatTime(Math.ceil(line.end)) })}
         </span>
         {/* A native select, because there can be hundreds of lines. */}
         <select

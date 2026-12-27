@@ -4,13 +4,19 @@ import { useT } from "@/components/shared/Language";
 import { OptionSelect } from "@/components/shared/OptionSelect";
 import type { ApiChoice } from "@/hooks/useApiChoice";
 
-export function ApiModelFields({ choice: { apis, api, model, setApiId, setModelId } }: { choice: ApiChoice }) {
+interface ApiModelFieldsProps {
+  choice: ApiChoice;
+  // True when a linked computer is one of them.
+  hasComputer?: boolean;
+}
+
+export function ApiModelFields({ choice: { apis, api, model, setApiId, setModelId }, hasComputer = false }: ApiModelFieldsProps) {
   const t = useT();
   if (!api) return null;
 
   return (
     <>
-      <OptionSelect id="api" label={t("API")} value={api.id} options={apis.map(({ id, name }) => ({ value: id, label: name }))} onChange={setApiId} />
+      <OptionSelect id="api" label={t(hasComputer ? "Computer or API" : "API")} value={api.id} options={apis.map(({ id, name }) => ({ value: id, label: name }))} onChange={setApiId} />
       {model && (
         <OptionSelect
           id="model"

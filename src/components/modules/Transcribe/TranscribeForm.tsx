@@ -29,6 +29,7 @@ export function TranscribeForm({ apis }: { apis: { id: string; name: string }[] 
   const computer = useLinkedComputer();
   const isOnComputer = computer?.id === connectionId;
 
+  const cannotListen = isOnComputer && !computer.canListen;
   const isTooBig = audio !== null && audio.size > MAX_UPLOAD_BYTES;
 
   const handleSubmit = (event: FormEvent) => {
@@ -40,7 +41,11 @@ export function TranscribeForm({ apis }: { apis: { id: string; name: string }[] 
     form.set("audio", audio);
     run(
       () => sendForm(transcribeAction, form),
-      (result) => setText(result.data ?? ""),
+      (result) => {
+        setText(result.data ?? "");
+        // It is on its way, and nobody wants it twice.
+        if (isOnComputer) setAudio(null);
+      },
     );
   };
 
@@ -53,7 +58,7 @@ export function TranscribeForm({ apis }: { apis: { id: string; name: string }[] 
           <FileNote file={audio} maxBytes={MAX_UPLOAD_BYTES} emptyText={t("Any audio file up to {megabytes} MB.", { megabytes: MAX_UPLOAD_BYTES / 1024 / 1024 })} />
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <OptionSelect id="transcribe-api" label={t("API")} value={connectionId} options={apis.map(({ id, name }) => ({ value: id, label: name }))} onChange={setConnectionId} />
+          <OptionSelect id="transcribe-api" label={t(computer ? "Computer or API" : "API")} value={connectionId} options={apis.map(({ id, name }) => ({ value: id, label: name }))} onChange={setConnectionId} />
           <LanguageSelect value={language} onChange={setLanguage} />
         </div>
         {isOnComputer && (
@@ -63,7 +68,7 @@ export function TranscribeForm({ apis }: { apis: { id: string; name: string }[] 
         )}
         {computer && <ComputerStatus computer={computer} isChosen={isOnComputer} listensFor="This needs a speech-to-text model on your computer." />}
         {problem && <Message isError>{t(problem.message)}</Message>}
-        <SubmitButton label={t("Turn into text")} pendingLabel={t(isOnComputer ? "Sending to your computer..." : "Listening...")} isPending={isPending} disabled={!audio || isTooBig} />
+        <SubmitButton label={t("Turn into text")} pendingLabel={t(isOnComputer ? "Sending to your computer..." : "Listening...")} isPending={isPending} disabled={!audio || isTooBig || cannotListen} />
       </form>
 
       {/* Another text begins again with what was heard. */}

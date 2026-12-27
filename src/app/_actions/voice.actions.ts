@@ -8,7 +8,7 @@ import { runAction, runFormAction } from "@/lib/runAction";
 import { uploadedFile } from "@/lib/uploadedFile";
 import { z } from "@/lib/zod";
 import { removeVoice } from "@/services/computerLists.services";
-import { queueText } from "@/services/computerReadings.services";
+import { correctText, queueText } from "@/services/computerReadings.services";
 import { forgetNewVoice, queueClone } from "@/services/computerSpeech.services";
 import { getSpeaker } from "@/services/computerStudio.services";
 import { getConnection } from "@/services/connections.services";
@@ -131,4 +131,10 @@ export const transcribeAction = async (form: FormData): Promise<ActionResult<str
     }
     const text = await providerMethod(connection, "transcribe")(connection, input);
     return { status: "success", message: text ? "Text ready" : "No speech was found in that audio", data: text };
+  });
+
+export const correctTextAction = async (values: unknown): Promise<ActionResult> =>
+  runAction(z.object({ id: z.uuid(), text: z.string().max(500_000) }), values, "The text could not be saved.", async ({ id, text }, user) => {
+    await correctText(user, id, text);
+    return { status: "success", message: "Saved" };
   });

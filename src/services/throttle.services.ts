@@ -9,7 +9,9 @@ import { storage } from "./storage";
 const MINUTE = 60_000;
 export const LIMITS = {
   login: { tries: 5, ms: MINUTE },
+  // Accounts, and how often the form is sent for one, because a name may be taken.
   signUp: { tries: 5, ms: 24 * 60 * MINUTE },
+  signUpForm: { tries: 20, ms: 10 * MINUTE },
   link: { tries: 10, ms: 10 * MINUTE },
 };
 
@@ -37,6 +39,14 @@ export const takeTry = async (kind: keyof typeof LIMITS, who: string): Promise<b
   });
   return isAllowed;
 };
+
+// For one that came to nothing, so that it does not count.
+export const returnTry = async (kind: keyof typeof LIMITS, who: string) =>
+  storage.changeJson(KEY, (saved) => {
+    const tries = triesSchema.safeParse(saved).data ?? {};
+    const mine = tries[`${kind} ${who}`];
+    return mine ? { ...tries, [`${kind} ${who}`]: { ...mine, count: Math.max(0, mine.count - 1) } } : null;
+  });
 
 export const forgetTries = async (kind: keyof typeof LIMITS, who: string) =>
   storage.changeJson(KEY, (saved) => {

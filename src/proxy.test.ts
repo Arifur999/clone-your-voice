@@ -9,8 +9,8 @@ const SITE = "https://voice.example";
 const WINDOWS_APP = { "sec-ch-ua": '"Chromium";v="143", "Microsoft Edge WebView2";v="143", "Not A(Brand";v="24"' };
 
 // Where somebody lands who opens a page: the page itself, or the one they are sent to.
-const open = async (page: string, headers: Record<string, string> = {}) => {
-  const answer = await proxy(new NextRequest(`${SITE}${page}`, { headers }));
+const open = async (page: string, headers: Record<string, string> = {}, method = "GET") => {
+  const answer = await proxy(new NextRequest(`${SITE}${page}`, { headers, method }));
   return answer.headers.get("location")?.replace(SITE, "") ?? (answer.status === 200 ? page : answer.status);
 };
 
@@ -35,6 +35,14 @@ it("opens the app for who is signed in, after the terms", async () => {
   findUserByToken.mockResolvedValue({ mustAgree: false });
   expect(await open("/")).toBe("/");
   expect(await open("/login")).toBe("/");
+  expect(await open("/api/computer")).toBe("/api/computer");
   findUserByToken.mockResolvedValue({ mustAgree: true });
   expect(await open("/")).toBe("/agree");
+  expect(await open("/api/computer")).toBe(403);
+});
+
+it("lets an action answer by itself, and no page that only looks like one", async () => {
+  findUserByToken.mockResolvedValue({ mustAgree: true });
+  expect(await open("/voices", { "next-action": "x" }, "POST")).toBe("/voices");
+  expect(await open("/voices", { "next-action": "x" })).toBe("/agree?next=%2Fvoices");
 });

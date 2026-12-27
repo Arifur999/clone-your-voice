@@ -1,5 +1,5 @@
-// Runs on Vercel before `next build` (see vercel.json): makes the database table, and adds
-// ffmpeg, which Vercel does not have.
+// Runs on Vercel before `next build` (see vercel.json): makes the database table, adds ffmpeg,
+// which Vercel does not have, and checks the Windows app that the website offers.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmod, copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -49,4 +49,12 @@ const addFfmpeg = async () => {
   console.log(`${version}, ${Math.round(sizes.reduce((sum, size) => sum + size, 0) / 1e6)} MB`);
 };
 
+// The website tells people this checksum, so it must never be that of another file.
+const checkWindowsApp = async () => {
+  const { sha256 } = JSON.parse(await readFile("src/lib/computer/helperFile.json", "utf8"));
+  const found = createHash("sha256").update(await readFile("public/Voice-TTS.exe")).digest("hex");
+  if (found !== sha256) throw new Error("public/Voice-TTS.exe does not fit src/lib/computer/helperFile.json. Commit both together.");
+};
+
+await checkWindowsApp();
 await Promise.all([prepareDatabase(), addFfmpeg()]);
