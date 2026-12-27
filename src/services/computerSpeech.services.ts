@@ -1,36 +1,40 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { isOpen } from "@/lib/computer/isOpen";
 import type { AppText } from "@/lib/i18n/text";
 import { LANGUAGE_CODES } from "@/lib/languages";
 import { logger } from "@/lib/logger";
-import { describeProviderError } from "@/lib/providers/providerError";
 import { splitText } from "@/lib/tts/splitText";
 import { z } from "@/lib/zod";
 import type { HelperAnswer, HelperTask, SpeechJob } from "@/types/computer.types";
 import type { Connection, SpeechOptions } from "@/types/tts.types";
 import type { User } from "@/types/user.types";
 import { assertRoom } from "./budget.services";
+import { toTask } from "./computerCalls.services";
+import { addClonedVoice } from "./computerLists.services";
+import { FIRST_CLONE_STEP, readAnswer, speakerSchema, stepSchema, toRequest, type Step } from "./computerSteps.services";
 import { checkTools, toMp3 } from "./ffmpeg.services";
 import { atTempo, saveSpeech } from "./generations.services";
 import { wakeComputer } from "./linkedComputer.services";
 import { ProviderError } from "./providers/http";
-import { speechRequest } from "./providers/voicestudio";
+import { toSample } from "./providers/voicestudio";
 import type { SpokenLine } from "./speakPieces.services";
 import { storage } from "./storage";
 import { userKey } from "./userFolder";
 
-// Speech made on a linked computer. It may take many minutes there, so it does not belong to one
-// request: the text waits in a queue, the computer fetches it piece by piece, and the finished
-// audio appears in the history, also when the page is closed.
+// Speech and new voices made on a linked computer. That may take many minutes there, so it does
+// not belong to one request: a job waits in a queue, the computer fetches it step by step, and
+// the finished audio appears in the history, also when the page is closed.
 
 const MAX_JOBS = 5;
 // Short enough that the sound of a piece fits in what Vercel lets a computer send.
 const PIECE_LENGTH = 400;
 const TITLE_LENGTH = 120;
-// A slow computer may need many minutes for one piece.
-const TIMEOUT_SECONDS = 30 * 60;
+// A slow computer may need many minutes for one step.
+const TIMEOUT_MS = 30 * 60_000;
 
-const lineSchema = z.object({ voice: z.object({ id: z.string(), name: z.string() }), text: z.string() });
+const lineSchema = z.object({ voice: speakerSchema, text: z.string() });
+type Line = z.infer<typeof lineSchema>;
 const jobSchema = z.object({
   kind: z.enum(["speech", "dialogue"]),
   connectionId: z.string(),
@@ -38,16 +42,30 @@ const jobSchema = z.object({
   options: z.object({ modelId: z.string(), language: z.enum(LANGUAGE_CODES), speed: z.number() }),
   tempo: z.number(),
   lines: z.array(lineSchema),
-  pieces: z.array(lineSchema),
+  steps: z.array(stepSchema),
 });
 type Job = z.infer<typeof jobSchema>;
 
 // The queue is read every second, so it only holds what the screen shows. The texts are apart.
-const queueSchema = z.array(z.object({ id: z.uuid(), text: z.string(), done: z.number(), total: z.number(), problem: z.custom<AppText>().nullable() }));
+const queueSchema = z.array(
+  z.object({
+    id: z.uuid(),
+    text: z.string(),
+    done: z.number(),
+    total: z.number(),
+    problem: z.custom<AppText>().nullable(),
+    clone: z.object({ name: z.string(), voiceId: z.string().nullable() }).nullable().default(null),
+    isFinished: z.boolean().default(false),
+  }),
+);
 
 const queueKey = (user: User) => userKey(user, "speech-queue.json");
 const jobKey = (user: User, id: string) => userKey(user, "speech-jobs", `${z.uuid().parse(id)}.json`);
+const sampleKey = (user: User, id: string) => userKey(user, "speech-jobs", `${z.uuid().parse(id)}-sample.json`);
 const partKey = (user: User, id: string, index: number) => userKey(user, "speech-parts", `${z.uuid().parse(id)}-${index}.json`);
+
+const saveBytes = async (key: string, bytes: Buffer) => storage.changeJson(key, () => bytes.toString("base64"));
+const readBytes = async (key: string) => Buffer.from(z.string().parse(await storage.readJson(key)), "base64");
 
 const toQueue = (saved: unknown): SpeechJob[] => queueSchema.safeParse(saved).data ?? [];
 export const readQueue = async (user: User) => toQueue(await storage.readJson(queueKey(user)));
@@ -56,30 +74,29 @@ const changeQueue = async (user: User, change: (jobs: SpeechJob[]) => SpeechJob[
   storage.changeJson(queueKey(user), (saved) => change(toQueue(saved)));
 
 const removeFiles = async (user: User, { id, total }: Pick<SpeechJob, "id" | "total">) =>
-  storage.remove(jobKey(user, id), ...Array.from({ length: total }, (_, index) => partKey(user, id, index)));
+  storage.remove(jobKey(user, id), sampleKey(user, id), ...Array.from({ length: total }, (_, index) => partKey(user, id, index)));
 
-interface QueueInput {
-  kind: Job["kind"];
+export const findWaiting = (jobs: SpeechJob[]) => jobs.find(isOpen);
+
+// ---- Adding a job
+
+interface Setup {
   connection: Connection;
   options: SpeechOptions;
   tempo: number;
-  lines: SpokenLine[];
 }
 
-export const queueSpeech = async (user: User, { kind, connection, options, tempo, lines }: QueueInput) => {
-  await assertRoom(user);
-  await checkTools();
-  const short = lines.map(({ voice: { id, name }, text }) => ({ voice: { id, name }, text }));
-  const pieces = short.flatMap(({ voice, text }) => splitText(text, PIECE_LENGTH).map((piece) => ({ voice, text: piece })));
-  const id = randomUUID();
-  const job: Job = { kind, connectionId: connection.id, connectionName: connection.name, options, tempo, lines: short, pieces };
-  const entry: SpeechJob = { id, text: short.map(({ text }) => text).join(" ").slice(0, TITLE_LENGTH), done: 0, total: pieces.length, problem: null };
+const toSpeakSteps = (lines: Line[]): Step[] =>
+  lines.flatMap(({ voice, text }) => splitText(text, PIECE_LENGTH).map((piece) => ({ do: "speak" as const, voice, text: piece })));
 
+const addJob = async (user: User, { id, text, clone }: Pick<SpeechJob, "id" | "text" | "clone">, job: Job) => {
+  const entry: SpeechJob = { id, text: text.slice(0, TITLE_LENGTH), done: 0, total: job.steps.length, problem: null, clone, isFinished: false };
   await storage.changeJson(jobKey(user, id), () => job);
   let isFull = false;
   await changeQueue(user, (jobs) => {
-    isFull = jobs.filter(({ problem }) => !problem).length >= MAX_JOBS;
-    return isFull ? null : [...jobs, entry];
+    isFull = jobs.filter(isOpen).length >= MAX_JOBS;
+    // The screen only shows the newest voice, or why it failed.
+    return isFull ? null : [...jobs.filter((job) => !(clone && job.clone) || isOpen(job)), entry];
   });
   if (isFull) {
     await removeFiles(user, entry);
@@ -89,6 +106,36 @@ export const queueSpeech = async (user: User, { kind, connection, options, tempo
   await wakeComputer(user, "start");
 };
 
+export const queueSpeech = async (user: User, { kind, connection, options, tempo, lines: spoken }: Setup & { kind: Job["kind"]; lines: SpokenLine[] }) => {
+  await assertRoom(user);
+  await checkTools();
+  const lines = spoken.map(({ voice: { id, name }, text }) => ({ voice: { id, name }, text }));
+  const entry = { id: randomUUID(), text: lines.map(({ text }) => text).join(" "), clone: null };
+  await addJob(user, entry, { kind, connectionId: connection.id, connectionName: connection.name, options, tempo, lines, steps: toSpeakSteps(lines) });
+};
+
+interface CloneInput extends Setup {
+  name: string;
+  clip: File;
+  // Spoken in the new voice. May be empty.
+  text: string;
+}
+
+export const queueClone = async (user: User, { connection, options, tempo, name, clip, text }: CloneInput) => {
+  await assertRoom(user);
+  await checkTools();
+  const sample = await toSample(clip);
+  const id = randomUUID();
+  await saveBytes(sampleKey(user, id), sample);
+  // The computer gives the voice its id.
+  const lines = text ? [{ voice: { id: "", name }, text }] : [];
+  await addJob(
+    user,
+    { id, text: name, clone: { name, voiceId: null } },
+    { kind: "speech", connectionId: connection.id, connectionName: connection.name, options, tempo, lines, steps: [FIRST_CLONE_STEP, ...toSpeakSteps(lines)] },
+  );
+};
+
 export const cancelSpeech = async (user: User, id: string) => {
   const job = (await readQueue(user)).find((item) => item.id === id);
   if (!job) return;
@@ -96,93 +143,116 @@ export const cancelSpeech = async (user: User, id: string) => {
   await removeFiles(user, job);
 };
 
-export const findWaiting = (jobs: SpeechJob[]) => jobs.find(({ problem }) => !problem);
+// Once a new voice is saved or deleted, the clone page does not have to show it again.
+export const forgetNewVoice = async (user: User, voiceId: string) =>
+  changeQueue(user, (jobs) => {
+    const others = jobs.filter(({ isFinished, clone }) => !(isFinished && clone?.voiceId === voiceId));
+    return others.length < jobs.length ? others : null;
+  });
 
-const PIECE_ID = /^([0-9a-f-]{36})_(\d+)$/;
+// ---- Working on it
+
+const STEP_ID = /^([0-9a-f-]{36})_(\d+)$/;
+export const isStepId = (id: string) => STEP_ID.test(id);
 const readJob = async (user: User, id: string) => jobSchema.safeParse(await storage.readJson(jobKey(user, id))).data;
 
-// The next piece, unless the computer is already making it.
-export const nextPiece = async (user: User, waiting: SpeechJob, busy: string[]): Promise<HelperTask | null> => {
+// The next step, unless the computer is already doing it.
+export const nextStep = async (user: User, waiting: SpeechJob, busy: string[]): Promise<HelperTask | null> => {
   const id = `${waiting.id}_${waiting.done}`;
   if (busy.includes(id)) return null;
   const job = await readJob(user, waiting.id);
-  const piece = job?.pieces[waiting.done];
-  if (!job || !piece) {
+  const step = job?.steps[waiting.done];
+  if (!job || !step) {
     await stopJob(user, waiting, "The audio could not be generated or saved.");
     return null;
   }
-  // FLAC loses nothing and is half the size of WAV.
-  const request = speechRequest({ ...job.options, text: piece.text, voiceId: piece.voice.id }, "flac");
-  return { id, method: "POST", path: request.path, type: "application/json", body: Buffer.from(JSON.stringify(request.body)).toString("base64"), timeoutSeconds: TIMEOUT_SECONDS };
+  const { path, ...request } = await toRequest(step, {
+    options: job.options,
+    name: waiting.clone?.name ?? "",
+    readSample: async () => readBytes(sampleKey(user, waiting.id)),
+  });
+  return { id, ...(await toTask(path, { ...request, timeoutMs: TIMEOUT_MS })) };
 };
 
-const readParts = async (user: User, id: string, count: number) => {
-  const parts: Buffer[] = [];
-  // One by one, because together they may be more than the database sends at once.
-  for (let index = 0; index < count; index += 1) parts.push(Buffer.from(z.string().parse(await storage.readJson(partKey(user, id, index))), "base64"));
-  return parts;
-};
-
-// Saves the pieces that are finished as one audio.
-const saveParts = async (user: User, { id, done, total }: SpeechJob) => {
+// Saves the pieces that are spoken as one audio, and answers how many of them there are.
+const saveSpoken = async (user: User, { id, done }: SpeechJob) => {
   const job = await readJob(user, id);
-  if (!job || done === 0) return;
-  await saveSpeech(user, { ...job, modelId: job.options.modelId, lines: done === total ? job.lines : job.pieces.slice(0, done), audio: await readParts(user, id, done) });
+  const pieces = (job?.steps ?? []).flatMap((step, index) => (step.do === "speak" ? [{ voice: step.voice, text: step.text, index }] : []));
+  const spoken = pieces.filter(({ index }) => index < done);
+  if (job && spoken.length > 0) {
+    const audio: Buffer[] = [];
+    // One by one, because together they may be more than the database sends at once.
+    for (const { index } of spoken) audio.push(await readBytes(partKey(user, id, index)));
+    await saveSpeech(user, { ...job, modelId: job.options.modelId, lines: spoken.length === pieces.length ? job.lines : spoken, audio });
+  }
+  return { spoken: spoken.length, pieces: pieces.length };
 };
 
-export const stopJob = async (user: User, job: SpeechJob, reason: AppText) => {
-  await saveParts(user, job);
-  const problem: AppText =
-    job.done === 0 ? reason : { key: "Stopped after part {done} of {total}: {reason} The finished part is saved below.", values: { done: job.done, total: job.total, reason: { text: reason } } };
+const showProblem = async (user: User, job: SpeechJob, problem: AppText) => {
   await changeQueue(user, (jobs) => jobs.map((item) => (item.id === job.id ? { ...item, problem } : item)));
   await removeFiles(user, job);
 };
 
-const describeFailure = ({ status, problem, body }: HelperAnswer): AppText => {
-  if (problem === "timeout") return { key: "{api} took too long to answer.", values: { api: "VoiceStudio" } };
-  if (problem === "too-large") return "One part of the audio was too big to send. Use shorter sentences.";
-  if (!status) return "VoiceStudio stopped while it was speaking. Its model may be too big for this computer.";
-  let details: unknown = null;
-  try {
-    details = JSON.parse(body.toString("utf8"));
-  } catch {
-    // Not every error comes with an explanation.
-  }
-  return describeProviderError("VoiceStudio", status, details, true);
+export const stopJob = async (user: User, job: SpeechJob, reason: AppText) => {
+  const { spoken, pieces } = await saveSpoken(user, job);
+  await showProblem(
+    user,
+    job,
+    spoken === 0 ? reason : { key: "Stopped after part {done} of {total}: {reason} The finished part is saved below.", values: { done: spoken, total: pieces, reason: { text: reason } } },
+  );
 };
 
-export const isPieceId = (id: string) => PIECE_ID.test(id);
+const finishJob = async (user: User, job: SpeechJob) => {
+  await saveSpoken(user, job);
+  await changeQueue(user, (jobs) => (job.clone ? jobs.map((item) => (item.id === job.id ? { ...item, isFinished: true } : item)) : jobs.filter((item) => item.id !== job.id)));
+  await removeFiles(user, job);
+};
 
-// An answer may come twice, or after the text was cancelled. Only the piece that is next counts.
-export const savePieceAnswer = async (user: User, taskId: string, answer: HelperAnswer) => {
-  const [, id, number] = taskId.match(PIECE_ID) ?? [];
+// Puts in what an answer brought: more steps, and the voice that the pieces are spoken with.
+const applyResult = (job: Job, index: number, next: Step[], voiceId: string | undefined): Job => {
+  const nameVoice = <T extends { voice: Line["voice"] }>(item: T): T => (voiceId ? { ...item, voice: { ...item.voice, id: voiceId } } : item);
+  return {
+    ...job,
+    lines: job.lines.map(nameVoice),
+    steps: [...job.steps.slice(0, index + 1), ...next, ...job.steps.slice(index + 1).map((step) => (step.do === "speak" ? nameVoice(step) : step))],
+  };
+};
+
+// An answer may come twice, or after the job was cancelled. Only the step that is next counts.
+export const saveStepAnswer = async (user: User, taskId: string, answer: HelperAnswer) => {
+  const [, id, number] = taskId.match(STEP_ID) ?? [];
   const index = Number(number);
-  const isNext = (item: SpeechJob) => item.id === id && item.done === index && !item.problem;
+  const isNext = (item: SpeechJob) => item.id === id && item.done === index && isOpen(item);
   const waiting = (await readQueue(user)).find(isNext);
   if (!waiting) return;
 
   try {
-    if (answer.status !== 200) return await stopJob(user, waiting, describeFailure(answer));
     const job = await readJob(user, waiting.id);
-    if (!job) return;
-    const mp3 = await atTempo(await toMp3(answer.body), job.tempo);
-    await storage.changeJson(partKey(user, waiting.id, index), () => mp3.toString("base64"));
+    const step = job?.steps[index];
+    if (!job || !step) return;
+    const result = readAnswer(step, answer);
+    if ("problem" in result) return await stopJob(user, waiting, result.problem);
+
+    const { next = [], voiceId } = result;
+    if (step.do === "speak") await saveBytes(partKey(user, waiting.id, index), await atTempo(await toMp3(answer.body), job.tempo));
+    if (voiceId && waiting.clone) await addClonedVoice(user, { id: voiceId, name: waiting.clone.name });
+    // The same answer that came a moment earlier may have changed the steps already.
+    const isApplied = job.steps.length !== waiting.total;
+    const changed = isApplied ? job : applyResult(job, index, next, voiceId);
+    if (next.length > 0 || voiceId) await storage.changeJson(jobKey(user, waiting.id), () => changed);
+
+    const after: SpeechJob = { ...waiting, done: index + 1, total: changed.steps.length, clone: waiting.clone && { ...waiting.clone, voiceId: voiceId ?? waiting.clone.voiceId } };
     let isMine = false;
+    let isCancelled = false;
     await changeQueue(user, (jobs) => {
       isMine = jobs.some(isNext);
-      return isMine ? jobs.map((item) => (isNext(item) ? { ...item, done: index + 1 } : item)) : null;
+      isCancelled = !jobs.some((item) => item.id === waiting.id);
+      return isMine ? jobs.map((item) => (isNext(item) ? after : item)) : null;
     });
-    // Cancelled in the meantime.
-    if (!isMine) await storage.remove(partKey(user, waiting.id, index));
-    if (!isMine || index + 1 < waiting.total) return;
-
-    await saveParts(user, { ...waiting, done: waiting.total });
-    await changeQueue(user, (jobs) => jobs.filter((item) => item.id !== waiting.id));
-    await removeFiles(user, waiting);
+    if (isCancelled) await removeFiles(user, after);
+    if (isMine && after.done === after.total) await finishJob(user, after);
   } catch (error) {
-    logger.error("Speech from a computer could not be saved", { reason: error instanceof Error ? error.message : "unknown" });
-    const problem: AppText = error instanceof ProviderError ? error.text : "The audio could not be generated or saved.";
-    await changeQueue(user, (jobs) => jobs.map((item) => (item.id === waiting.id ? { ...item, problem } : item)));
-    await removeFiles(user, waiting);
+    logger.error("Work of a computer could not be saved", { reason: error instanceof Error ? error.message : "unknown" });
+    await showProblem(user, waiting, error instanceof ProviderError ? error.text : "The audio could not be generated or saved.");
   }
 };

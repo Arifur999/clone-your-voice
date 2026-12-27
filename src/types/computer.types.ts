@@ -8,15 +8,19 @@ export const STUDIO_POWERS = ["on", "starting", "off", "missing", "broken"] as c
 export type StudioPower = (typeof STUDIO_POWERS)[number];
 export type StudioCommand = "start" | "stop";
 
-// Speech that a computer still has to make.
+// Speech or a new voice that a computer still has to make.
 export interface SpeechJob {
   id: string;
-  // The start of the text.
+  // The start of the text, or the name of the new voice.
   text: string;
   done: number;
   total: number;
   // Why it stopped. Null while it waits or runs.
   problem: AppText | null;
+  // Set when it makes a voice first. The id is there once the computer has made it.
+  clone: { name: string; voiceId: string | null } | null;
+  // Only a new voice stays in the list when it is finished, until something is decided about it.
+  isFinished: boolean;
 }
 
 // What the browser sees of a linked computer.
@@ -34,6 +38,8 @@ export interface ComputerView {
   jobs: SpeechJob[];
   // False when its voices and models should be asked again.
   hasFreshLists: boolean;
+  // False when it has no speech-to-text model, which cloning needs.
+  canListen: boolean;
 }
 
 // ---- Between this app and the helper

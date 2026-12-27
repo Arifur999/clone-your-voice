@@ -3,12 +3,17 @@
 import { refresh } from "next/cache";
 import type { TextKey } from "@/lib/i18n/text";
 import { LANGUAGE_CODES } from "@/lib/languages";
+import { MAX_TEXT_LENGTH } from "@/lib/limits";
 import { runAction, runFormAction } from "@/lib/runAction";
 import { uploadedFile } from "@/lib/uploadedFile";
 import { z } from "@/lib/zod";
+import { removeVoice } from "@/services/computerLists.services";
+import { forgetNewVoice, queueClone } from "@/services/computerSpeech.services";
+import { getSpeaker } from "@/services/computerStudio.services";
 import { getConnection } from "@/services/connections.services";
 import { providerMethod } from "@/services/providers";
 import { forgetVoice, saveVoice } from "@/services/savedVoices.services";
+import { loadSpeechSetup, speechSetupSchema } from "@/services/speechSetup.services";
 import type { ActionResult, ClonedVoice } from "@/types/tts.types";
 
 const voiceName = z
@@ -38,19 +43,36 @@ export const cloneVoiceAction = async (form: FormData): Promise<ActionResult<Clo
     };
   });
 
+const computerCloneSchema = speechSetupSchema.extend({
+  ...cloneSchema.pick({ name: true, clip: true, hasConsent: true }).shape,
+  // Without a text only the voice is made.
+  text: z.string().trim().max(MAX_TEXT_LENGTH, "Keep the text under {maximum} characters." satisfies TextKey),
+});
+
+// A linked computer makes the voice and speaks the text by itself, also when the page is closed.
+export const cloneOnComputerAction = async (form: FormData): Promise<ActionResult> =>
+  runFormAction(computerCloneSchema, form, "The voice could not be cloned.", async ({ name, clip, text, connectionId, modelId, language, speed }, user) => {
+    const { connection, options, tempo } = await loadSpeechSetup(user, { connectionId, modelId, language, speed }, []);
+    if (!connection.relay) return { status: "error", message: "No computer is linked. Link one on the page On your computer." };
+    await queueClone(user, { connection, options, tempo, name, clip, text });
+    refresh();
+    return { status: "success", message: "Sent to your computer. The voice appears below when it is ready." };
+  });
+
 const voiceSchema = z.object({ connectionId: z.uuid(), voiceId: z.string().min(1).max(200) });
 
 export const saveVoiceAction = async (values: unknown): Promise<ActionResult> =>
   runAction(voiceSchema.extend({ name: voiceName }), values, "The voice could not be saved.", async ({ connectionId, ...voice }, user) => {
-    const { provider } = await getConnection(user, connectionId);
+    const { provider, relay } = await getSpeaker(user, connectionId);
     await saveVoice(user, { ...voice, provider });
+    if (relay) await forgetNewVoice(user, voice.voiceId);
     refresh();
     return { status: "success", message: "Voice saved" };
   });
 
 export const forgetVoiceAction = async (values: unknown): Promise<ActionResult> =>
   runAction(voiceSchema, values, "The voice could not be saved.", async ({ connectionId, voiceId }, user) => {
-    const { provider } = await getConnection(user, connectionId);
+    const { provider } = await getSpeaker(user, connectionId);
     await forgetVoice(user, { provider, voiceId });
     refresh();
     return { status: "success", message: "Removed from saved voices" };
@@ -58,9 +80,13 @@ export const forgetVoiceAction = async (values: unknown): Promise<ActionResult> 
 
 export const deleteVoiceAction = async (values: unknown): Promise<ActionResult> =>
   runAction(voiceSchema, values, "The voice could not be deleted.", async ({ connectionId, voiceId }, user) => {
-    const connection = await getConnection(user, connectionId);
+    const connection = await getSpeaker(user, connectionId);
     await providerMethod(connection, "deleteVoice")(connection, voiceId);
     await forgetVoice(user, { provider: connection.provider, voiceId });
+    if (connection.relay) {
+      await removeVoice(user, voiceId);
+      await forgetNewVoice(user, voiceId);
+    }
     refresh();
     return { status: "success", message: "Voice deleted" };
   });

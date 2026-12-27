@@ -11,18 +11,22 @@ interface OpenAiTranscript {
   segments?: Omit<TimedText, "speaker">[];
 }
 
-const requestTranscript = async (connection: Connection, { audio, language }: TranscribeInput, options: Record<string, string> = {}) => {
+export const transcriptForm = (model: string, { audio, language }: TranscribeInput, options: Record<string, string> = {}) => {
+  const form = new FormData();
+  form.set("file", audio);
+  form.set("model", model);
+  form.set("language", language);
+  for (const [name, value] of Object.entries(options)) form.set(name, value);
+  return form;
+};
+
+const requestTranscript = async (connection: Connection, input: TranscribeInput, options?: Record<string, string>) => {
   if (!connection.transcribeModel) {
     throw new ProviderError({ key: "Add a speech-to-text model to {api} in API settings first.", values: { api: connection.name } });
   }
-  const form = new FormData();
-  form.set("file", audio);
-  form.set("model", connection.transcribeModel);
-  form.set("language", language);
-  for (const [name, value] of Object.entries(options)) form.set(name, value);
   const response = await callProvider(connection, "/audio/transcriptions", {
     method: "POST",
-    body: form,
+    body: transcriptForm(connection.transcribeModel, input, options),
     timeoutMs: TIMEOUT_MS.transcribe,
   });
   return (await response.json()) as OpenAiTranscript;

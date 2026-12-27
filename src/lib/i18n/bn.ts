@@ -192,6 +192,8 @@ export const bn = {
   "Delete {name}?": "{name} মুছবেন?",
   "The voice is deleted from your {api} account and cannot be restored. Audio you already made with it stays.":
     "ভয়েসটি আপনার {api} অ্যাকাউন্ট থেকে মুছে যাবে, আর ফেরত আনা যাবে না। এটি দিয়ে আগে বানানো অডিও থাকবে।",
+  "The voice is deleted from {api} and cannot be restored. Audio you already made with it stays.":
+    "ভয়েসটি {api} থেকে মুছে যাবে, আর ফেরত আনা যাবে না। এটি দিয়ে আগে বানানো অডিও থাকবে।",
   "The voice could not be cloned.": "ভয়েসটি ক্লোন করা যায়নি।",
   "{name} is ready to use": "{name} ব্যবহারের জন্য তৈরি",
   "{name} is being prepared": "{name} প্রস্তুত হচ্ছে",
@@ -358,8 +360,8 @@ export const bn = {
 
   // On your computer
   "On your computer": "নিজের কম্পিউটার",
-  "Free voice models that run on your own computer. No key, no limit, and your voice stays with you.":
-    "নিজের কম্পিউটারে চলে এমন ফ্রি ভয়েস মডেল। কোনো key লাগে না, কোনো সীমা নেই, আর আপনার ভয়েস আপনার কাছেই থাকে।",
+  "Free voice models that run on your own computer. No key, no limit, and your cloned voice is kept there.":
+    "নিজের কম্পিউটারে চলে এমন ফ্রি ভয়েস মডেল। কোনো key লাগে না, কোনো সীমা নেই, আর ক্লোন করা ভয়েস ওই কম্পিউটারেই থাকে।",
   "No key? Use a free model on your computer": "Key নেই? নিজের কম্পিউটারে ফ্রি মডেল চালান",
   "Only the owner of this app can use the models of the computer it runs on. On your own computer, run the app yourself.":
     "অ্যাপটি যে কম্পিউটারে চলছে, তার মডেল শুধু অ্যাপের মালিক ব্যবহার করতে পারেন। নিজের কম্পিউটারে চাইলে অ্যাপটি নিজে চালান।",
@@ -464,7 +466,7 @@ export const bn = {
     "কম্পিউটার চালু করে ছোট অ্যাপটি খুলুন। এখন যা পাঠাবেন, তা ততক্ষণ অপেক্ষা করবে।",
   "VoiceStudio is on and ready.": "VoiceStudio চালু আছে, কাজের জন্য তৈরি।",
   "VoiceStudio is starting. The first time it may take many minutes.": "VoiceStudio চালু হচ্ছে। প্রথমবার অনেক মিনিট লাগতে পারে।",
-  "VoiceStudio is off. It starts by itself when you generate audio.": "VoiceStudio বন্ধ আছে। অডিও বানাতে দিলে নিজেই চালু হবে।",
+  "VoiceStudio is off. It starts by itself when there is something to make.": "VoiceStudio বন্ধ আছে। কিছু বানাতে দিলে নিজেই চালু হবে।",
   "VoiceStudio is not installed there yet.": "সেখানে এখনো VoiceStudio বসানো হয়নি।",
   "VoiceStudio did not start. Open it on your computer to see what it says.": "VoiceStudio চালু হয়নি। কম্পিউটারে সেটি খুলে দেখুন কী লেখা আছে।",
   "VoiceStudio is not installed on your computer. Install it on the page On your computer.":
@@ -493,9 +495,17 @@ export const bn = {
   "This computer has no voice model yet. Download one, then it can speak your text.":
     "এই কম্পিউটারে এখনো কোনো ভয়েস মডেল নেই। একটি ডাউনলোড করলেই আপনার লেখা পড়ে শোনাবে।",
   "Choose a model": "মডেল বেছে নিন",
-  "Write text and hear it": "লেখা দিন, কথা শুনুন",
+  "This computer has no voice model yet that can clone. Download one, then it can copy your voice.":
+    "এই কম্পিউটারে এখনো ক্লোন করার মতো কোনো ভয়েস মডেল নেই। একটি ডাউনলোড করলেই আপনার ভয়েস কপি করতে পারবে।",
+  "Cloning also needs a speech-to-text model, to know what your sample says.":
+    "নমুনায় কী বলা হয়েছে তা বুঝতে ক্লোনের জন্য কথা থেকে লেখা বানানোর মডেলও লাগে।",
+  "Download it on the page On your computer": "‘নিজের কম্পিউটার’ পেজ থেকে ডাউনলোড করুন",
   "Open the page On your computer": "‘নিজের কম্পিউটার’ পেজ খুলুন",
   "Sent to your computer. The audio appears below when it is ready.": "আপনার কম্পিউটারে পাঠানো হয়েছে। তৈরি হলে অডিও নিচে আসবে।",
+  "Sent to your computer. The voice appears below when it is ready.": "আপনার কম্পিউটারে পাঠানো হয়েছে। তৈরি হলে ভয়েস নিচে আসবে।",
+  "You may close this page. The voice is here when you come back.": "এই পেজ বন্ধ করতে পারেন। ফিরে এলে ভয়েসটি এখানেই পাবেন।",
+  "Your voice is ready": "আপনার ভয়েস তৈরি",
+  "Making your voice...": "আপনার ভয়েস বানানো হচ্ছে...",
   "Making the audio...": "অডিও বানানো হচ্ছে...",
   "Making part {part} of {total}": "{total}টির মধ্যে {part} নম্বর অংশ বানানো হচ্ছে",
   "Waiting for its turn": "অপেক্ষায় আছে",
@@ -505,8 +515,8 @@ export const bn = {
   "Your computer already has {count} texts waiting. Wait for one to finish, or cancel one.":
     "আপনার কম্পিউটারে আগে থেকেই {count}টি লেখা অপেক্ষায় আছে। একটি শেষ হতে দিন, নয়তো একটি বাতিল করুন।",
   "One part of the audio was too big to send. Use shorter sentences.": "অডিওর একটি অংশ পাঠানোর জন্য বেশি বড়। বাক্য ছোট করুন।",
-  "VoiceStudio stopped while it was speaking. Its model may be too big for this computer.":
-    "কথা বানানোর মাঝখানে VoiceStudio বন্ধ হয়ে গেছে। মডেলটি হয়তো এই কম্পিউটারের জন্য বেশি বড়।",
+  "VoiceStudio stopped while it was working. Its model may be too big for this computer.":
+    "কাজের মাঝখানে VoiceStudio বন্ধ হয়ে গেছে। মডেলটি হয়তো এই কম্পিউটারের জন্য বেশি বড়।",
 
   // The free models
   "The full version. Speaks Bangla and copies a voice from a few seconds of it.": "পুরো সংস্করণ। বাংলা বলে, আর কয়েক সেকেন্ড শুনেই ভয়েস কপি করে।",

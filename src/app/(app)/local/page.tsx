@@ -62,7 +62,7 @@ async function LocalModels() {
 export default function LocalPage() {
   return (
     <>
-      <PageHeader title="On your computer" description="Free voice models that run on your own computer. No key, no limit, and your voice stays with you." />
+      <PageHeader title="On your computer" description="Free voice models that run on your own computer. No key, no limit, and your cloned voice is kept there." />
       <Suspense fallback={<PageSkeleton />}>
         <LocalModels />
       </Suspense>

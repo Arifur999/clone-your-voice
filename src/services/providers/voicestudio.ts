@@ -1,10 +1,12 @@
 import "server-only";
-import { transcribeModelOf } from "@/lib/providers/catalog";
+import type { TextKey } from "@/lib/i18n/text";
+import type { LanguageCode } from "@/lib/languages";
 import { localModel } from "@/lib/local/models";
+import { transcribeModelOf } from "@/lib/providers/catalog";
 import type { Connection, Gender, ProviderVoice } from "@/types/tts.types";
 import { toMp3, toShortWav } from "@/services/ffmpeg.services";
 import { callProvider, jsonBody, ProviderError, readAudio, TIMEOUT_MS } from "./http";
-import { openaiCompatibleProvider } from "./openaiCompatible";
+import { openaiCompatibleProvider, transcriptForm } from "./openaiCompatible";
 import type { SpeechProvider, SynthesizeInput, TranscribeInput } from "./provider.types";
 
 // VoiceStudio, a free app that runs voice models on this computer and answers on localhost:
@@ -72,36 +74,78 @@ const voiceFields = (voiceId: string) => {
   return voice ? { model, voice } : { voice: voiceId };
 };
 
+// ---- The questions, which a linked computer gets one by one (see computerSteps.services.ts)
+
+export interface StudioRequest {
+  path: string;
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string | FormData;
+}
+
 // Each model has its own sample rate, and pieces can only be joined when they are alike, so the
 // sound comes without loss and becomes an MP3 here.
-export const speechRequest = ({ text, voiceId, modelId, language }: Omit<SynthesizeInput, "speed">, format: "wav" | "flac") => ({
+export const speechRequest = ({ text, voiceId, modelId, language }: Omit<SynthesizeInput, "speed">, format: "wav" | "flac"): StudioRequest => ({
   path: "/v1/audio/speech",
-  body: { model: modelId, input: text, language, response_format: format, ...voiceFields(voiceId) },
+  ...jsonBody({ model: modelId, input: text, language, response_format: format, ...voiceFields(voiceId) }),
 });
+
+export const toSample = async (clip: Blob) => toShortWav(Buffer.from(await clip.arrayBuffer()), SAMPLE_SECONDS);
+const sampleFile = (sample: Buffer) => new File([new Uint8Array(sample)], "sample.wav", { type: "audio/wav" });
+
+export const listenRequest = (sample: Buffer, language: LanguageCode): StudioRequest => ({
+  path: "/v1/audio/transcriptions",
+  method: "POST",
+  body: transcriptForm(transcribeModelOf({ provider: "voicestudio", transcribeModel: "" }), { audio: sampleFile(sample), language }),
+});
+
+export const profileRequest = ({ name, sample, words }: { name: string; sample: Buffer; words: string }): StudioRequest => {
+  const form = new FormData();
+  form.set("name", name);
+  form.set("kind", "clone");
+  form.set("ref_audio", sampleFile(sample));
+  form.set("ref_text", words);
+  return { path: "/profiles", method: "POST", body: form };
+};
+
+// A speech-to-text model that is downloaded there, from the answer of /models.
+export const findListeningModel = (answer: unknown) => {
+  const { models } = answer as { models: { repo_id: string; role: string; installed: boolean; engines?: string[] }[] };
+  return models.find(({ role, installed, engines }) => role === "ASR" && installed && engines?.includes("faster-whisper"))?.repo_id;
+};
+
+export const chooseListeningRequest = (modelId: string): StudioRequest => ({
+  path: "/engines/select",
+  ...jsonBody({ family: "asr", backend_id: "faster-whisper", model_id: modelId }),
+});
+
+export const NO_LISTENING_MODEL = "Download a speech-to-text model first, on the page On your computer. Cloning needs it too, to know what the sample says." satisfies TextKey;
+
+// ---- Asking them
+
+const ask = async (connection: Connection, { path, ...request }: StudioRequest, timeoutMs?: number) => callProvider(connection, path, { ...request, timeoutMs });
 
 const profilePath = (voiceId: string) => `/profiles/${encodeURIComponent(voiceId)}`;
 
 const chooseListeningModel = async (connection: Connection) => {
-  const response = await callProvider(connection, "/models", { timeoutMs: TIMEOUT_MS.clone });
-  const { models } = (await response.json()) as { models: { repo_id: string; role: string; installed: boolean; engines?: string[] }[] };
-  const downloaded = models.find(({ role, installed, engines }) => role === "ASR" && installed && engines?.includes("faster-whisper"));
-  if (!downloaded) return false;
-  await callProvider(connection, "/engines/select", jsonBody({ family: "asr", backend_id: "faster-whisper", model_id: downloaded.repo_id }));
-  return true;
+  const response = await ask(connection, { path: "/models" }, TIMEOUT_MS.clone);
+  const modelId = findListeningModel(await response.json());
+  if (!modelId) throw new ProviderError(NO_LISTENING_MODEL);
+  await ask(connection, chooseListeningRequest(modelId));
 };
 
 type ListenMethod = "transcribe" | "transcribeTimed";
 
 const listen = async <M extends ListenMethod>(connection: Connection, method: M, input: TranscribeInput) => {
   const openAi = { ...connection, baseUrl: `${connection.baseUrl.replace(/\/+$/, "")}/v1`, transcribeModel: transcribeModelOf(connection) };
-  const ask = async () => (await openaiCompatibleProvider[method]!(openAi, input)) as Awaited<ReturnType<NonNullable<SpeechProvider[M]>>>;
+  const listenOnce = async () => (await openaiCompatibleProvider[method]!(openAi, input)) as Awaited<ReturnType<NonNullable<SpeechProvider[M]>>>;
   try {
-    return await ask();
+    return await listenOnce();
   } catch (error) {
     if (!(error instanceof ProviderError) || error.httpStatus !== 409) throw error;
     // The model that is chosen there is not downloaded, but another one may be.
-    if (await chooseListeningModel(connection)) return ask();
-    throw new ProviderError("Download a speech-to-text model first, on the page On your computer. Cloning needs it too, to know what the sample says.");
+    await chooseListeningModel(connection);
+    return listenOnce();
   }
 };
 
@@ -131,8 +175,7 @@ export const voicestudioProvider: SpeechProvider = {
   },
 
   async synthesize(connection, input) {
-    const { path, body } = speechRequest(input, "wav");
-    return toMp3(await readAudio(await callProvider(connection, path, { ...jsonBody(body), timeoutMs: TIMEOUT_MS.local })));
+    return toMp3(await readAudio(await ask(connection, speechRequest(input, "wav"), TIMEOUT_MS.local)));
   },
 
   async readSample(connection, voiceId) {
@@ -140,16 +183,10 @@ export const voicestudioProvider: SpeechProvider = {
   },
 
   async cloneVoice(connection, { name, language, clip }) {
-    const sample = new File([new Uint8Array(await toShortWav(Buffer.from(await clip.arrayBuffer()), SAMPLE_SECONDS))], "sample.wav", { type: "audio/wav" });
-    const words = await listen(connection, "transcribe", { audio: sample, language });
+    const sample = await toSample(clip);
+    const words = await listen(connection, "transcribe", { audio: sampleFile(sample), language });
     if (!words.trim()) throw new ProviderError("No speech was found in that audio");
-
-    const form = new FormData();
-    form.set("name", name);
-    form.set("kind", "clone");
-    form.set("ref_audio", sample);
-    form.set("ref_text", words);
-    const response = await callProvider(connection, "/profiles", { method: "POST", body: form, timeoutMs: TIMEOUT_MS.clone });
+    const response = await ask(connection, profileRequest({ name, sample, words }), TIMEOUT_MS.clone);
     return { id: ((await response.json()) as Profile).id, isReady: true };
   },
 

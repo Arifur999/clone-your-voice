@@ -13,13 +13,13 @@ import { Button } from "@/components/ui/button";
 import { useComputer } from "@/hooks/useComputer";
 import { useQuickAction } from "@/hooks/useQuickAction";
 import { describeComputer } from "@/lib/computer/describeComputer";
+import { isOpen } from "@/lib/computer/isOpen";
 import type { ComputerView, SpeechJob } from "@/types/computer.types";
 
-const isOpen = ({ problem }: SpeechJob) => !problem;
-
-const describeProgress = ({ done, total }: SpeechJob, isNow: boolean, t: ReturnType<typeof useT>) => {
+const describeProgress = ({ done, total, clone }: SpeechJob, isNow: boolean, t: ReturnType<typeof useT>) => {
   if (!isNow) return t("Waiting for its turn");
-  return total === 1 ? t("Making the audio...") : t("Making part {part} of {total}", { part: done + 1, total });
+  if (clone && !clone.voiceId) return t("Making your voice...");
+  return total === 1 || clone ? t("Making the audio...") : t("Making part {part} of {total}", { part: done + 1, total });
 };
 
 function JobRow({ job, isNow, onRemove, isPending }: { job: SpeechJob; isNow: boolean; onRemove: () => void; isPending: boolean }) {
@@ -52,10 +52,12 @@ interface ComputerStatusProps {
   computer: ComputerView;
   // True when the form speaks with this computer.
   isChosen: boolean;
+  // Cloning needs one more model.
+  isCloning: boolean;
 }
 
-// How the linked computer is doing, and the texts it still has to speak.
-export function ComputerStatus({ computer: given, isChosen }: ComputerStatusProps) {
+// How the linked computer is doing, and what it still has to make.
+export function ComputerStatus({ computer: given, isChosen, isCloning }: ComputerStatusProps) {
   const t = useT();
   const router = useRouter();
   const { run, isPending } = useQuickAction();
@@ -67,14 +69,16 @@ export function ComputerStatus({ computer: given, isChosen }: ComputerStatusProp
       const ended = before.jobs.filter((job) => isOpen(job) && !left.includes(job.id));
       if (after && ended.length === 0) return;
       // One that stopped is still in the list, with the reason.
-      if (!isPending && after && ended.some(({ id }) => !after.jobs.some((job) => job.id === id))) toast.success(t("Audio ready"));
+      const finished = after && ended.find(({ id }) => !after.jobs.some((job) => job.id === id && job.problem));
+      if (finished && !isPending) toast.success(t(finished.clone ? "Your voice is ready" : "Audio ready"));
       router.refresh();
     },
   });
 
   // The voices and models are asked again when somebody comes back after a while.
   const hasAsked = useRef(false);
-  const isOutdated = isChosen && computer.isOnline && computer.studio === "on" && !computer.hasFreshLists;
+  const lacksListening = isCloning && !computer.canListen;
+  const isOutdated = isChosen && computer.isOnline && computer.studio === "on" && (!computer.hasFreshLists || lacksListening);
   useEffect(() => {
     if (!isOutdated || hasAsked.current) return;
     hasAsked.current = true;
@@ -84,9 +88,10 @@ export function ComputerStatus({ computer: given, isChosen }: ComputerStatusProp
     );
   }, [isOutdated, router]);
 
-  if (!isChosen && computer.jobs.length === 0) return null;
+  const jobs = computer.jobs.filter(({ isFinished }) => !isFinished);
+  if (!isChosen && jobs.length === 0) return null;
   const { connection, power } = describeComputer(computer, isSilent);
-  const now = computer.isOnline && computer.studio === "on" ? computer.jobs.find(isOpen)?.id : undefined;
+  const now = computer.isOnline && computer.studio === "on" ? jobs.find(isOpen)?.id : undefined;
 
   return (
     <div className="space-y-3 rounded-lg border p-4">
@@ -102,9 +107,14 @@ export function ComputerStatus({ computer: given, isChosen }: ComputerStatusProp
           )}
         </div>
       </div>
-      {computer.jobs.length > 0 && (
+      {isChosen && lacksListening && (
+        <Message>
+          {t("Cloning also needs a speech-to-text model, to know what your sample says.")} <Link href="/local">{t("Download it on the page On your computer")}</Link>
+        </Message>
+      )}
+      {jobs.length > 0 && (
         <ul className="space-y-3">
-          {computer.jobs.map((job) => (
+          {jobs.map((job) => (
             <JobRow key={job.id} job={job} isNow={job.id === now} isPending={isPending} onRemove={() => run(() => cancelSpeechAction(job.id))} />
           ))}
         </ul>

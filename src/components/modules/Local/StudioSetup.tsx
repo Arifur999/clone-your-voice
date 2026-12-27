@@ -12,7 +12,7 @@ import { SetupSteps } from "./SetupSteps";
 interface StudioSetupProps {
   computer: Computer;
   studio: Studio;
-  // True for the computer that a user linked, which takes longer to ask and cannot clone yet.
+  // True for the computer that a user linked, which takes longer to ask.
   isLinked?: boolean;
 }
 
@@ -34,9 +34,7 @@ export function StudioSetup({ computer, studio, isLinked = false }: StudioSetupP
   return (
     <>
       <Recommendation recommended={recommended}>
-        {recommended && (
-          <SetupSteps computer={computer} studio={studio} model={recommended.model} listening={isLinked ? null : recommendListeningModel(computer)} />
-        )}
+        {recommended && <SetupSteps computer={computer} studio={studio} model={recommended.model} listening={recommendListeningModel(computer)} />}
       </Recommendation>
       <ModelLists rated={rated} studio={studio} />
     </>

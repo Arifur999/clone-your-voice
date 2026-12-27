@@ -13,13 +13,19 @@ import type { Engine } from "@/hooks/useEngine";
 import { SPEED } from "@/lib/limits";
 import { ComputerStatus } from "./ComputerStatus";
 
-// `children` is the voice field, which only plain speech has here.
-export function EngineFields({ engine, children }: { engine: Engine; children?: ReactNode }) {
+interface EngineFieldsProps {
+  engine: Engine;
+  isCloning?: boolean;
+  // The voice field, which only plain speech has here.
+  children?: ReactNode;
+}
+
+export function EngineFields({ engine, isCloning = false, children }: EngineFieldsProps) {
   const t = useT();
   const { workspace, speed } = engine;
   // The text can already be written. Only what speaks it is missing.
   if (!workspace) return <NoApiYet reason="Choose what speaks your text: a voice API, or a free model on your own computer." hasLocalModels />;
-  const computer = engine.computer && <ComputerStatus computer={engine.computer} isChosen={workspace.computer !== undefined} />;
+  const computer = engine.computer && <ComputerStatus computer={engine.computer} isChosen={workspace.computer !== undefined} isCloning={isCloning} />;
   if (!engine.model) {
     return (
       <div className="space-y-5">
@@ -28,7 +34,13 @@ export function EngineFields({ engine, children }: { engine: Engine; children?: 
         </div>
         {computer}
         <div className="space-y-4 rounded-lg border p-4">
-          <p>{t("This computer has no voice model yet. Download one, then it can speak your text.")}</p>
+          <p>
+            {t(
+              isCloning
+                ? "This computer has no voice model yet that can clone. Download one, then it can copy your voice."
+                : "This computer has no voice model yet. Download one, then it can speak your text.",
+            )}
+          </p>
           <Button asChild>
             <Link href="/local">{t("Choose a model")}</Link>
           </Button>

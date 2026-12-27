@@ -6,8 +6,8 @@ import { getModels } from "@/lib/providers/catalog";
 import { z } from "@/lib/zod";
 import type { Connection, SpeechOptions, Voice } from "@/types/tts.types";
 import type { User } from "@/types/user.types";
-import { connectComputer, readComputerWorkspace } from "./computerStudio.services";
-import { getConnection, listVoices } from "./connections.services";
+import { getSpeaker, readComputerWorkspace } from "./computerStudio.services";
+import { listVoices } from "./connections.services";
 import { ProviderError } from "./providers";
 
 // What every form with a speaking voice sends. Speed arrives as text from a FormData.
@@ -28,12 +28,9 @@ interface SpeechSetup {
   voices: Voice[];
 }
 
-const findSpeaker = async (user: User, connectionId: string) => {
-  const linked = await connectComputer(user);
-  if (linked?.id === connectionId) return { connection: linked, voices: (await readComputerWorkspace(user))?.voices ?? [] };
-  const connection = await getConnection(user, connectionId);
-  return { connection, voices: await listVoices(user, connection) };
-};
+// A linked computer may be asleep, so its voices are the ones it had the last time.
+const listKnownVoices = async (user: User, connection: Connection) =>
+  connection.relay ? ((await readComputerWorkspace(user))?.voices ?? []) : listVoices(user, connection);
 
 // Checks that the chosen API, model and voices still exist before anything is paid for.
 export const loadSpeechSetup = async (
@@ -41,10 +38,11 @@ export const loadSpeechSetup = async (
   { connectionId, modelId, language, speed }: z.output<typeof speechSetupSchema>,
   voiceIds: string[],
 ): Promise<SpeechSetup> => {
-  const { connection, voices: known } = await findSpeaker(user, connectionId);
+  const connection = await getSpeaker(user, connectionId);
   const model = getModels(connection, "speak").find((item) => item.id === modelId);
   if (!model) throw new ProviderError("That model is no longer in API settings. Reload the page and choose another.");
 
+  const known = voiceIds.length > 0 ? await listKnownVoices(user, connection) : [];
   const available = new Map(known.map((voice) => [voice.id, voice]));
   const voices = voiceIds.map((id) => {
     const voice = available.get(id);

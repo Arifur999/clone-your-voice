@@ -34,6 +34,26 @@ const describeSilence = (problem: string | null, name: string) => {
   return new ProviderError({ key: "VoiceStudio is not running on {name}. Start it on the page On your computer.", values: { name } });
 };
 
+interface Question {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: BodyInit | null;
+  timeoutMs: number;
+}
+
+// The way the helper gets a question.
+export const toTask = async (path: string, { method = "GET", headers, body, timeoutMs }: Question): Promise<Omit<HelperTask, "id">> => {
+  // Request turns any kind of body into bytes, with the type that belongs to them.
+  const request = new Request("http://computer", { method, headers, body });
+  return {
+    method,
+    path,
+    type: body ? request.headers.get("content-type") : null,
+    body: body ? Buffer.from(await request.arrayBuffer()).toString("base64") : null,
+    timeoutSeconds: Math.ceil(timeoutMs / 1000),
+  };
+};
+
 const waitForAnswer = async (key: string, until: number) => {
   while (Date.now() < until) {
     await new Promise((resolve) => setTimeout(resolve, LOOK_EVERY_MS));
@@ -43,31 +63,18 @@ const waitForAnswer = async (key: string, until: number) => {
   return null;
 };
 
-export const askComputer = async (user: User, path: string, { method = "GET", body, timeoutMs }: { method?: string; body?: BodyInit | null; timeoutMs: number }): Promise<Response> => {
+export const askComputer = async (user: User, path: string, question: Question): Promise<Response> => {
   const computer = await getComputer(user);
   if (!isOnline(computer)) {
     await wakeComputer(user);
     throw new ProviderError({ key: "{name} is not connected right now. Is it on, with the helper running?", values: { name: computer.name } });
   }
 
-  // Request turns any kind of body into bytes, with the type that belongs to them.
-  const request = new Request("http://computer", { method, body });
-  const waitMs = Math.min(timeoutMs, MAX_WAIT_MS);
+  const waitMs = Math.min(question.timeoutMs, MAX_WAIT_MS);
   const id = randomUUID();
   const key = callKey(user, id);
   const until = Date.now() + waitMs;
-  const call: Call = {
-    id,
-    until,
-    task: {
-      method,
-      path,
-      type: request.headers.get("content-type"),
-      body: body ? Buffer.from(await request.arrayBuffer()).toString("base64") : null,
-      timeoutSeconds: Math.ceil(waitMs / 1000),
-    },
-    answer: null,
-  };
+  const call: Call = { id, until, task: await toTask(path, { ...question, timeoutMs: waitMs }), answer: null };
 
   await storage.changeJson(key, () => call);
   try {

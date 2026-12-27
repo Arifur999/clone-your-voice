@@ -1,53 +1,20 @@
 import "server-only";
 import { VOICE_STUDIO } from "@/lib/local/models";
 import { getModels } from "@/lib/providers/catalog";
-import { z } from "@/lib/zod";
 import type { ComputerView } from "@/types/computer.types";
-import type { Connection, ProviderVoice, Workspace } from "@/types/tts.types";
+import type { Connection, Workspace } from "@/types/tts.types";
 import type { User } from "@/types/user.types";
 import { askComputer } from "./computerCalls.services";
+import { readLists } from "./computerLists.services";
 import { readQueue } from "./computerSpeech.services";
-import { toPublic } from "./connections.services";
-import { findComputer, isOnline, recordLists, type SavedComputer } from "./linkedComputer.services";
-import { DESCRIBED_PROVIDER_VOICES } from "./providers/voicestudio";
+import { getConnection, listWorkspaces, toPublic } from "./connections.services";
+import { findComputer, isOnline, type SavedComputer } from "./linkedComputer.services";
 import { markSaved } from "./savedVoices.services";
-import { storage } from "./storage";
-import { userKey } from "./userFolder";
 
-// A linked computer as something that speaks. Its voices and models are remembered here, so the
-// screen can offer them while the computer sleeps.
+// A linked computer as something that speaks, next to the user's APIs.
 
 const PROVIDER = "voicestudio";
 const FRESH_MS = 10 * 60_000;
-
-const listsSchema = z.object({
-  // The model that was chosen last comes first.
-  models: z.array(z.string()),
-  voices: z.array(
-    z.object({ id: z.string(), name: z.string(), isMine: z.boolean(), isReady: z.boolean(), gender: z.enum(["male", "female"]).nullable(), previewUrl: z.string().nullable() }),
-  ),
-});
-type Lists = z.infer<typeof listsSchema>;
-
-const listsKey = (user: User) => userKey(user, "computer-lists.json");
-const toLists = (saved: unknown): Lists => listsSchema.safeParse(saved).data ?? { models: [], voices: DESCRIBED_PROVIDER_VOICES };
-const readLists = async (user: User) => toLists(await storage.readJson(listsKey(user)));
-
-export const saveLists = async (user: User, ready: string[], voices: ProviderVoice[]) => {
-  await storage.changeJson(listsKey(user), (saved): Lists => {
-    const known = toLists(saved).models.filter((id) => ready.includes(id));
-    // The samples are on the computer, which the browser cannot reach.
-    return { models: [...known, ...ready.filter((id) => !known.includes(id))], voices: voices.map((voice) => ({ ...voice, previewUrl: null })) };
-  });
-  // Without a model it is asked again the next time, because one may be added on the computer itself.
-  if (ready.length > 0) await recordLists(user);
-};
-
-export const putModelFirst = async (user: User, modelId: string) =>
-  storage.changeJson(listsKey(user), (saved): Lists => {
-    const lists = toLists(saved);
-    return { ...lists, models: [modelId, ...lists.models.filter((id) => id !== modelId)] };
-  });
 
 const toConnection = (user: User, { id, name }: SavedComputer, models: string[]): Connection => ({
   id,
@@ -69,12 +36,18 @@ export const connectComputer = async (user: User): Promise<Connection | null> =>
   return computer && toConnection(user, computer, lists.models);
 };
 
+// One of the user's APIs, or the computer they linked.
+export const getSpeaker = async (user: User, id: string): Promise<Connection> => {
+  const linked = await connectComputer(user);
+  return linked?.id === id ? linked : getConnection(user, id);
+};
+
 export const readComputerView = async (user: User): Promise<ComputerView | null> => {
   const [computer, jobs] = await Promise.all([findComputer(user), readQueue(user)]);
   if (!computer) return null;
   const at = Date.now();
-  const { id, name, studio, facts, listedAt } = computer;
-  return { at, id, name, isOnline: isOnline(computer), studio, facts, jobs, hasFreshLists: listedAt > at - FRESH_MS };
+  const { id, name, studio, facts, listedAt, canListen } = computer;
+  return { at, id, name, isOnline: isOnline(computer), studio, facts, jobs, hasFreshLists: listedAt > at - FRESH_MS, canListen };
 };
 
 export const readComputerWorkspace = async (user: User): Promise<Workspace | null> => {
@@ -83,4 +56,10 @@ export const readComputerWorkspace = async (user: User): Promise<Workspace | nul
   // Only what is really on that computer.
   const models = getModels(connection, "speak").filter(({ id }) => connection.models.includes(id));
   return { connection: toPublic(connection), models, voices: await markSaved(user, PROVIDER, voices), error: null, computer };
+};
+
+// Everything that speaks for this user.
+export const listSpeakers = async (user: User): Promise<Workspace[]> => {
+  const [apis, computer] = await Promise.all([listWorkspaces(user), readComputerWorkspace(user)]);
+  return computer ? [...apis, computer] : apis;
 };

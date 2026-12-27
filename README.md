@@ -41,13 +41,14 @@ VoiceStudio is a separate, free app (AGPL-3.0) that runs open voice models. It t
 
 1. Open **On your computer** on the website, and press **Download the helper for Windows** on the computer you want to link. It is one file of 0.1 MB. Windows does not know it, so it may warn you: press **More info** and **Run anyway**.
 2. Press **Show my code** on the website, and type the code into the helper. If VoiceStudio is missing, the helper downloads it and opens its installer.
-3. From then on everything happens on the website: turn VoiceStudio on and off, download a model, write a text, and play or download the audio.
+3. From then on everything happens on the website: turn VoiceStudio on and off, download a model, write a text, clone your voice, and play or download the audio.
 
 - The computer has to be on, with the helper next to the clock. Whether it starts with Windows is your choice, and off at first. VoiceStudio itself starts when there is work and closes after 10 minutes without any.
-- You can close the page while it works. The audio is then waiting on the website.
+- To clone, choose your computer on the page **Clone voice** and give a sample there, from a phone too. It needs a voice model that can clone and a speech-to-text model, both under **On your computer**. The first 6 to 11 seconds of the sample go to your computer, which makes the voice and keeps it.
+- You can close the page while it works. The audio and the voice are then waiting on the website.
 - The helper only passes on voices, models and sound. The website cannot see your files or do anything else on the computer.
-- An account has one computer, and only that account can use it. For now it speaks texts and dialogues. Cloning from the website is not there yet.
-- The text and the audio pass through the website, so they count towards its free space.
+- An account has one computer, and only that account can use it. It speaks texts and dialogues and clones voices. Dubbing and the page Speech to text do not use it.
+- The text, the audio and the sample pass through the website. The website deletes the sample afterwards. The audio stays in your history and counts towards the free space.
 - To remove it, press **Disconnect** on the website and uninstall Voice TTS Helper in Windows.
 
 ### On the computer that runs this app

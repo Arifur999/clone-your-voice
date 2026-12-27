@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
+import { isOpen } from "@/lib/computer/isOpen";
 import type { ComputerView } from "@/types/computer.types";
 
 const ASK_MS = { busy: 2_500, calm: 8_000 };
@@ -29,7 +30,7 @@ export function useComputer(given: ComputerView, { isNeeded, onChange }: UseComp
   const [misses, setMisses] = useState(0);
   // The page may have been refreshed since.
   const computer = asked.at > given.at ? asked : given;
-  const isWorking = computer.jobs.some(({ problem }) => !problem);
+  const isWorking = computer.jobs.some(isOpen);
   const isFollowed = isNeeded || isWorking;
   const waitMs = computer.isOnline && !isWorking && computer.studio !== "starting" ? ASK_MS.calm : ASK_MS.busy;
 

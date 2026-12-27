@@ -4,7 +4,7 @@ import type { ComputerView, StudioPower } from "@/types/computer.types";
 const POWER_TEXTS: Record<StudioPower, AppText> = {
   on: "VoiceStudio is on and ready.",
   starting: "VoiceStudio is starting. The first time it may take many minutes.",
-  off: "VoiceStudio is off. It starts by itself when you generate audio.",
+  off: "VoiceStudio is off. It starts by itself when there is something to make.",
   missing: "VoiceStudio is not installed there yet.",
   broken: "VoiceStudio did not start. Open it on your computer to see what it says.",
 };

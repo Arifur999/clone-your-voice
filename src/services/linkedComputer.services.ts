@@ -51,6 +51,8 @@ const savedSchema = z.object({
   command: z.enum(["start", "stop"]).nullable(),
   // When its voices and models were asked.
   listedAt: z.number(),
+  // Whether it had a speech-to-text model then.
+  canListen: z.boolean().default(true),
 });
 export type SavedComputer = z.infer<typeof savedSchema>;
 
@@ -151,7 +153,8 @@ export const recordReport = async (user: User, seen: SavedComputer, { studio, fa
   return command;
 };
 
-export const recordLists = async (user: User) => changeComputer(user, (computer) => ({ ...computer, listedAt: Date.now() }));
+export const recordLists = async (user: User, { canListen, isFresh }: { canListen: boolean; isFresh: boolean }) =>
+  changeComputer(user, (computer) => ({ ...computer, canListen, listedAt: isFresh ? Date.now() : 0 }));
 
 // Lets it sleep when nobody uses it. False when somebody came back in the meantime. It counts as
 // not online from here on, so that the next visit wakes it at once.
@@ -221,6 +224,7 @@ export const linkComputer = async (code: string, name: string): Promise<{ token:
     facts: null,
     command: null,
     listedAt: 0,
+    canListen: true,
   };
   await storage.changeJson(computerKey(user), () => computer);
   await storage.remove(userKey(user, "computer-lists.json"));

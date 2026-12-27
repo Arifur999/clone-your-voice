@@ -10,6 +10,7 @@ import { VoiceSample } from "@/components/shared/VoiceSample";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useQuickAction } from "@/hooks/useQuickAction";
+import { PROVIDERS } from "@/lib/providers/catalog";
 import type { PublicConnection, Voice, Workspace } from "@/types/tts.types";
 
 interface OwnVoice {
@@ -63,7 +64,12 @@ function VoiceList({ items }: { items: OwnVoice[] }) {
           <DeleteButton
             label={t("Delete voice")}
             title={t("Delete {name}?", { name: voice.name })}
-            consequence={t("The voice is deleted from your {api} account and cannot be restored. Audio you already made with it stays.", { api: connection.name })}
+            consequence={t(
+              PROVIDERS[connection.provider].isOnThisComputer
+                ? "The voice is deleted from {api} and cannot be restored. Audio you already made with it stays."
+                : "The voice is deleted from your {api} account and cannot be restored. Audio you already made with it stays.",
+              { api: connection.name },
+            )}
             action={deleteVoiceAction.bind(null, { connectionId: connection.id, voiceId: voice.id })}
           />
         </li>

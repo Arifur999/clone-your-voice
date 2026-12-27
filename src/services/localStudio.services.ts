@@ -6,7 +6,8 @@ import type { ModelState, Studio } from "@/lib/local/studio";
 import type { Connection } from "@/types/tts.types";
 import type { User } from "@/types/user.types";
 import { findConnection, mayUseLocalApis, saveConnection } from "./connections.services";
-import { connectComputer, putModelFirst, saveLists } from "./computerStudio.services";
+import { putModelFirst, saveLists } from "./computerLists.services";
+import { connectComputer } from "./computerStudio.services";
 import { ProviderError, providerMethod } from "./providers";
 import { callProvider, jsonBody } from "./providers/http";
 
@@ -193,5 +194,6 @@ export const refreshLists = async (user: User) => {
   const studio = await readStudio(user);
   if (!connection.relay || !studio.isRunning) return;
   const ready = LOCAL_MODELS.filter(({ id }) => studio.models[id]?.step === "ready").map(({ id }) => id);
-  await saveLists(user, ready, await providerMethod(connection, "listVoices")({ ...connection, models: ready }));
+  const voices = await providerMethod(connection, "listVoices")({ ...connection, models: ready });
+  await saveLists(user, { ready, voices, canListen: studio.canListen });
 };

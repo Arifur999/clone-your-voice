@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { generateAudioAction } from "@/app/_actions/speech.actions";
-import { cloneVoiceAction } from "@/app/_actions/voice.actions";
+import { cloneOnComputerAction, cloneVoiceAction } from "@/app/_actions/voice.actions";
 import { EngineFields } from "@/components/modules/Speech/EngineFields";
 import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
@@ -13,6 +13,7 @@ import { useAction } from "@/hooks/useAction";
 import { useEngine } from "@/hooks/useEngine";
 import { useShowNewAudio } from "@/hooks/useShowNewAudio";
 import type { PreparedClip } from "@/lib/audio/prepareClip";
+import { isOpen } from "@/lib/computer/isOpen";
 import type { AppText } from "@/lib/i18n/text";
 import { CLIP_SECONDS } from "@/lib/limits";
 import { PROVIDERS } from "@/lib/providers/catalog";
@@ -31,8 +32,15 @@ interface Consent {
 // Tells clones apart that were never given a name of their own.
 const timeStamp = () => new Date().toLocaleString("en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
+interface CloneFormProps {
+  workspaces: Workspace[];
+  start: EngineStart;
+  // The last audio of each voice that the linked computer made.
+  lastAudio: Record<string, string | undefined>;
+}
+
 // A sample and a text in, the text in that voice out. The voice can then be saved.
-export function CloneForm({ workspaces, start }: { workspaces: Workspace[]; start: EngineStart }) {
+export function CloneForm({ workspaces, start, lastAudio }: CloneFormProps) {
   const t = useT();
   const engine = useEngine(workspaces, start);
   const [clip, setClip] = useState<PreparedClip | null>(null);
@@ -42,17 +50,29 @@ export function CloneForm({ workspaces, start }: { workspaces: Workspace[]; star
   const [clone, setClone] = useState<ClonedVoice | null>(null);
   const [audioId, setAudioId] = useState<string | null>(null);
   const [text, setText] = useState("");
+  const [shownJobId, setShownJobId] = useState<string>();
   const { run, isPending, problem } = useAction<string>();
   const showNewAudio = useShowNewAudio();
 
   const api = engine.workspace?.connection;
+  // A linked computer works on by itself, and the finished voice comes with its list of jobs.
+  const computer = engine.workspace?.computer;
+  const made = computer?.jobs.find((job) => job.clone?.voiceId);
+  const madeVoice = made && engine.voices.find(({ id }) => id === made.clone?.voiceId);
+  if (api && made && madeVoice && made.id !== shownJobId) {
+    setShownJobId(made.id);
+    setClone({ id: madeVoice.id, name: madeVoice.name, isReady: true, connectionId: api.id });
+  }
   if (!api) return null;
 
-  const { consentSentence, cloneNote } = PROVIDERS[api.provider];
+  const { consentSentence, cloneNote, isOnThisComputer } = PROVIDERS[api.provider];
   const sentence = consentSentence?.[engine.language];
   const consentFile = consent && consent.sentence === sentence ? consent.file : null;
-  // A sample is cloned once for each API. After that, only new text is sent.
-  const voice = clone?.connectionId === api.id ? clone : null;
+  // A sample is cloned once for each API. After that, only new text is sent. What a computer has is
+  // known exactly, so there a voice that was deleted is gone at once.
+  const isThere = clone?.connectionId === api.id && (!computer || engine.voices.some(({ id }) => id === clone.id));
+  const voice = isThere ? clone : null;
+  const isMaking = computer?.jobs.some((job) => job.clone && isOpen(job)) ?? false;
 
   const handleSample = (sample: PreparedClip | null) => {
     setClip(sample);
@@ -93,6 +113,15 @@ export function CloneForm({ workspaces, start }: { workspaces: Workspace[]; star
     form.set("language", engine.language);
     form.set("clip", clip.file);
     form.set("hasConsent", "on");
+    if (computer) {
+      form.set("text", text);
+      form.set("modelId", engine.model?.id ?? "");
+      form.set("speed", String(engine.speed));
+      return run(async () => {
+        const { status, message } = await sendForm(cloneOnComputerAction, form);
+        return { status, message };
+      });
+    }
     if (consentFile) form.set("consentClip", consentFile);
     make(() => cloneAndSpeak(form));
   };
@@ -117,11 +146,11 @@ export function CloneForm({ workspaces, start }: { workspaces: Workspace[]; star
       <form onSubmit={handleSubmit} className="space-y-6">
         <SampleField clip={clip} onChange={handleSample} />
         <SpokenTextField value={text} onChange={setText} />
-        <EngineFields engine={engine} />
+        <EngineFields engine={engine} isCloning />
 
         {!voice && cloneNote && (
           <Message>
-            {t(cloneNote)} <Link href="/settings">{t("Open API settings")}</Link>
+            {t(cloneNote)} {!isOnThisComputer && <Link href="/settings">{t("Open API settings")}</Link>}
           </Message>
         )}
 
@@ -135,9 +164,10 @@ export function CloneForm({ workspaces, start }: { workspaces: Workspace[]; star
         {problem && <Message isError={problem.status === "error"}>{t(problem.message)}</Message>}
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <SubmitButton label={t(voice ? "Generate audio" : "Clone voice")} pendingLabel={t(voice ? "Generating..." : "Cloning...")} isPending={isPending} />
+          <SubmitButton label={t(voice ? "Generate audio" : "Clone voice")} pendingLabel={t(voice ? "Generating..." : "Cloning...")} isPending={isPending || isMaking} />
           <p role="status" className="text-sm text-muted-foreground">
-            {isPending && t("This can take a minute or two. Keep the page open.")}
+            {isPending && !computer && t("This can take a minute or two. Keep the page open.")}
+            {isMaking && t("You may close this page. The voice is here when you come back.")}
           </p>
         </div>
       </form>
@@ -159,7 +189,7 @@ export function CloneForm({ workspaces, start }: { workspaces: Workspace[]; star
         <CloneResult
           key={voice.id}
           voice={voice}
-          audioId={audioId}
+          audioId={computer ? (lastAudio[voice.id] ?? null) : audioId}
           // The provider may need a moment before it lists a new voice.
           savedName={engine.voices.find(({ id, isSaved }) => id === voice.id && isSaved)?.name}
         />
