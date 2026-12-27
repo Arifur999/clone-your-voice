@@ -58,9 +58,9 @@ interface SetupStepsProps {
 // From nothing to the first cloned voice, with the model recommended for this computer.
 export function SetupSteps({ computer, studio, model, listening }: SetupStepsProps) {
   const t = useT();
-  // Maybe not the recommended one.
+  // Maybe not the recommended one. It does not speak before somebody agreed to its terms.
   const chosen = studio.isRunning ? studio.inUse.map(localModel).find((item) => item && studio.models[item.id]?.step === "ready") : undefined;
-  const isChosen = chosen !== undefined;
+  const isChosen = chosen !== undefined && studio.isRunning && !studio.terms[chosen.id];
   const canListen = studio.isRunning && studio.canListen;
   const listeningState = studio.isRunning ? studio.listening[listening.id] : undefined;
 
@@ -70,7 +70,7 @@ export function SetupSteps({ computer, studio, model, listening }: SetupStepsPro
         {!studio.isRunning && <InstallStudio computer={computer} {...studio} />}
       </Step>
       <Step number={2} title={t("Get the voice model {name}", { name: (chosen ?? model).name })} isDone={isChosen}>
-        {studio.isRunning && !isChosen && <ModelButton model={model} studio={studio} isMain />}
+        {studio.isRunning && !isChosen && <ModelButton model={chosen ?? model} studio={studio} isMain />}
         <p className="text-sm text-muted-foreground">
           <a href="#all-models" className="text-primary underline underline-offset-4">
             {t(isChosen ? "Add another model from the list" : "Or choose another model from the list")}

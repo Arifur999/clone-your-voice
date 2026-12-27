@@ -3,11 +3,10 @@
 import { Check } from "lucide-react";
 import { chooseModelAction, downloadModelAction } from "@/app/_actions/local.actions";
 import { useT } from "@/components/shared/Language";
-import { Button } from "@/components/ui/button";
-import { useQuickAction } from "@/hooks/useQuickAction";
 import type { LocalModel } from "@/lib/local/models";
 import type { RunningStudio } from "@/lib/local/studio";
 import { DownloadState } from "./DownloadState";
+import { StartButton } from "./StartButton";
 
 interface ModelButtonProps {
   model: LocalModel;
@@ -17,27 +16,28 @@ interface ModelButtonProps {
 
 export function ModelButton({ model, studio, isMain }: ModelButtonProps) {
   const t = useT();
-  const { run, isPending } = useQuickAction();
-  const state = studio.models[model.id];
+  const { id, name } = model;
+  const state = studio.models[id];
+  const terms = studio.terms[id];
   if (!state) return null;
 
   return (
-    <DownloadState name={model.name} sizeGb={model.downloadGb} state={state} isMain={isMain} onDownload={() => downloadModelAction(model.id)}>
-      {studio.inUse[0] === model.id ? (
+    <DownloadState name={name} sizeGb={model.downloadGb} state={state} terms={terms} isMain={isMain} onDownload={(agreedTo) => downloadModelAction(id, agreedTo)}>
+      {studio.inUse[0] === id && !terms ? (
         <p className="flex items-center gap-2 text-sm">
           <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />
           {t("In use")}
         </p>
       ) : (
-        <Button
-          type="button"
+        <StartButton
+          name={name}
+          terms={terms}
+          action={(agreedTo) => chooseModelAction(id, agreedTo)}
           variant={isMain ? "default" : "outline"}
-          disabled={isPending}
-          aria-label={t("Use {name}", { name: model.name })}
-          onClick={() => run(() => chooseModelAction(model.id))}
+          aria-label={t("Use {name}", { name })}
         >
           {t("Use this model")}
-        </Button>
+        </StartButton>
       )}
     </DownloadState>
   );

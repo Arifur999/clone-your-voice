@@ -23,6 +23,8 @@ export interface LocalModel {
   downloadGb: number;
   license: string;
   isCommercialAllowed: boolean;
+  // Where VoiceStudio keeps its terms, when its list of models does not say.
+  termsId?: string;
   // The graphics memory it needs. Below `enough` it still works, but slowly.
   gpu: { onlyNvidia: boolean; least: number; enough: number } | null;
   // How it runs without a graphics card.
@@ -60,6 +62,7 @@ export const LOCAL_MODELS: LocalModel[] = [
     downloadGb: 0.9,
     license: "CC BY-NC 4.0",
     isCommercialAllowed: false,
+    termsId: "Serveurperso/OmniVoice-GGUF",
     gpu: { onlyNvidia: false, least: 1, enough: 4 },
     onProcessor: "slow",
     memoryGb: 8,
@@ -135,6 +138,7 @@ export const LOCAL_MODELS: LocalModel[] = [
     downloadGb: 12,
     license: "Bilibili",
     isCommercialAllowed: false,
+    termsId: "IndexTeam/IndexTTS-2.5",
     gpu: { onlyNvidia: true, least: 6, enough: 8 },
     onProcessor: "slow",
     memoryGb: 16,
@@ -240,6 +244,7 @@ export const LOCAL_MODELS: LocalModel[] = [
     downloadGb: 0.4,
     license: "OpenRAIL-M",
     isCommercialAllowed: true,
+    termsId: "Supertone/supertonic-3",
     gpu: null,
     onProcessor: "fast",
     memoryGb: 4,

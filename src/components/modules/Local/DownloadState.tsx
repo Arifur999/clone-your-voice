@@ -1,29 +1,28 @@
 "use client";
 
-import { Download, LoaderCircle } from "lucide-react";
+import { Download } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
 import { ProgressBar } from "@/components/shared/ProgressBar";
-import { Button } from "@/components/ui/button";
-import { useQuickAction } from "@/hooks/useQuickAction";
-import type { ModelState } from "@/lib/local/studio";
+import type { ModelState, ModelTerms } from "@/lib/local/studio";
 import type { ActionResult } from "@/types/tts.types";
+import { StartButton } from "./StartButton";
 
 interface DownloadStateProps {
   name: string;
   sizeGb: number;
   state: ModelState;
+  terms?: ModelTerms;
   isMain?: boolean;
-  onDownload: () => Promise<ActionResult>;
+  onDownload: (agreedTo?: string) => Promise<ActionResult>;
   // Shown once it is downloaded.
   children: ReactNode;
 }
 
 // The button that downloads a model, then how far it is, then what can be done with it.
-export function DownloadState({ name, sizeGb, state, isMain = false, onDownload, children }: DownloadStateProps) {
+export function DownloadState({ name, sizeGb, state, terms, isMain = false, onDownload, children }: DownloadStateProps) {
   const t = useT();
-  const { run, isPending } = useQuickAction();
 
   if (state.step === "ready") return children;
   if (state.step === "blocked") return <p className="text-sm break-words text-muted-foreground">{t(state.reason)}</p>;
@@ -39,10 +38,16 @@ export function DownloadState({ name, sizeGb, state, isMain = false, onDownload,
   return (
     <div className="space-y-3">
       {state.step === "failed" && <Message isError>{t(state.reason)}</Message>}
-      <Button type="button" variant={isMain ? "default" : "outline"} disabled={isPending} aria-label={t("Download {name}", { name })} onClick={() => run(onDownload)}>
-        {isPending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
+      <StartButton
+        name={name}
+        terms={terms}
+        action={onDownload}
+        icon={<Download aria-hidden="true" />}
+        variant={isMain ? "default" : "outline"}
+        aria-label={t("Download {name}", { name })}
+      >
         {t(state.step === "failed" ? "Try again" : "Download ({size} GB)", { size: sizeGb })}
-      </Button>
+      </StartButton>
     </div>
   );
 }

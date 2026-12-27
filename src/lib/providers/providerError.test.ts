@@ -23,4 +23,9 @@ describe("describeProviderError", () => {
     expect(message).toContain(expected);
     expect(message).toMatch(/^My API /);
   });
+
+  it("says where to agree to a model's terms", () => {
+    const refusal = { detail: { code: "model_licence_required", message: "Licence not accepted for a/b. Review and accept it in Model Catalogue.", models: [] } };
+    expect(TRANSLATORS.en(describeProviderError("VoiceStudio", 403, refusal, true))).toContain("on the page On your computer");
+  });
 });

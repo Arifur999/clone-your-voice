@@ -1,8 +1,8 @@
 import "server-only";
 import type { AppText } from "@/lib/i18n/text";
 import { IS_CLOUD } from "@/lib/limits";
-import { LISTENING_MODELS, LOCAL_MODELS, VOICE_STUDIO } from "@/lib/local/models";
-import type { ModelState, Studio } from "@/lib/local/studio";
+import { LISTENING_MODELS, LOCAL_MODELS, localModel, VOICE_STUDIO, type LocalModel } from "@/lib/local/models";
+import type { ModelState, ModelTerms, Studio } from "@/lib/local/studio";
 import type { Connection } from "@/types/tts.types";
 import type { User } from "@/types/user.types";
 import { findConnection, mayUseLocalApis, saveConnection } from "./connections.services";
@@ -55,6 +55,19 @@ interface Engine {
   routing_reason?: string | null;
 }
 
+interface TermsInfo {
+  credit?: string | null;
+  source_url?: string | null;
+}
+
+interface Acceptance {
+  license?: string | null;
+  category: string;
+  required: boolean;
+  accepted: boolean;
+  fingerprint: string;
+}
+
 interface Weights {
   repo_id: string;
   role: string;
@@ -62,6 +75,8 @@ interface Weights {
   installed: boolean;
   supported?: boolean;
   curated?: boolean;
+  license_info?: TermsInfo;
+  license_acceptance?: Acceptance;
 }
 
 interface Download {
@@ -78,6 +93,7 @@ interface GgufSizes {
 }
 
 interface EngineSetup {
+  installed?: boolean;
   job: { state: string; error?: string | null; weights_progress?: { pct?: number } | null } | null;
 }
 
@@ -105,25 +121,60 @@ const stateOfSetup = ({ job }: EngineSetup): ModelState => {
   return job?.state === "failed" ? { step: "failed", reason: says(job.error) } : { step: "download" };
 };
 
+const setUpThere = ({ reason }: Engine): ModelState => ({
+  step: "blocked",
+  reason: { key: "Set this one up inside VoiceStudio, under Model Catalogue. It says: {reason}", values: { reason: reason || "-" } },
+});
+
 // The weights of an engine. Some engines fetch their own the first time they speak.
 const weightsOf = (engineId: string, weights: Weights[]) => {
   const own = weights.filter(({ role, engines, supported }) => role === "TTS" && supported !== false && engines?.includes(engineId));
   return own.find(({ installed }) => installed) ?? own.find(({ curated }) => curated) ?? own[0];
 };
 
-const stateOfEngine = async (connection: Connection, engine: Engine | undefined, weights: Weights[], downloads: Download[], gguf: GgufSizes | null): Promise<ModelState> => {
+interface Lists {
+  engines: Engine[];
+  weights: Weights[];
+  downloads: Download[];
+  gguf: GgufSizes | null;
+}
+
+const stateOfModel = async (connection: Connection, modelId: string, { engines, weights, downloads, gguf }: Lists, hasTerms: boolean): Promise<ModelState> => {
+  const engine = engines.find(({ id }) => id === modelId);
   if (!engine) return stateOfWeights(undefined, downloads);
   if (engine.routing_status === "unavailable") return { step: "blocked", reason: says(engine.routing_reason) };
   if (!engine.available) {
-    if (engine.one_click_install) return stateOfSetup(await ask(connection, `/engines/sidecar/${engine.id}/install/status`));
-    return { step: "blocked", reason: { key: "Set this one up inside VoiceStudio, under Model Catalogue. It says: {reason}", values: { reason: engine.reason || "-" } } };
+    if (!engine.one_click_install) return setUpThere(engine);
+    const setup = await ask<EngineSetup>(connection, `/engines/sidecar/${engine.id}/install/status`);
+    if (!setup.installed) return stateOfSetup(setup);
+    // It is there. If it only waits for somebody to agree to its terms, that can happen here.
+    return hasTerms ? { step: "ready" } : setUpThere(engine);
   }
   if (engine.id === GGUF && gguf) return stateOfGguf(gguf);
   const own = weightsOf(engine.id, weights);
   return own ? stateOfWeights(own, downloads) : { step: "ready" };
 };
 
-const readLists = async (connection: Connection) => {
+// Not every model has terms to agree to, and an older VoiceStudio does not know about them.
+const readTerms = async (connection: Connection, { id, termsId, isCommercialAllowed }: LocalModel, weights: Weights[]): Promise<ModelTerms | null> => {
+  const own = weightsOf(id, weights);
+  const { info, acceptance } = termsId
+    ? await ask<{ info?: TermsInfo; acceptance?: Acceptance }>(connection, `/models/licenses/details/${termsId}`).catch(() => ({ info: undefined, acceptance: undefined }))
+    : { info: own?.license_info, acceptance: own?.license_acceptance };
+  if (!acceptance?.required || acceptance.accepted) return null;
+
+  const { category, fingerprint, license } = acceptance;
+  return {
+    fingerprint,
+    kind: category === "noncommercial" || !isCommercialAllowed ? "noncommercial" : category === "conditions" ? "conditions" : "unknown",
+    license: license || "-",
+    maker: info?.credit || null,
+    // It becomes a link, so nothing but an ordinary address.
+    url: info?.source_url?.startsWith("https://") ? info.source_url : null,
+  };
+};
+
+const readLists = async (connection: Connection): Promise<Lists> => {
   const [{ backends }, { models }, { jobs }, gguf] = await Promise.all([
     ask<{ backends: Engine[] }>(connection, "/engines/tts"),
     ask<{ models: Weights[] }>(connection, "/models"),
@@ -140,13 +191,18 @@ export const readStudio = async (user: User): Promise<Studio> => {
     // Answers at once, so a VoiceStudio that is not running is not waited for. A linked computer
     // has already told whether it runs, and every question to it takes a while.
     if (!connection.relay) await callProvider(connection, "/profiles");
-    const { engines, weights, downloads, gguf } = await readLists(connection);
-    const states = await Promise.all(
-      LOCAL_MODELS.map(async ({ id }) => [id, await stateOfEngine(connection, engines.find((engine) => engine.id === id), weights, downloads, gguf)] as const),
+    const lists = await readLists(connection);
+    const { weights, downloads } = lists;
+    const models = await Promise.all(
+      LOCAL_MODELS.map(async (model) => {
+        const terms = await readTerms(connection, model, weights);
+        return { id: model.id, terms, state: await stateOfModel(connection, model.id, lists, terms !== null) };
+      }),
     );
     return {
       isRunning: true,
-      models: Object.fromEntries(states),
+      models: Object.fromEntries(models.map(({ id, state }) => [id, state])),
+      terms: Object.fromEntries(models.flatMap(({ id, terms }) => (terms ? [[id, terms]] : []))),
       listening: Object.fromEntries(Object.values(LISTENING_MODELS).map(({ id }) => [id, stateOfWeights(weights.find(({ repo_id }) => repo_id === id), downloads)])),
       canListen: weights.some(({ role, installed }) => role === "ASR" && installed),
       inUse: connection.models,
@@ -161,9 +217,22 @@ const installWeights = async (connection: Connection, repoId: string) => {
   await callProvider(connection, "/models/install", { ...jsonBody({ repo_id: repoId }), timeoutMs: LIST_TIMEOUT_MS });
 };
 
+// `agreedTo` is the fingerprint of the terms that the user had on the screen. VoiceStudio keeps it.
+const agree = async (connection: Connection, modelId: string, agreedTo: string) => {
+  const termsId = localModel(modelId)?.termsId ?? weightsOf(modelId, (await ask<{ models: Weights[] }>(connection, "/models")).models)?.repo_id;
+  if (!termsId) throw new ProviderError("Your VoiceStudio does not know this model. Update it.");
+  try {
+    await callProvider(connection, "/models/licenses/accept", { ...jsonBody({ repo_id: termsId, fingerprint: agreedTo, accepted: true }), timeoutMs: LIST_TIMEOUT_MS });
+  } catch (error) {
+    if (error instanceof ProviderError && error.httpStatus === 409) throw new ProviderError("These terms have changed. Reload the page and read them again.");
+    throw error;
+  }
+};
+
 // Starts the download and answers at once. VoiceStudio goes on by itself.
-export const downloadModel = async (user: User, modelId: string) => {
+export const downloadModel = async (user: User, modelId: string, agreedTo?: string) => {
   const connection = await connectStudio(user);
+  if (agreedTo) await agree(connection, modelId, agreedTo);
   const { engines, weights } = await readLists(connection);
   const engine = engines.find(({ id }) => id === modelId);
   if (engine && !engine.available) {
@@ -180,8 +249,9 @@ export const downloadModel = async (user: User, modelId: string) => {
 export const downloadListeningModel = async (user: User, modelId: string) => installWeights(await connectStudio(user), modelId);
 
 // Makes a downloaded model the one VoiceStudio speaks with, and adds it to the app's own lists.
-export const startUsingModel = async (user: User, modelId: string) => {
+export const startUsingModel = async (user: User, modelId: string, agreedTo?: string) => {
   const studio = await connectStudio(user);
+  if (agreedTo) await agree(studio, modelId, agreedTo);
   await callProvider(studio, "/engines/select", { ...jsonBody({ family: "tts", backend_id: modelId }), timeoutMs: LIST_TIMEOUT_MS });
   if (studio.relay) return putModelFirst(user, modelId);
   const { id, isLocalAllowed, ...connection } = studio;
@@ -193,7 +263,7 @@ export const refreshLists = async (user: User) => {
   const connection = await connectStudio(user);
   const studio = await readStudio(user);
   if (!connection.relay || !studio.isRunning) return;
-  const ready = LOCAL_MODELS.filter(({ id }) => studio.models[id]?.step === "ready").map(({ id }) => id);
+  const ready = LOCAL_MODELS.filter(({ id }) => studio.models[id]?.step === "ready" && !studio.terms[id]).map(({ id }) => id);
   const voices = await providerMethod(connection, "listVoices")({ ...connection, models: ready });
   await saveLists(user, { ready, voices, canListen: studio.canListen });
 };

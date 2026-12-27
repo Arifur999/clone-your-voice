@@ -9,10 +9,23 @@ export type ModelState =
   | { step: "blocked"; reason: AppText }
   | { step: "ready" };
 
+// What somebody has to agree to before a model speaks for them.
+export interface ModelTerms {
+  // Belongs to exactly these terms. VoiceStudio does not take it once they have changed.
+  fingerprint: string;
+  kind: "noncommercial" | "conditions" | "unknown";
+  license: string;
+  maker: string | null;
+  // The page with the whole text.
+  url: string | null;
+}
+
 export interface RunningStudio {
   isRunning: true;
   // By model id.
   models: Record<string, ModelState>;
+  // Only of the models whose terms nobody agreed to yet on that computer.
+  terms: Record<string, ModelTerms>;
   listening: Record<string, ModelState>;
   // True when any speech-to-text model is there, also one that this app does not suggest.
   canListen: boolean;

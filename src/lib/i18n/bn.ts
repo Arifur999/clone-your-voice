@@ -426,6 +426,22 @@ export const bn = {
   "In use": "ব্যবহার হচ্ছে",
   "Ready. This model is now in the lists of every page.": "তৈরি। মডেলটি এখন সব পেজের তালিকায় আছে।",
   "The model could not be chosen.": "মডেলটি বেছে নেওয়া যায়নি।",
+  "Terms of {name}": "{name} ব্যবহারের শর্ত",
+  "This model is free, but you may not earn money with it. So no ads, no paid work and no videos that earn, such as on YouTube.":
+    "মডেলটি ফ্রি, কিন্তু এটি দিয়ে টাকা আয় করা যাবে না। মানে বিজ্ঞাপন, টাকার বিনিময়ে কাজ, বা YouTube-এর মতো জায়গায় আয় হয় এমন ভিডিওতে ব্যবহার করা যাবে না।",
+  "This model is free, but its licence has rules about what you may use it for. Read them before you agree.":
+    "মডেলটি ফ্রি, তবে কোন কাজে ব্যবহার করা যাবে তার কিছু নিয়ম আছে। রাজি হওয়ার আগে নিয়মগুলো পড়ে নিন।",
+  "It is not clear what this model's licence allows. Read the full terms before you agree.":
+    "এই মডেলের লাইসেন্সে কী কী করা যায়, তা স্পষ্ট নয়। রাজি হওয়ার আগে পুরো শর্ত পড়ে নিন।",
+  Licence: "লাইসেন্স",
+  "Made by": "বানিয়েছে",
+  "Read the full terms (in English)": "পুরো শর্ত পড়ুন (ইংরেজিতে)",
+  "With “I agree” you promise to follow these terms. VoiceStudio on your computer remembers it, so you are asked only once.":
+    "“আমি রাজি” চাপলে আপনি এই শর্তগুলো মেনে চলার কথা দিচ্ছেন। আপনার কম্পিউটারের VoiceStudio এটি মনে রাখবে, তাই একবারই জিজ্ঞেস করা হবে।",
+  "I agree": "আমি রাজি",
+  "These terms have changed. Reload the page and read them again.": "শর্তগুলো বদলে গেছে। পেজটি আবার লোড করে নতুন করে পড়ে নিন।",
+  "Nobody has agreed to this model's terms yet. Do that on the page On your computer, or in VoiceStudio under Model Catalogue.":
+    "এই মডেলের শর্তে এখনো রাজি হওয়া হয়নি। ‘নিজের কম্পিউটার’ পেজ থেকে রাজি হোন, অথবা VoiceStudio-র Model Catalogue থেকে।",
   "Your VoiceStudio does not know this model. Update it.": "আপনার VoiceStudio এই মডেল চেনে না। VoiceStudio আপডেট করুন।",
   "VoiceStudio says: {reason}": "VoiceStudio বলছে: {reason}",
   "Set this one up inside VoiceStudio, under Model Catalogue. It says: {reason}": "এটি VoiceStudio-র ভেতরে Model Catalogue থেকে সেটআপ করুন। সেখানে লেখা: {reason}",
