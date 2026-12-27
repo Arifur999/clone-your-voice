@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "@/types/user.types";
 import { getConnection, listPublicConnections, saveConnection } from "./connections.services";
 import { deleteGeneration, getMediaKey, listGenerations, saveGeneration } from "./generations.services";
-import { acceptInvite, addUser, checkLogin, createAccount, createSession, findInvitedName, findUserByToken, listUsers, removeUser, renewInvite } from "./users.services";
+import { acceptInvite, addUser, agreeToTerms, checkLogin, createAccount, createSession, findInvitedName, findUserByToken, listUsers, MAX_USERS, removeUser, renewInvite } from "./users.services";
 
 const env = vi.hoisted(() => ({ APP_PASSWORD: "owner-password", SESSION_SECRET: "s".repeat(32), DATA_DIR: "", USERS_MAY_USE_LOCAL_APIS: false }));
 vi.mock("server-only", () => ({}));
@@ -80,9 +80,37 @@ describe("making an account", () => {
   });
 
   it("stops at the most users the app can hold", async () => {
-    const users = Array.from({ length: 200 }, (_, i) => ({ id: randomUUID(), name: `user ${i}`, passwordHash: null, invite: null }));
+    const users = Array.from({ length: MAX_USERS }, (_, i) => ({ id: randomUUID(), name: `user ${i}`, passwordHash: null, invite: null }));
     await writeFile(path.join(env.DATA_DIR, "users.json"), JSON.stringify(users));
     expect(await createAccount("Rahim", PASSWORD)).toBe("full");
+  });
+});
+
+describe("the terms", () => {
+  it("are agreed to with the account, also with an invited one", async () => {
+    expect(await createAccount("Rahim", PASSWORD)).not.toHaveProperty("mustAgree");
+    expect(await join("Karim")).not.toHaveProperty("mustAgree");
+  });
+
+  it("have to be agreed to once by somebody from before there were any, or when they change", async () => {
+    const [rahim, karim] = [await join("Rahim"), await join("Karim")];
+    const file = path.join(env.DATA_DIR, "users.json");
+    const saved = JSON.parse(await readFile(file, "utf8")) as { name: string; agreed?: unknown }[];
+    const { agreed, ...old } = saved[0]!;
+    expect(agreed).toMatchObject({ version: 1 });
+    await writeFile(file, JSON.stringify([old, { ...saved[1], agreed: { version: 0, at: 1 } }]));
+
+    for (const user of [rahim, karim]) {
+      const token = await createSession(user);
+      expect(await findUserByToken(token)).toEqual({ ...user, mustAgree: true });
+      await agreeToTerms(user);
+      expect(await findUserByToken(token)).toEqual(user);
+    }
+    expect(await checkLogin("Rahim", PASSWORD)).toEqual(rahim);
+  });
+
+  it("are not asked of the owner", async () => {
+    expect(await findUserByToken(await createSession(OWNER))).not.toHaveProperty("mustAgree");
   });
 });
 

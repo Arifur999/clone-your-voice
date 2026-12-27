@@ -8,6 +8,7 @@ import { Message } from "@/components/shared/Message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MAX_NAME_LENGTH } from "@/lib/userName";
+import { AgreeField } from "./AgreeField";
 import { NewPasswordFields } from "./NewPasswordFields";
 
 export function SignUpForm() {
@@ -33,6 +34,7 @@ export function SignUpForm() {
       </Field>
       <NewPasswordFields />
       <p className="text-sm text-muted-foreground">{t("Keep the password safe. Only the owner of this app can give you a new one.")}</p>
+      <AgreeField />
       {error && <Message isError>{t(error)}</Message>}
       <Button type="submit" className="w-full" disabled={isPending}>
         {t(isPending ? "Creating..." : "Create account")}

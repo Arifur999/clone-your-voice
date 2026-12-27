@@ -9,8 +9,7 @@ import { requireUser } from "@/lib/auth";
 import { pageTitle } from "@/lib/i18n/server";
 import { pickStart } from "@/lib/tts/pickStart";
 import { withSamples } from "@/lib/tts/withSamples";
-import { readComputerView } from "@/services/computerStudio.services";
-import { listConnectionsFor, listWorkspaces } from "@/services/connections.services";
+import { listSpeakers, listWorkers, readComputerView } from "@/services/computerStudio.services";
 import { listGenerations } from "@/services/generations.services";
 
 export const generateMetadata = pageTitle("Dubbing");
@@ -18,9 +17,9 @@ export const generateMetadata = pageTitle("Dubbing");
 async function Dubbing() {
   const user = await requireUser();
   const [workspaces, transcribers, translators, generations, computer] = await Promise.all([
-    listWorkspaces(user),
-    listConnectionsFor(user, "transcribe"),
-    listConnectionsFor(user, "translate"),
+    listSpeakers(user),
+    listWorkers(user, "transcribe"),
+    listWorkers(user, "translate"),
     listGenerations(user),
     readComputerView(user),
   ]);
@@ -28,7 +27,7 @@ async function Dubbing() {
   return (
     <>
       {workspaces.length === 0 || transcribers.length === 0 ? (
-        <NoApiYet reason="Add an API first. Google Gemini alone can do every step: listen, translate and speak." />
+        <NoApiYet reason="Add an API first. Google Gemini alone can do every step: listen, translate and speak." hasLocalModels />
       ) : (
         <LinkedComputerProvider computer={computer}>
           <DubbingStudio

@@ -11,8 +11,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Voice TTS")]
 [assembly: AssemblyCopyright("MIT licence, github.com/Arifur999/clone-your-voice")]
 // The website knows the newest one from src/lib/computer/helperVersion.ts.
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 // Without this Windows would give it the network rules of an old program.
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 

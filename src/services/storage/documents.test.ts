@@ -33,6 +33,14 @@ it("saves, replaces and removes a document", async () => {
   expect(await documents.readJson("a.json")).toBeNull();
 });
 
+it("finds one entry of a long list, whatever is in the others", async () => {
+  expect(await documents.readEntry("users.json", "a")).toBeNull();
+  await documents.changeJson("users.json", () => [{ id: "a", name: "রহিম \u0000" }, { id: "b", name: "Karim" }, { id: "b", name: "Second" }]);
+  expect(await documents.readEntry("users.json", "a")).toEqual({ id: "a", name: "রহিম \u0000" });
+  expect(await documents.readEntry("users.json", "b")).toEqual({ id: "b", name: "Karim" });
+  expect(await documents.readEntry("users.json", "' or 1=1 --")).toBeNull();
+});
+
 it("loses nothing when many change one document at once", async () => {
   await Promise.all([1, 2, 3, 4, 5].map(async (n) => documents.changeJson("list.json", (saved) => [...((saved as number[]) ?? []), n])));
   expect(((await documents.readJson("list.json")) as number[]).sort()).toEqual([1, 2, 3, 4, 5]);

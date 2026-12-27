@@ -170,7 +170,7 @@ export function ComputerFiles({ computer: given, onSelect }: { computer: Compute
     return isSilent ? (
       <Message>{power ? `${t(connection)}. ${t(power)}` : t(connection)}</Message>
     ) : (
-      <Waiting text={t(connection)} />
+      <Waiting text={power ? `${t(connection)} ${t(power)}` : t(connection)} />
     );
   }
   if (!folders) {

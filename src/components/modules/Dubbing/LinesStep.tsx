@@ -4,10 +4,13 @@ import { Languages } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { makeDubAction, translateLinesAction } from "@/app/_actions/dub.actions";
 import { ApiModelFields } from "@/components/shared/ApiModelFields";
+import { ComputerStatus } from "@/components/shared/ComputerStatus";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Field } from "@/components/shared/Field";
 import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
+import { ModelLanguageNote } from "@/components/shared/ModelLanguageNote";
+import { NoModelYet } from "@/components/shared/NoModelYet";
 import { SubmitButton } from "@/components/shared/SubmitButton";
 import { VoiceSelect } from "@/components/shared/VoiceSelect";
 import { Button } from "@/components/ui/button";
@@ -83,7 +86,8 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
     event.preventDefault();
     // Holds the "keepsOriginal" checkbox.
     const form = new FormData(event.currentTarget);
-    form.set("recording", script.recording);
+    if (script.recording instanceof File) form.set("recording", script.recording);
+    else form.set("draftId", script.recording.draftId);
     form.set("connectionId", engine.workspace?.connection.id ?? "");
     form.set("modelId", engine.model?.id ?? "");
     form.set("language", script.to);
@@ -113,6 +117,7 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
           </Button>
         </ConfirmDialog>
       </div>
+      {script.readingProblem && <Message isError>{t(script.readingProblem)}</Message>}
       {translationProblem && (
         <Message isError>{t("{reason} You can translate the lines again, or write the translation yourself.", { reason: { text: translationProblem } })}</Message>
       )}
@@ -141,7 +146,7 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
 
       <div className="grid gap-5 sm:grid-cols-2">
         <ApiModelFields choice={engine.choice} />
-        {speakers.map((speaker) => (
+        {engine.model && speakers.map((speaker) => (
           <Field key={speaker} id={`voice-${speaker}`} label={speakers.length === 1 ? t("Voice") : t("Voice for speaker {number}", { number: speaker })}>
             <VoiceSelect
               id={`voice-${speaker}`}
@@ -152,7 +157,10 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
           </Field>
         ))}
       </div>
+      {engine.workspace && !engine.model && <NoModelYet />}
+      {engine.model && <ModelLanguageNote modelId={engine.model.id} language={script.to} />}
       {engine.workspace?.error && <Message isError>{t(engine.workspace.error)}</Message>}
+      {engine.computer && <ComputerStatus computer={engine.computer} isChosen={engine.workspace?.computer !== undefined || translatorId === engine.computer.id} />}
 
       <label className="flex items-start gap-3 text-sm">
         <input type="checkbox" name="keepsOriginal" className="mt-0.5 size-4 shrink-0 accent-primary" />
@@ -164,9 +172,9 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <SubmitButton
           label={t("Make the dub")}
-          pendingLabel={t("Dubbing...")}
+          pendingLabel={t(engine.workspace?.computer ? "Sending to your computer..." : "Dubbing...")}
           isPending={isPending}
-          disabled={engine.voices.length === 0 || emptyLines === lines.length}
+          disabled={!engine.model || engine.voices.length === 0 || emptyLines === lines.length}
         />
         <p className="text-sm text-muted-foreground">
           {emptyLines === lines.length

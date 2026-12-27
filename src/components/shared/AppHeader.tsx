@@ -24,6 +24,7 @@ import { useT } from "@/components/shared/Language";
 import { LanguageSwitch } from "@/components/shared/LanguageSwitch";
 import { Button } from "@/components/ui/button";
 import type { AppText } from "@/lib/i18n/text";
+import { TERMS_PAGE } from "@/lib/terms";
 import { cn } from "@/lib/utils";
 
 interface NavLink {
@@ -129,6 +130,9 @@ export function AppHeader({ userName, isOwner = false }: AppHeaderProps) {
             {t("Sign out")}
           </Button>
         </form>
+        <Link href={TERMS_PAGE} className="-mt-3 pb-1 pl-3 text-xs text-muted-foreground underline-offset-4 outline-none hover:underline focus-visible:underline">
+          {t("Terms and privacy")}
+        </Link>
       </div>
     </header>
   );

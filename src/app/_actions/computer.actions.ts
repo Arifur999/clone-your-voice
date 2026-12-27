@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { runAction } from "@/lib/runAction";
 import { z } from "@/lib/zod";
-import { cancelSpeech, findWaiting, readQueue } from "@/services/computerSpeech.services";
+import { findWaiting, readQueue, removeJob } from "@/services/computerQueue.services";
 import { createLinkCode, getComputer, unlinkComputer, wakeComputer } from "@/services/linkedComputer.services";
 import { listShared, sharedPathSchema } from "@/services/sharedFiles.services";
 import type { SharedEntry } from "@/types/computer.types";
@@ -29,7 +29,7 @@ export const setStudioAction = async (command: string): Promise<ActionResult> =>
   runAction(z.enum(["start", "stop", "open"]), command, "The computer could not be asked.", async (wanted, user) => {
     await getComputer(user);
     if (wanted === "stop" && findWaiting(await readQueue(user))) {
-      return { status: "error", message: "Your computer is still making audio. Wait for it, or cancel it first." };
+      return { status: "error", message: "Your computer is still working for you. Wait for it, or cancel it first." };
     }
     await wakeComputer(user, wanted);
     refresh();
@@ -48,9 +48,9 @@ export const installStudioAction = async (): Promise<ActionResult> =>
 export const listSharedAction = async (values: unknown): Promise<ActionResult<{ entries: SharedEntry[]; isCut: boolean }>> =>
   runAction(sharedPathSchema, values, "The folder could not be opened.", async (wanted, user) => ({ status: "success", message: "Done", data: await listShared(user, wanted) }));
 
-export const cancelSpeechAction = async (id: string): Promise<ActionResult> =>
-  runAction(z.uuid(), id, "The text could not be removed.", async (jobId, user) => {
-    await cancelSpeech(user, jobId);
+export const removeJobAction = async (id: string): Promise<ActionResult> =>
+  runAction(z.uuid(), id, "It could not be removed.", async (jobId, user) => {
+    await removeJob(user, jobId);
     refresh();
     return { status: "success", message: "Removed" };
   });

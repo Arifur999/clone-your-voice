@@ -11,5 +11,5 @@ it("offers the version that was built", () => {
 });
 
 it("only calls an app old that is older than this website", () => {
-  expect([null, "1.0.0.0", "0.9.9.9", HELPER_VERSION, "1.1.0.1", "2.0.0.0"].map(isOldHelper)).toEqual([true, true, true, false, false, false]);
+  expect([null, "1.1.0.0", "0.9.9.9", HELPER_VERSION, "1.2.0.1", "2.0.0.0"].map(isOldHelper)).toEqual([true, true, true, false, false, false]);
 });

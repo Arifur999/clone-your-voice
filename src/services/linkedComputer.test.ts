@@ -8,7 +8,8 @@ import { planVersion } from "@/lib/tts/version";
 import type { HelperAnswer, HelperTask, StudioPower } from "@/types/computer.types";
 import type { User } from "@/types/user.types";
 import { askComputer } from "./computerCalls.services";
-import { cancelSpeech, forgetNewVoice, queueClone, queueSpeech, queueVersion, readQueue } from "./computerSpeech.services";
+import { readQueue, removeJob } from "./computerQueue.services";
+import { forgetNewVoice, queueClone, queueSpeech, queueVersion } from "./computerSpeech.services";
 import { saveLists } from "./computerLists.services";
 import { connectComputer, readComputerView, readComputerWorkspace } from "./computerStudio.services";
 import { deleteGeneration, listGenerations, readEditable } from "./generations.services";
@@ -212,7 +213,7 @@ describe("speaking on the computer", () => {
     expect((await listGenerations(RAHIM))[0]?.text.startsWith("a")).toBe(true);
     // It does not try again by itself.
     expect((await ask(token)).tasks).toEqual([]);
-    await cancelSpeech(RAHIM, job!.id);
+    await removeJob(RAHIM, job!.id);
     expect(await readQueue(RAHIM)).toEqual([]);
   });
 
@@ -229,9 +230,9 @@ describe("speaking on the computer", () => {
   it("forgets a text that was cancelled, and takes only a few at a time", async () => {
     const token = await link(RAHIM);
     for (let count = 0; count < 5; count += 1) await speak(RAHIM, `Text ${count}`);
-    await expect(speak(RAHIM, "One too many")).rejects.toThrow("5 texts waiting");
+    await expect(speak(RAHIM, "One too many")).rejects.toThrow("5 things to do");
     const [task] = (await ask(token)).tasks;
-    await cancelSpeech(RAHIM, (await readQueue(RAHIM))[0]!.id);
+    await removeJob(RAHIM, (await readQueue(RAHIM))[0]!.id);
     await takeAnswer(RAHIM, task!.id, sound("late"));
     expect(await listGenerations(RAHIM)).toEqual([]);
     expect(await readQueue(RAHIM)).toHaveLength(4);
@@ -441,7 +442,7 @@ describe("cloning on the computer", () => {
     const token = await link(RAHIM);
     await clone(RAHIM, "Hello");
     const [task] = (await ask(token)).tasks;
-    await cancelSpeech(RAHIM, (await readQueue(RAHIM))[0]!.id);
+    await removeJob(RAHIM, (await readQueue(RAHIM))[0]!.id);
     await takeAnswer(RAHIM, task!.id, json({ text: "words" }));
     expect(await readQueue(RAHIM)).toEqual([]);
     expect(await savedFiles()).toEqual([]);

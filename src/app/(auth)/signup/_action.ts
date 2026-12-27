@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { agreeSchema } from "@/lib/agreeField";
 import { startSession } from "@/lib/auth";
 import { firstProblem } from "@/lib/i18n/firstProblem";
 import type { AppText } from "@/lib/i18n/text";
@@ -11,7 +12,7 @@ import { getSettings } from "@/services/settings.services";
 import { getVisitor, takeTry } from "@/services/throttle.services";
 import { createAccount } from "@/services/users.services";
 
-const signUpSchema = z.object({ name: userNameSchema, ...newPasswordFields }).refine(isRepeatedRight, NOT_THE_SAME);
+const signUpSchema = z.object({ name: userNameSchema, ...newPasswordFields, ...agreeSchema }).refine(isRepeatedRight, NOT_THE_SAME);
 
 const PROBLEMS = {
   taken: "That name is taken. Choose another.",

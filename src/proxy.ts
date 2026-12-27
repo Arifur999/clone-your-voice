@@ -1,26 +1,33 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { NEXT_PAGE } from "@/lib/nextPage";
 import { SESSION_COOKIE } from "@/lib/session";
+import { AGREE_PAGE, TERMS_PAGE } from "@/lib/terms";
 import { findUserByToken } from "@/services/users.services";
 
-// Only these open without a login. Invite links are open to everyone, also to signed-in users.
+// Open to everyone, signed in or not. So are invite links.
+const OPEN_PAGES = [TERMS_PAGE, "/logout", "/api/health"];
 const SIGNED_OUT_PAGES = ["/login", "/signup"];
+
+// The way back is in the address, for after the login.
+const sendTo = (page: string, request: NextRequest) => {
+  const url = new URL(page, request.url);
+  if (request.nextUrl.pathname !== "/") url.searchParams.set(NEXT_PAGE, request.nextUrl.pathname);
+  return NextResponse.redirect(url);
+};
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/logout" || pathname === "/api/health" || pathname.startsWith("/invite/")) return NextResponse.next();
+  if (OPEN_PAGES.includes(pathname) || pathname.startsWith("/invite/")) return NextResponse.next();
 
   const user = await findUserByToken(request.cookies.get(SESSION_COOKIE)?.value);
   if (SIGNED_OUT_PAGES.includes(pathname)) {
     return user ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next();
   }
-  if (user) return NextResponse.next();
-  if (pathname.startsWith("/api/")) return NextResponse.json({ message: "Sign in first" }, { status: 401 });
-  // A Server Action checks the login itself, and tells the open page that it is signed out.
+  if (pathname.startsWith("/api/")) return user ? NextResponse.next() : NextResponse.json({ message: "Sign in first" }, { status: 401 });
+  // A Server Action checks the login itself, and tells the open page what is wrong.
   if (request.headers.has("next-action")) return NextResponse.next();
-  const login = new URL("/login", request.url);
-  if (pathname !== "/") login.searchParams.set(NEXT_PAGE, pathname);
-  return NextResponse.redirect(login);
+  if (!user) return sendTo("/login", request);
+  return user.mustAgree && pathname !== AGREE_PAGE ? sendTo(AGREE_PAGE, request) : NextResponse.next();
 }
 
 export const config = {

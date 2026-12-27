@@ -5,9 +5,10 @@ import { startSession } from "@/lib/auth";
 import type { AppText } from "@/lib/i18n/text";
 import { NEXT_PAGE, toNextPage } from "@/lib/nextPage";
 import { PASSWORD_LENGTH } from "@/lib/password";
+import { toLoginName } from "@/lib/userName";
 import { z } from "@/lib/zod";
 import { forgetTries, getVisitor, takeTry } from "@/services/throttle.services";
-import { checkLogin, toLoginName } from "@/services/users.services";
+import { checkLogin } from "@/services/users.services";
 
 const loginSchema = z.object({ name: z.string().max(60).transform(toLoginName), password: z.string().max(PASSWORD_LENGTH.max) });
 

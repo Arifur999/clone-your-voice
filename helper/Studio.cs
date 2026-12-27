@@ -29,9 +29,9 @@ namespace VoiceTtsHelper
     sealed class Studio
     {
         const string ProgramName = "VoiceStudio";
-        // The only things a website may ask for: voices, models and sound. Not its settings, its
-        // files or anything else on this computer.
-        static readonly string[] Allowed = { "/profiles", "/engines", "/models", "/v1/audio" };
+        // The only things a website may ask for: voices, models, sound and translations. Not its
+        // settings, its files or anything else on this computer.
+        static readonly string[] Allowed = { "/profiles", "/engines", "/models", "/v1/audio", "/dub/translate" };
         static readonly string[] AllowedMethods = { "GET", "POST", "PUT", "PATCH", "DELETE" };
         static readonly TimeSpan HealthTimeout = TimeSpan.FromSeconds(3);
         // The first time it downloads the programs it needs.

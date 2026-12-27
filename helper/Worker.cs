@@ -12,6 +12,8 @@ namespace VoiceTtsHelper
         const int LongestPauseSeconds = 60;
         const int SendTries = 4;
         static readonly TimeSpan FactsEvery = TimeSpan.FromMinutes(5);
+        // Somebody who opens one folder often opens the next one soon after.
+        static readonly TimeSpan LivelyFor = TimeSpan.FromSeconds(20);
 
         readonly Website website;
         readonly Studio studio;
@@ -22,6 +24,7 @@ namespace VoiceTtsHelper
         readonly SemaphoreSlim nudge = new SemaphoreSlim(0);
         readonly HashSet<string> busy = new HashSet<string>();
         DateTime toldFactsAt = DateTime.MinValue;
+        DateTime gotWorkAt = DateTime.MinValue;
 
         // Null until the first answer.
         public bool? IsConnected { get; private set; }
@@ -92,6 +95,8 @@ namespace VoiceTtsHelper
                         HasNewVersion = IsNewer(orders.NewestVersion);
                         Obey(orders.Command, power);
                         foreach (StudioTask task in orders.Tasks) Begin(task, stop);
+                        if (orders.Tasks.Count > 0) gotWorkAt = DateTime.UtcNow;
+                        if (!isIdle && DateTime.UtcNow - gotWorkAt < LivelyFor) pauseSeconds = 1;
                     }
                     failures = 0;
                     Tell(true, power);

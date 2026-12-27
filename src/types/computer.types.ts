@@ -16,10 +16,16 @@ export interface StudioInstall {
   hasFailed: boolean;
 }
 
-// Speech or a new voice that a computer still has to make.
-export interface SpeechJob {
+// What a computer makes: audio, the text of a recording, the lines for a dub of one, or that dub.
+export const JOB_RESULTS = ["audio", "text", "lines", "dub"] as const;
+
+// Something that a computer still has to do. A new voice counts as audio.
+export interface ComputerJob {
   id: string;
-  // The start of the text, or the name of the new voice.
+  makes: (typeof JOB_RESULTS)[number];
+  // When it was added.
+  at: number;
+  // The start of the text, or the name of the new voice or of the recording.
   text: string;
   done: number;
   total: number;
@@ -28,8 +34,12 @@ export interface SpeechJob {
   // Set when it makes a voice first. The id is there once the computer has made it. A voice from
   // a sample that the user keeps is saved by itself.
   clone: { name: string; voiceId: string | null; sampleId: string | null } | null;
-  // Only a voice that is not saved stays in the list when it is finished, until something is
-  // decided about it.
+  // The upload that it needs, which is kept as long as a job needs it.
+  recordingId: string | null;
+  // When the app began to put the finished parts together. Null before that.
+  savingAt: number | null;
+  // What the user still has to look at stays in the list when it is finished: a voice that is not
+  // saved, a text, and the lines for a dub.
   isFinished: boolean;
 }
 
@@ -55,10 +65,12 @@ export interface ComputerView {
   // It asked for work a moment ago. One that nobody uses asks less often, so it first counts as
   // not online.
   isOnline: boolean;
+  // How often it asks then, so how long it may take until it answers.
+  lookSeconds: number;
   // Null until it has told.
   studio: StudioPower | null;
   facts: Computer | null;
-  jobs: SpeechJob[];
+  jobs: ComputerJob[];
   // False when its voices and models should be asked again.
   hasFreshLists: boolean;
   // False when it has no speech-to-text model, which cloning needs.

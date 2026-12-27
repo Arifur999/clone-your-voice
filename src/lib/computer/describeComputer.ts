@@ -11,10 +11,10 @@ const POWER_TEXTS: Record<StudioPower, AppText> = {
 };
 
 // `isSilent` is true once it was asked for a while and did not answer.
-export const describeComputer = ({ name, isOnline, studio, install }: ComputerView, isSilent: boolean): { connection: AppText; power: AppText | null } => {
+export const describeComputer = ({ name, isOnline, lookSeconds, studio, install }: ComputerView, isSilent: boolean): { connection: AppText; power: AppText | null } => {
   const isInstalling = install !== null && !install.hasFailed;
   if (isOnline) return { connection: { key: "{name} is connected", values: { name } }, power: isInstalling ? "VoiceStudio is being installed there." : studio && POWER_TEXTS[studio] };
   return isSilent
     ? { connection: { key: "{name} does not answer", values: { name } }, power: "Turn the computer on and open the app Voice TTS there. What you send now waits until then." }
-    : { connection: { key: "Connecting to {name}...", values: { name } }, power: null };
+    : { connection: { key: "Connecting to {name}...", values: { name } }, power: { key: "It was resting. This can take up to {seconds} seconds.", values: { seconds: lookSeconds } } };
 };

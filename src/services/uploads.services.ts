@@ -1,12 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { MAX_VIDEO_BYTES } from "@/lib/limits";
+import { IS_CLOUD, MAX_VIDEO_BYTES } from "@/lib/limits";
 import { UPLOAD_FIELD } from "@/lib/uploadField";
 import { z } from "@/lib/zod";
 import type { User } from "@/types/user.types";
 import { assertRoom, recordSave } from "./budget.services";
 import { ProviderError } from "./providers/http";
-import { createUploadLink, readBlob } from "./storage/blobs";
+import { storage } from "./storage";
+import { createUploadLink } from "./storage/blobs";
 import { userKey } from "./userFolder";
 
 // Vercel cuts off requests over 4.5 MB. There the browser sends a big file to Blob first, and
@@ -24,13 +25,43 @@ export const startUpload = async (user: User) => {
   return { id, url };
 };
 
+// Files that are already saved do not have to be saved again.
+const savedIds = new WeakMap<File, string>();
+
+export const openUpload = async (user: User, id: string, name = "", type = "") => {
+  const data = await storage.readFile(uploadKey(user, id));
+  if (!data) throw new ProviderError("The uploaded file is no longer there. Choose it again.");
+  const file = new File([new Uint8Array(data)], name, { type });
+  savedIds.set(file, id);
+  return file;
+};
+
+// Keeps a file for work that goes on after this request, and answers how to open it again.
+export const keepUpload = async (user: User, file: File): Promise<string> => {
+  const saved = savedIds.get(file);
+  if (saved) return saved;
+  if (!IS_CLOUD) {
+    const id = randomUUID();
+    await storage.saveFile(uploadKey(user, id), Buffer.from(await file.arrayBuffer()));
+    return id;
+  }
+  // The same way as from the browser, so that Blob deletes it by itself.
+  const { id, url } = await startUpload(user);
+  const response = await fetch(url, { method: "PUT", body: file });
+  if (!response.ok) throw new Error(`Blob refused an upload: ${response.status}`);
+  return id;
+};
+
+export const dropUpload = async (user: User, id: string) => {
+  // There the browser may still want to use it, and it goes away by itself.
+  if (!IS_CLOUD) await storage.remove(uploadKey(user, id));
+};
+
 const uploadSchema = z.object({ id: z.uuid(), name: z.string().max(300), type: z.string().max(100) });
 
 const readUpload = async (user: User, value: FormDataEntryValue) => {
   const { id, name, type } = uploadSchema.parse(JSON.parse(String(value)));
-  const data = await readBlob(uploadKey(user, id));
-  if (!data) throw new ProviderError("The uploaded file is no longer there. Choose it again.");
-  return new File([data], name, { type });
+  return openUpload(user, id, name, type);
 };
 
 // The values of a form, with every uploaded file back in its place.

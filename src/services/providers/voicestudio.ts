@@ -1,4 +1,5 @@
 import "server-only";
+import type { TranslationInput } from "@/lib/dub/translation";
 import type { TextKey } from "@/lib/i18n/text";
 import type { LanguageCode } from "@/lib/languages";
 import { localModel } from "@/lib/local/models";
@@ -8,6 +9,7 @@ import type { Connection, Gender, ProviderVoice } from "@/types/tts.types";
 import { toMp3, toShortWav } from "@/services/ffmpeg.services";
 import { callProvider, jsonBody, ProviderError, readAudio, TIMEOUT_MS } from "./http";
 import { openaiCompatibleProvider, transcriptForm } from "./openaiCompatible";
+import { TIMED_OPTIONS } from "./openaiTranscript";
 import type { SpeechProvider, SynthesizeInput, TranscribeInput } from "./provider.types";
 
 // VoiceStudio, a free app that runs voice models on this computer and answers on localhost:
@@ -95,12 +97,19 @@ export const speechRequest = ({ text, voiceId, modelId, language }: Omit<Synthes
 });
 
 export const toSample = async (clip: Blob) => toShortWav(Buffer.from(await clip.arrayBuffer()), SAMPLE_SECONDS);
-const sampleFile = (sample: Buffer) => new File([new Uint8Array(sample)], "sample.wav", { type: "audio/wav" });
+export const sampleFile = (sample: Buffer) => new File([new Uint8Array(sample)], "sample.wav", { type: "audio/wav" });
 
-export const listenRequest = (sample: Buffer, language: LanguageCode): StudioRequest => ({
+interface Listening {
+  audio: File;
+  language: LanguageCode;
+  // True when the app has to know when each word is said.
+  isTimed: boolean;
+}
+
+export const listenRequest = ({ audio, language, isTimed }: Listening): StudioRequest => ({
   path: "/v1/audio/transcriptions",
   method: "POST",
-  body: transcriptForm(transcribeModelOf({ provider: "voicestudio", transcribeModel: "" }), { audio: sampleFile(sample), language }),
+  body: transcriptForm(transcribeModelOf({ provider: "voicestudio", transcribeModel: "" }), { audio, language }, isTimed ? TIMED_OPTIONS : {}),
 });
 
 export const profileRequest = ({ name, sample, words }: { name: string; sample: Buffer; words: string }): StudioRequest => {
@@ -126,6 +135,25 @@ export const chooseListeningRequest = (modelId: string): StudioRequest => ({
 });
 
 export const NO_LISTENING_MODEL = "Download a speech-to-text model first, on the page On your computer. Cloning needs it too, to know what the sample says." satisfies TextKey;
+
+// Argos is the translator that comes with VoiceStudio. It is free, and works without the internet
+// once the pack for a language is there.
+export const translateRequest = ({ texts, from, to }: TranslationInput): StudioRequest => ({
+  path: "/dub/translate",
+  ...jsonBody({ segments: texts.map((text, index) => ({ id: String(index), text })), source_lang: from, target_lang: to, provider: "argos", quality: "fast" }),
+});
+
+export const languagePackRequest = ({ from, to }: Omit<TranslationInput, "texts">): StudioRequest => ({
+  path: "/engines/translation/argos/packs/install",
+  ...jsonBody({ source_lang: from, target_langs: [to] }),
+});
+
+// In the order of the texts. One that could not be translated is empty.
+export const readTranslations = (answer: unknown, count: number): string[] => {
+  const { translated } = answer as { translated: { id: string; text: string; error?: string | null }[] };
+  const texts = new Map(translated.map(({ id, text, error }) => [String(id), error ? "" : text.trim()]));
+  return Array.from({ length: count }, (_, index) => texts.get(String(index)) ?? "");
+};
 
 // ---- Asking them
 
@@ -206,5 +234,16 @@ export const voicestudioProvider: SpeechProvider = {
 
   async transcribeTimed(connection, input) {
     return listen(connection, "transcribeTimed", input);
+  },
+
+  async translate(connection, input) {
+    // The first translation after a start has to load a lot.
+    const translateOnce = async () => ask(connection, translateRequest(input), TIMEOUT_MS.clone);
+    const answer = await translateOnce().catch(async (error: unknown) => {
+      if (!(error instanceof ProviderError) || error.httpStatus !== 409) throw error;
+      await ask(connection, languagePackRequest(input), TIMEOUT_MS.local);
+      return translateOnce();
+    });
+    return JSON.stringify({ translations: readTranslations(await answer.json(), input.texts.length) });
   },
 };

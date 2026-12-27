@@ -28,6 +28,13 @@ describe("runAction", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("does nothing for somebody who still has to agree to the terms", async () => {
+    vi.mocked(getUser).mockResolvedValue({ id: "a", name: "Rahim", isOwner: false, mustAgree: true });
+    const run = vi.fn(success);
+    expect(await runAction(schema, { name: "a" }, "The API could not be saved.", run)).toMatchObject({ status: "error" });
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("does not run with invalid input, and says what is wrong", async () => {
     const run = vi.fn(success);
     expect(await runAction(schema, { name: "" }, "The API could not be saved.", run)).toMatchObject({ status: "error", message: { key: "Give this API a name." } });

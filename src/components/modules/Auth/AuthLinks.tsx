@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useT } from "@/components/shared/Language";
 import type { AppText } from "@/lib/i18n/text";
+import { TERMS_PAGE } from "@/lib/terms";
+import { cn } from "@/lib/utils";
 
 function AuthLink({ question, href, text }: { question: AppText; href: "/login" | "/signup"; text: AppText }) {
   const t = useT();
@@ -14,6 +16,16 @@ function AuthLink({ question, href, text }: { question: AppText; href: "/login" 
         {t(text)}
       </Link>
     </p>
+  );
+}
+
+export function TermsLink({ className }: { className?: string }) {
+  const t = useT();
+
+  return (
+    <Link href={TERMS_PAGE} className={cn("inline-block py-1 text-sm text-muted-foreground underline-offset-4 hover:underline", className)}>
+      {t("Terms and privacy")}
+    </Link>
   );
 }
 

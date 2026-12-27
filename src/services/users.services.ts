@@ -3,6 +3,8 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { getEnv } from "@/env";
 import { hashPassword, isRightPassword } from "@/lib/password";
 import { createSessionToken, isValidSessionToken, readClaimedUserId, safeEqual } from "@/lib/session";
+import { TERMS_VERSION } from "@/lib/terms";
+import { toLoginName } from "@/lib/userName";
 import { z } from "@/lib/zod";
 import type { User, UserSummary } from "@/types/user.types";
 import { recordUserRemoved } from "./budget.services";
@@ -15,8 +17,8 @@ import { userKey } from "./userFolder";
 
 const OWNER: User = { id: "owner", name: "admin", isOwner: true };
 const INVITE_MS = 7 * 24 * 60 * 60 * 1000;
-// Strangers can make accounts, and the list is read on every request.
-const MAX_USERS = 200;
+// Strangers can make accounts, and the whole list is read when somebody signs in.
+export const MAX_USERS = 1_000;
 
 const storedUserSchema = z.object({
   id: z.uuid(),
@@ -25,6 +27,8 @@ const storedUserSchema = z.object({
   passwordHash: z.string().nullable(),
   // Only the hash of the link's token is kept, so users.json does not contain working links.
   invite: z.object({ tokenHash: z.string(), expiresAt: z.number() }).nullable(),
+  // The terms that the user agreed to last. Null for one from before there were any.
+  agreed: z.object({ version: z.number(), at: z.number() }).nullable().default(null),
 });
 type StoredUser = z.infer<typeof storedUserSchema>;
 
@@ -44,10 +48,9 @@ const changeUsers = async (change: (users: StoredUser[]) => StoredUser[] | null)
   return isChanged;
 };
 
-// Names are compared without capitals, because people type them at the login.
-export const toLoginName = (name: string) => name.normalize("NFC").trim().toLowerCase();
 const hasName = (user: { name: string }, name: string) => toLoginName(user.name) === toLoginName(name);
-const toUser = ({ id, name }: StoredUser): User => ({ id, name, isOwner: false });
+const agreeNow = () => ({ version: TERMS_VERSION, at: Date.now() });
+const toUser = ({ id, name, agreed }: StoredUser): User => ({ id, name, isOwner: false, ...(agreed?.version !== TERMS_VERSION && { mustAgree: true }) });
 
 // ---- Signing in
 
@@ -58,7 +61,8 @@ interface Account {
 
 const findAccount = async (id: string): Promise<Account | null> => {
   if (id === OWNER.id) return { user: OWNER, passwordKey: getEnv().APP_PASSWORD };
-  const stored = (await readUsers()).find((user) => user.id === id);
+  // Asked on every request, so only this one is read.
+  const stored = storedUserSchema.nullable().parse(await storage.readEntry(USERS_KEY, id));
   return stored?.passwordHash ? { user: toUser(stored), passwordKey: stored.passwordHash } : null;
 };
 
@@ -81,13 +85,17 @@ export const findUserByToken = async (token: string | undefined): Promise<User |
   return isValidSessionToken(token, { secret: getEnv().SESSION_SECRET, passwordKey: account.passwordKey }) ? account.user : null;
 };
 
-// ---- Making an account
+export const agreeToTerms = async (user: User) => {
+  await changeUsers((users) => users.map((stored) => (stored.id === user.id ? { ...stored, agreed: agreeNow() } : stored)));
+};
+
+// ---- Making an account. The forms for this only work after agreeing to the terms.
 
 const isNameTaken = (users: StoredUser[], name: string) => [OWNER, ...users].some((user) => hasName(user, name));
 
 export const createAccount = async (name: string, password: string): Promise<User | "taken" | "full"> => {
   const passwordHash = await hashPassword(password);
-  const account = { id: randomUUID(), name, passwordHash, invite: null };
+  const account = { id: randomUUID(), name, passwordHash, invite: null, agreed: agreeNow() };
   let problem: "taken" | "full" | null = null;
   await changeUsers((users) => {
     if (isNameTaken(users, name)) problem = "taken";
@@ -112,7 +120,7 @@ const hasInvite = ({ invite }: StoredUser, token: string) => invite !== null && 
 export const addUser = async (name: string): Promise<string | null> => {
   const { token, invite } = createInvite();
   const isAdded = await changeUsers((users) =>
-    isNameTaken(users, name) ? null : [...users, { id: randomUUID(), name, passwordHash: null, invite }],
+    isNameTaken(users, name) ? null : [...users, { id: randomUUID(), name, passwordHash: null, invite, agreed: null }],
   );
   return isAdded ? token : null;
 };
@@ -135,9 +143,9 @@ export const acceptInvite = async (token: string, password: string): Promise<Use
   let accepted: User | null = null;
   await changeUsers((users) => {
     const invited = users.find((user) => hasInvite(user, token));
-    accepted = invited ? toUser(invited) : null;
-    if (!invited) return null;
-    return users.map((user) => (user.id === invited.id ? { ...user, passwordHash, invite: null } : user));
+    const joined = invited && { ...invited, passwordHash, invite: null, agreed: agreeNow() };
+    accepted = joined ? toUser(joined) : null;
+    return joined ? users.map((user) => (user.id === joined.id ? joined : user)) : null;
   });
   return accepted;
 };

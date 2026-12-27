@@ -100,7 +100,7 @@ const AUDIO_CPP_PROGRAM = "audio.cpp";
 const GUIDES = "https://github.com/debpalash/VoiceStudio/blob/main/docs/engines";
 
 // Voices that belong to one model.
-const PRESETS = { supertonic3: ["F1", "M1"], "caramel-2": ["caramel-2-female", "caramel-2-male"] };
+const PRESETS = { kittentts: ["Bella", "Jasper"], supertonic3: ["F1", "M1"], "caramel-2": ["caramel-2-female", "caramel-2-male"] };
 
 const engines = () => [
   { id: "omnivoice", available: true, routing_status: "accelerated" },
@@ -108,7 +108,7 @@ const engines = () => [
   { id: "qwen3-tts", available: false, one_click_install: true, routing_status: "unavailable", routing_reason: "Needs an NVIDIA card with 6 GB" },
   { id: "caramel-2", available: true, routing_status: "accelerated", preset_voices: PRESETS["caramel-2"] },
   { id: "omnivoice-subprocess", available: true, routing_status: "accelerated" },
-  { id: "kittentts", available: true, one_click_install: false, routing_status: "cpu_only", preset_voices: ["Bella", "Jasper"] },
+  { id: "kittentts", available: true, one_click_install: false, routing_status: "cpu_only", preset_voices: PRESETS.kittentts },
   ...Object.entries(AUDIO_CPP).map(([id, repo]) => ({
     id,
     available: isThere(AUDIO_CPP_PROGRAM) && isThere(repo),
@@ -127,6 +127,11 @@ const engines = () => [
     preset_voices: PRESETS[id] ?? [],
   })),
 ];
+
+// Language packs of the translator, as "en-bn". Like the real one, it goes through English when
+// there is no pack from one language to the other.
+const packs = new Set();
+const packsFor = (from, to) => (from === "en" || to === "en" ? [`${from}-${to}`] : [`${from}-en`, `en-${to}`]);
 
 const selected = { tts: "omnivoice", asr: "Systran/faster-whisper-large-v3" };
 const profiles = [];
@@ -219,6 +224,22 @@ const routes = {
         total_bytes: 1e9,
       })),
     }),
+  "POST /engines/translation/argos/packs/install": async (request) => {
+    const { source_lang, target_langs } = await request.json();
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    for (const to of target_langs) for (const pack of packsFor(source_lang, to)) packs.add(pack);
+    console.log(`[mock] language packs: ${[...packs]}`);
+    return Response.json({ source_lang, pairs: target_langs.map((target_lang) => ({ source_lang, target_lang, installed: true })) });
+  },
+  "POST /dub/translate": async (request) => {
+    const { segments, source_lang, target_lang, provider } = await request.json();
+    if (provider !== "argos") return Response.json({ error: "Choose a supported translation engine." }, { status: 400 });
+    if (packsFor(source_lang, target_lang).some((pack) => !packs.has(pack))) {
+      return Response.json({ error: "Install the language pack before translating.", code: "argos_pack_missing", pairs: [{ source_lang, target_lang, installed: false }] }, { status: 409 });
+    }
+    const translate = ({ id, text }) => (text.includes("[fail]") ? { id, text, error: "It did not work" } : { id, text: `${target_lang}: ${text}` });
+    return Response.json({ translated: segments.map(translate), target_lang, source_lang, quality_used: "fast" });
+  },
   "POST /v1/audio/speech": async (request) => speak(await request.json()),
   "POST /v1/audio/transcriptions": async (request) => {
     const form = await request.formData();

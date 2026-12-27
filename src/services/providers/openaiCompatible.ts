@@ -1,15 +1,9 @@
 import "server-only";
 import { translationPrompt } from "@/lib/dub/translation";
-import type { Connection, TimedText } from "@/types/tts.types";
+import type { Connection } from "@/types/tts.types";
 import { callProvider, jsonBody, ProviderError, readAudio, TIMEOUT_MS } from "./http";
+import { TIMED_OPTIONS, toTimed, type OpenAiTranscript } from "./openaiTranscript";
 import type { SpeechProvider, TranscribeInput } from "./provider.types";
-import { singleSpeaker, type SpokenWord } from "./singleSpeaker";
-
-interface OpenAiTranscript {
-  text: string;
-  words?: SpokenWord[];
-  segments?: Omit<TimedText, "speaker">[];
-}
 
 export const transcriptForm = (model: string, { audio, language }: TranscribeInput, options: Record<string, string> = {}) => {
   const form = new FormData();
@@ -61,13 +55,8 @@ export const openaiCompatibleProvider: SpeechProvider = {
   },
 
   async transcribeTimed(connection, input) {
-    const { text, words, segments } = await requestTranscript(connection, input, {
-      response_format: "verbose_json",
-      "timestamp_granularities[]": "word",
-    });
-    if (words?.length) return singleSpeaker(text, words);
-    // Some servers only time whole sentences.
-    if (segments?.length) return { turns: segments.map((segment) => ({ ...segment, speaker: "" })), words: [] };
+    const transcript = toTimed(await requestTranscript(connection, input, TIMED_OPTIONS));
+    if (transcript) return transcript;
     throw new ProviderError({
       key: "{api} did not say when each word was spoken, which dubbing needs. Choose another API.",
       values: { api: connection.name },

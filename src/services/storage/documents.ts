@@ -19,10 +19,24 @@ const parse = (row: Record<string, unknown>): unknown => {
   }
 };
 
-export const createDocuments = (query: RunQuery): Pick<Storage, "readJson" | "changeJson" | "listJson" | "remove" | "removeFolder"> => ({
+export const createDocuments = (query: RunQuery): Pick<Storage, "readJson" | "readEntry" | "changeJson" | "listJson" | "remove" | "removeFolder"> => ({
   async readJson(key) {
     const [row] = await query("select value from documents where key = $1", [key]);
     return row ? JSON.parse(String(row.value)) : null;
+  },
+
+  // Found inside the database, so a list of a thousand is not sent for one of them.
+  async readEntry(key, id) {
+    try {
+      const [row] = await query("select entry::text as value from documents, json_array_elements(value::json) entry where key = $1 and entry->>'id' = $2 limit 1", [key, id]);
+      return row ? JSON.parse(String(row.value)) : null;
+    } catch {
+      // Postgres cannot look into JSON with some characters. One odd name in the list must not lock
+      // everybody out.
+      const [row] = await query("select value from documents where key = $1", [key]);
+      const entries = row ? (JSON.parse(String(row.value)) as { id?: unknown }[]) : [];
+      return entries.find((entry) => entry.id === id) ?? null;
+    }
   },
 
   // The version makes sure that nobody saved in between. If somebody did, start again.

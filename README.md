@@ -11,7 +11,7 @@ A personal text-to-speech app that speaks in your own cloned voice, as a website
 | Sound effects | Makes a sound of 1 to 30 seconds from a description |
 | Dubbing | Gives a video or recording (up to 15 minutes, 200 MB) a new voice, in the same or another language |
 | Clone voice | Takes a sample (a file or a recording, up to 3 minutes) and a text, and speaks the text in that voice. A sample that you keep is used again with every other API or model, without giving it a second time |
-| Speech to text | Turns a recording into text |
+| Speech to text | Turns a recording into text. A linked computer does it for free, up to 60 minutes at once (30 online) |
 | On your computer | Five steps: connect your Windows computer, get VoiceStudio, choose a voice model, get ready to clone, and choose folders with recordings. No key needed |
 | API settings | Add providers, change keys and base URLs, add new model ids |
 
@@ -23,7 +23,7 @@ A personal text-to-speech app that speaks in your own cloned voice, as a website
 | [Google Gemini](https://aistudio.google.com/apikey) | Yes | Paid tier | Yes | Yes | No |
 | [Cartesia](https://play.cartesia.ai/keys) | Yes | Paid plan | Yes | No | No |
 | [fal.ai](https://fal.ai/dashboard/keys) | No | No | No | No | Yes |
-| [VoiceStudio](https://github.com/debpalash/VoiceStudio), on your own computer | Yes | Yes | Yes | No | No |
+| [VoiceStudio](https://github.com/debpalash/VoiceStudio), on your own computer | Yes | Yes | Yes | Yes | No |
 | Other (OpenAI format) | Yes | No | Yes | Yes | No |
 
 - Fish Audio's `s3-pro-free` model is $0 with fair-use limits. Its other models are paid.
@@ -49,7 +49,9 @@ VoiceStudio is a separate, free app (AGPL-3.0) that runs open voice models. It t
 - To clone, a voice model that can clone and a speech-to-text model are needed. The first 6 to 11 seconds of the sample go to your computer, which makes the voice and keeps it.
 - You can close the page while it works. The audio and the voice are then waiting for you.
 - **From my computer** opens recordings and videos in folders that you chose in the app, also from your phone. Nobody else can, nothing outside those folders is shown, and from the website nothing on the computer can be changed or deleted.
-- An account has one computer, and only that account can use it. It speaks texts and dialogues and clones voices. Dubbing and the page Speech to text do not use it.
+- An account has one computer, and only that account can use it.
+- It also does the page **Speech to text** and every step of dubbing: listening, translating and speaking. That needs a speech-to-text model and no key at all. Each step can also be left to an API instead.
+- It translates with [Argos Translate](https://github.com/argosopentech/argos-translate), which is part of VoiceStudio. The first time it downloads a language pack, about 70 to 200 MB. The translation is simple, so check the lines.
 - The text, the audio and the sample pass through the website. The audio stays in your history and counts towards the free space, and so does a sample that you chose to keep. Any other sample is deleted afterwards.
 - To remove it, press **Disconnect** on the website and uninstall Voice TTS in Windows.
 
@@ -70,7 +72,9 @@ OmniVoice is the model that speaks Bangla, and its license does not allow commer
 2. You correct the lines and pick a voice for each speaker. A line whose original you changed can be translated again. Nothing has been spoken yet.
 3. Each line is spoken and placed where the original was. A line that is too long is sped up by at most 35%, and after that the next line waits.
 
-Each line is one request, and free plans allow only a few a minute. When an API says "too fast", the app waits 20 seconds and goes on, up to 4 times for a line. So a long dub on a free plan can take many minutes: keep the page open.
+With a linked computer each of these steps goes on when you close the page. What it has read waits on the page **Dubbing** until you check it, online for one day, and the finished dub is in your history.
+
+With an API each line is one request, and free plans allow only a few a minute. When an API says "too fast", the app waits 20 seconds and goes on, up to 4 times for a line. So a long dub on a free plan can take many minutes: keep the page open.
 
 A video comes back as an MP4 with the new sound, and always as an MP3 too. The lips do not change. Choosing the same language on both sides keeps the words and only changes the voice.
 
@@ -92,6 +96,7 @@ People can make their own account with **Create an account** on the sign-in page
 
 - Every user adds their own API keys, so each pays for their own use. Nobody sees another user's keys, voices or audio in the app.
 - Whoever runs the app has the saved data and `SESSION_SECRET`, so they could read the saved keys. Tell your users that.
+- Everybody agrees to the terms (`/terms`) once: that they only clone voices they may use, and what is saved where. They are in `src/components/modules/Terms/TermsText.tsx`, in plain words. No lawyer has checked them, so read them before you open the app to many people. After changing what they say, raise `TERMS_VERSION` in `src/lib/terms.ts`, and everybody is asked again.
 - Users can only add APIs on the internet. An API on localhost or the home network is for `admin`, unless `USERS_MAY_USE_LOCAL_APIS=true`.
 - Someone on the same network can open `http://<this computer's IP>:3000`, but browsers block the mic there, so they can only upload. Everyone else needs the app online.
 
@@ -113,13 +118,15 @@ It is a separate app with its own accounts, keys and audio. Nothing is copied fr
 | One job | no limit | stops after about 3 minutes and saves what is done |
 | Space for a user | no limit | 100 MB, and 200 saved files a month |
 
-The free Blob store holds 1 GB and takes 2,000 saved files a month. Past that Vercel stops it for 30 days, so the app stops saving a little earlier by itself. The numbers are in `src/services/budget.services.ts`. Recordings over 4 MB go straight to Blob, and are deleted there after a day or two. For the same reason the app takes 200 accounts (`MAX_USERS`) and, online, 5 linked computers (`MAX_COMPUTERS`).
+The free Blob store holds 1 GB and takes 2,000 saved files a month. Past that Vercel stops it for 30 days, so the app stops saving a little earlier by itself. The numbers are in `src/services/budget.services.ts`. Recordings over 4 MB go straight to Blob, and are deleted there after a day or two.
+
+The app takes 1,000 accounts (`MAX_USERS`) and, online, 50 linked computers (`MAX_COMPUTERS`). Vercel gives 1,000,000 free requests a month, and a linked computer asks all day whether there is work. So the more of them there are, the less often each one asks: every 20 seconds with up to 5, about every 3 minutes with 50. That is how long the first task of a visit may wait.
 
 ## Where things are stored
 
 On your computer everything is in `DATA_DIR` (default `./data`): audio and its details in `generations/`, providers in `connections.json`, users in `users.json` (passwords only as scrypt hashes). Samples that are kept are in `samples/`, and what the parts of an audio say is in `generation-parts/`. Every user but `admin` has their own folder in `users/<id>/`, with the same names in it. API keys are encrypted with `SESSION_SECRET`. If you change that secret, enter the keys again.
 
-A linked computer is in `computer.json`, with its token only as a hash, and its texts wait in `speech-queue.json`. The Windows app keeps its own token and where the chosen folders are in `%LOCALAPPDATA%\Voice TTS Helper` (its first name), the token encrypted for your Windows account.
+A linked computer is in `computer.json`, with its token only as a hash, and its work waits in `speech-queue.json`. What it wrote down is in `computer-results/`, and the recording of a dub in `uploads/`, until you delete it. The Windows app keeps its own token and where the chosen folders are in `%LOCALAPPDATA%\Voice TTS Helper` (its first name), the token encrypted for your Windows account.
 
 ## Try it without an account
 

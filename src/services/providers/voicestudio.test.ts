@@ -42,6 +42,20 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+it("translates, and gets the language pack when it is missing", async () => {
+  const missing = Response.json({ error: "Install the language pack", code: "argos_pack_missing" }, { status: 409 });
+  // In another order, and with a line that did not work.
+  const translated = [{ id: "1", text: "দুই" }, { id: "0", text: " এক " }, { id: "2", text: "three", error: "broken" }];
+  answers["/dub/translate"] = [missing, Response.json({ translated })];
+  answers["/engines/translation/argos/packs/install"] = [Response.json({ pairs: [] })];
+  const answer = await voicestudioProvider.translate!(connection, { texts: ["one", "two", "three"], from: "en", to: "bn" });
+  expect(JSON.parse(answer)).toEqual({ translations: ["এক", "দুই", ""] });
+
+  expect(requests.map(({ path }) => path)).toEqual(["/dub/translate", "/engines/translation/argos/packs/install", "/dub/translate"]);
+  expect(JSON.parse(requests[0]!.body as string)).toMatchObject({ provider: "argos", source_lang: "en", target_lang: "bn", segments: [{ id: "0", text: "one" }, {}, {}] });
+  expect(JSON.parse(requests[1]!.body as string)).toEqual({ source_lang: "en", target_langs: ["bn"] });
+});
+
 const clone = () => voicestudioProvider.cloneVoice!(connection, { name: "Me", language: "bn", clip });
 const noModel = () => Response.json({ detail: { error: "asr_model_missing", message: "none" } }, { status: 409 });
 

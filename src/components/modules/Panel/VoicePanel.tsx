@@ -27,7 +27,7 @@ import { sendForm } from "@/lib/sendForm";
 import { listCloning } from "@/lib/tts/listCloning";
 import { pickVoice, type EngineStart } from "@/lib/tts/pickStart";
 import { cn } from "@/lib/utils";
-import type { SpeechJob } from "@/types/computer.types";
+import type { ComputerJob } from "@/types/computer.types";
 import type { ActionResult, ClonedVoice, SavedSample, Workspace } from "@/types/tts.types";
 import { VoiceChoice, type VoiceKind } from "./VoiceChoice";
 
@@ -45,7 +45,7 @@ interface Clone {
 
 // A voice that the linked computer made from a recording that is not kept. Only this panel shows
 // it, until the user decides about it.
-const isUndecided = ({ clone }: SpeechJob) => clone !== null && !clone.sampleId;
+const isUndecided = ({ clone }: ComputerJob) => clone !== null && !clone.sampleId;
 
 const toForm = (fields: Record<string, string | File>) => {
   const form = new FormData();

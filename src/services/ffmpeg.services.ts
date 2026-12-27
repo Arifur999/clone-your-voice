@@ -89,8 +89,8 @@ export const toWav = async (input: Buffer) => convert(input, "output.wav", ["-ac
 export const toSpeechWav = async (input: Buffer, maxSeconds: number) =>
   convert(input, "output.wav", ["-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", "-t", String(maxSeconds)]);
 
-const readSamples = async (audio: Buffer, tempo = 1) => {
-  const raw = await convert(audio, "output.pcm", ["-af", `atempo=${tempo.toFixed(4)}`, "-ac", "1", "-ar", String(SAMPLE_RATE), "-f", "f32le"]);
+const readSamples = async (audio: Buffer, tempo = 1, rate = SAMPLE_RATE) => {
+  const raw = await convert(audio, "output.pcm", ["-af", `atempo=${tempo.toFixed(4)}`, "-ac", "1", "-ar", String(rate), "-f", "f32le"]);
   // Copied, because a Float32Array has to start at a multiple of 4 bytes.
   return new Float32Array(new Uint8Array(raw).buffer);
 };
@@ -98,6 +98,35 @@ const readSamples = async (audio: Buffer, tempo = 1) => {
 // The first seconds of a recording, up to a pause.
 export const toShortWav = async (input: Buffer, seconds: Parameters<typeof cutAtPause>[2]) =>
   Buffer.from(encodeWav(cutAtPause(await readSamples(input), SAMPLE_RATE, seconds), SAMPLE_RATE));
+
+// Models that write down speech do not hear more than this.
+const LISTENING_RATE = 16_000;
+// Shorter than any word.
+const SHORTEST_PART_SECONDS = 0.3;
+
+export interface RecordingPart {
+  audio: Buffer;
+  start: number;
+  seconds: number;
+}
+
+// The sound of a recording in small MP3s, each cut in a pause. A linked computer gets them one by
+// one, because Vercel lets no answer be bigger than 4.5 MB.
+export const cutRecording = async (input: Buffer, seconds: Parameters<typeof cutAtPause>[2]): Promise<RecordingPart[]> => {
+  const samples = await readSamples(input, 1, LISTENING_RATE);
+  const parts: RecordingPart[] = [];
+  let from = 0;
+  while (from < samples.length) {
+    const part = cutAtPause(samples.subarray(from), LISTENING_RATE, seconds);
+    const isLongEnough = part.length >= SHORTEST_PART_SECONDS * LISTENING_RATE;
+    if (isLongEnough) {
+      const audio = await convert(Buffer.from(encodeWav(part, LISTENING_RATE)), "output.mp3", ["-ac", "1", "-ar", String(LISTENING_RATE), "-b:a", "48k"]);
+      parts.push({ audio, start: from / LISTENING_RATE, seconds: part.length / LISTENING_RATE });
+    }
+    from += part.length;
+  }
+  return parts;
+};
 
 export const getSpeechSeconds = async (audio: Buffer) => (await readSamples(audio)).length / SAMPLE_RATE;
 

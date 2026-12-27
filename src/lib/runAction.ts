@@ -37,6 +37,7 @@ const execute = async <S extends z.ZodType, T>(
 ): Promise<ActionResult<T>> => {
   const user = await getUser();
   if (!user) return failure("You are signed out. Reload the page and sign in again.");
+  if (user.mustAgree) return failure("The terms of this app have changed. Reload the page to read them.");
 
   try {
     const parsed = schema.safeParse(await readValues(user));

@@ -6,8 +6,8 @@ import { tellDesktop } from "@/lib/desktop/bridge";
 import type { ComputerView } from "@/types/computer.types";
 
 const ASK_MS = { busy: 2_500, calm: 8_000 };
-// About 40 seconds. A computer that nobody used looks for work every 20.
-const MAX_MISSES = 16;
+// A computer that nobody used gets the time of two looks for work to answer.
+const mayBeSilent = ({ lookSeconds }: ComputerView) => (2 * lookSeconds * 1000) / ASK_MS.busy;
 
 // Undefined when the app could not be reached, and null when no computer is linked any more.
 const askApp = async (): Promise<ComputerView | null | undefined> => {
@@ -70,5 +70,5 @@ export function useComputer(given: ComputerView, { isNeeded, onChange }: UseComp
     };
   }, [isFollowed, waitMs]);
 
-  return { computer, isSilent: !computer.isOnline && misses >= MAX_MISSES };
+  return { computer, isSilent: !computer.isOnline && misses >= mayBeSilent(computer) };
 }

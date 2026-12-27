@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/modules/Auth/AuthCard";
-import { SignUpLink } from "@/components/modules/Auth/AuthLinks";
+import { SignUpLink, TermsLink } from "@/components/modules/Auth/AuthLinks";
 import { LoginForm } from "@/components/modules/Auth/LoginForm";
 import { pageTitle } from "@/lib/i18n/server";
 import { getSettings } from "@/services/settings.services";
@@ -21,6 +21,7 @@ export default function LoginPage() {
       <Suspense>
         <SignUpWhenOpen />
       </Suspense>
+      <TermsLink className="mt-4" />
     </AuthCard>
   );
 }

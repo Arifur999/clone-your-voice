@@ -5,7 +5,7 @@ import { parseTranslations } from "@/lib/dub/translation";
 import type { AppText } from "@/lib/i18n/text";
 import type { LanguageCode } from "@/lib/languages";
 import { MAX_DUB_LINES, MAX_DUB_SECONDS } from "@/lib/limits";
-import type { Connection, DubLine, SpeechOptions, Voice } from "@/types/tts.types";
+import type { Connection, DubLine, SpeechOptions, TimedTranscript, Voice } from "@/types/tts.types";
 import type { User } from "@/types/user.types";
 import { assertRoom } from "./budget.services";
 import { getSeconds, getSpeechSeconds, mixDub, toMp3 } from "./ffmpeg.services";
@@ -16,7 +16,7 @@ import { speakPieces } from "./speakPieces.services";
 // Dubbing has two steps, so the user can correct the translation before paying for speech:
 // readLines (speech to text, then translate) and makeDub (speak each line, then mix).
 
-const LINES_PER_TRANSLATION = 60;
+export const LINES_PER_TRANSLATION = 60;
 
 // An API that is overloaded often has room again a few seconds later. It does not charge for a
 // request that it refuses, so a translation is tried again. Not for long, because Vercel ends the
@@ -72,31 +72,80 @@ export interface ReadLinesResult {
   translationProblem: AppText | null;
 }
 
-export const readLines = async ({ recording, from, to, transcriber, translator }: ReadLinesInput): Promise<ReadLinesResult> => {
-  const source = Buffer.from(await recording.arrayBuffer());
-  if ((await getSeconds(source)) > MAX_DUB_SECONDS) {
-    throw new ProviderError({ key: "Keep the recording under {minutes} minutes.", values: { minutes: MAX_DUB_SECONDS / 60 } });
-  }
+export const assertShorter = async (recording: Buffer, maxSeconds: number) => {
+  if ((await getSeconds(recording)) <= maxSeconds) return;
+  throw new ProviderError({ key: "Keep the recording under {minutes} minutes.", values: { minutes: maxSeconds / 60 } });
+};
 
-  // Only the sound is sent, which is much smaller than a video.
-  const audio = new File([new Uint8Array(await toMp3(source))], "audio.mp3", { type: "audio/mpeg" });
-  const lines = toDubLines(await providerMethod(transcriber, "transcribeTimed")(transcriber, { audio, language: from }));
+// The sentences of a recording, as lines that still need a translation.
+export const toLines = (transcript: TimedTranscript): DubLine[] => {
+  const lines = toDubLines(transcript);
   if (lines.length === 0) throw new ProviderError("No speech was found in that recording.");
   if (lines.length > MAX_DUB_LINES) {
     throw new ProviderError({ key: "That recording has over {count} sentences. Use a shorter one.", values: { count: MAX_DUB_LINES } });
   }
+  return lines;
+};
 
+export const withTranslations = (lines: DubLine[], translations: string[]) => lines.map((line, index) => ({ ...line, translation: translations[index] ?? "" }));
+
+export const translateDraft = async (lines: DubLine[], { translator, from, to }: Omit<TranslateInput, "texts" | "translator"> & { translator: Connection | null }): Promise<ReadLinesResult> => {
   const texts = lines.map((line) => line.text);
   // The same language on both sides gives the same words in another voice.
-  if (from === to) return { lines: lines.map((line) => ({ ...line, translation: line.text })), translationProblem: null };
+  if (from === to) return { lines: withTranslations(lines, texts), translationProblem: null };
   if (!translator) return { lines, translationProblem: null };
   try {
-    const translations = await translateLines({ translator, texts, from, to });
-    return { lines: lines.map((line, index) => ({ ...line, translation: translations[index] ?? "" })), translationProblem: null };
+    return { lines: withTranslations(lines, await translateLines({ translator, texts, from, to })), translationProblem: null };
   } catch (error) {
     if (!(error instanceof ProviderError)) throw error;
     return { lines, translationProblem: error.text };
   }
+};
+
+export const readLines = async ({ recording, transcriber, ...languages }: ReadLinesInput): Promise<ReadLinesResult> => {
+  const source = Buffer.from(await recording.arrayBuffer());
+  await assertShorter(source, MAX_DUB_SECONDS);
+  // Only the sound is sent, which is much smaller than a video.
+  const audio = new File([new Uint8Array(await toMp3(source))], "audio.mp3", { type: "audio/mpeg" });
+  const lines = toLines(await providerMethod(transcriber, "transcribeTimed")(transcriber, { audio, language: languages.from }));
+  return translateDraft(lines, languages);
+};
+
+interface SpokenDub {
+  source: Buffer;
+  // Of the source.
+  seconds: number;
+  lines: { start: number; text: string; voice: Pick<Voice, "id" | "name">; audio: Buffer }[];
+  connection: Pick<Connection, "id" | "name">;
+  modelId: string;
+  keepsOriginal: boolean;
+}
+
+// Puts lines that are already spoken into the recording.
+export const saveSpokenDub = async (user: User, { source, seconds, lines, connection, modelId, keepsOriginal }: SpokenDub) => {
+  const timed: { start: number; seconds: number }[] = [];
+  // One at a time, because each one starts ffmpeg and there can be hundreds.
+  for (const { start, audio } of lines) timed.push({ start, seconds: await getSpeechSeconds(audio) });
+  const clips = planTimeline(timed).map((place, index) => ({ ...place, audio: lines[index]!.audio }));
+  const { mp3, video, videoProblem } = await mixDub({ source, seconds, keepsOriginal, clips });
+
+  const text = lines.map((line) => line.text).join(" ");
+  const id = await saveGeneration(
+    user,
+    {
+      kind: "dub",
+      text,
+      characters: text.length,
+      connectionId: connection.id,
+      connectionName: connection.name,
+      modelId,
+      voiceId: lines[0]?.voice.id ?? "",
+      voiceName: [...new Set(lines.map(({ voice }) => voice.name))].join(", "),
+    },
+    mp3,
+    { video },
+  );
+  return { id, videoProblem };
 };
 
 interface MakeDubInput {
@@ -118,34 +167,7 @@ export const makeDub = async (user: User, { recording, lines, connection, option
     options,
     lines.map(({ translation, voice }) => ({ text: translation, voice })),
   );
-  const spoken = lines.slice(0, audio.length);
-
-  const lengths: number[] = [];
-  // One at a time, because each one starts ffmpeg and there can be hundreds.
-  for (const clip of audio) lengths.push(await getSpeechSeconds(clip));
-  const placed = planTimeline(spoken.map(({ start }, index) => ({ start, seconds: lengths[index]! })));
-  const { mp3, video, videoProblem } = await mixDub({
-    source,
-    seconds,
-    keepsOriginal,
-    clips: placed.map((place, index) => ({ ...place, audio: audio[index]! })),
-  });
-
-  const text = spoken.map((line) => line.translation).join(" ");
-  const id = await saveGeneration(
-    user,
-    {
-      kind: "dub",
-      text,
-      characters: text.length,
-      connectionId: connection.id,
-      connectionName: connection.name,
-      modelId: options.modelId,
-      voiceId: spoken[0]?.voice.id ?? "",
-      voiceName: [...new Set(spoken.map(({ voice }) => voice.name))].join(", "),
-    },
-    mp3,
-    { video },
-  );
+  const spoken = audio.map((clip, index) => ({ start: lines[index]!.start, text: lines[index]!.translation, voice: lines[index]!.voice, audio: clip }));
+  const { id, videoProblem } = await saveSpokenDub(user, { source, seconds, lines: spoken, connection, modelId: options.modelId, keepsOriginal });
   return { id, piecesDone: audio.length, piecesTotal: lines.length, stoppedBy: stoppedBy ?? videoProblem };
 };

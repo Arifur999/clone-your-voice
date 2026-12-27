@@ -70,6 +70,61 @@ export const bn = {
   "Too many new accounts from here today. Try again tomorrow.": "আজ এখান থেকে অনেক অ্যাকাউন্ট খোলা হয়েছে। কাল আবার চেষ্টা করুন।",
   "This link no longer works. Ask for a new one.": "এই লিংক আর কাজ করে না। নতুন লিংক চেয়ে নিন।",
 
+  // Terms and privacy
+  "Terms and privacy": "শর্ত ও গোপনীয়তা",
+  "Read the terms": "শর্তগুলো পড়ুন",
+  "I have read the terms and agree to them. I only clone voices that I may use.": "আমি শর্তগুলো পড়েছি এবং রাজি। যে গলা ব্যবহারের অনুমতি আছে, শুধু সেটাই ক্লোন করব।",
+  "Read the terms and agree to them first.": "আগে শর্তগুলো পড়ে রাজি হোন।",
+  "Before you go on": "এগিয়ে যাওয়ার আগে",
+  "The app has rules about cloning voices, and says what it saves. Read them once. Everything you made is still there.":
+    "গলা ক্লোন করার কিছু নিয়ম আছে, আর অ্যাপ কী কী সেভ রাখে তা-ও লেখা আছে। একবার পড়ে নিন। আপনার বানানো সব কিছু আগের মতোই আছে।",
+  "Agree and open the app": "রাজি, অ্যাপ খুলুন",
+  "The terms of this app have changed. Reload the page to read them.": "এই অ্যাপের শর্ত বদলেছে। পেজটি রিলোড করে পড়ে নিন।",
+  "Voice TTS is free, and nothing is sold in it. These are the rules for using it, and what happens with what you give it.":
+    "Voice TTS ফ্রি, এখানে কিছু বিক্রি হয় না। ব্যবহারের নিয়ম আর আপনার দেওয়া জিনিসের কী হয়, তা এখানে লেখা আছে।",
+  "Last changed: {date}": "শেষ বদল: {date}",
+  "Only clone your own voice, or the voice of somebody who has clearly allowed it.": "শুধু নিজের গলা ক্লোন করবেন, বা এমন কারও গলা যিনি স্পষ্ট অনুমতি দিয়েছেন।",
+  "Do not use a voice to deceive people, to pretend to be somebody else, to threaten or harass anybody, or for anything that is against the law.":
+    "কাউকে ঠকাতে, অন্য কেউ সাজতে, ভয় দেখাতে, হয়রানি করতে বা আইনবিরোধী কোনো কাজে গলা ব্যবহার করবেন না।",
+  "When people could take it for a real recording, say that a computer made the voice.": "মানুষ আসল রেকর্ডিং ভেবে ভুল করতে পারে মনে হলে জানিয়ে দেবেন যে গলাটি কম্পিউটারে বানানো।",
+  "Only give the app recordings, videos and texts that you may use. You are responsible for what you make with them.":
+    "শুধু এমন রেকর্ডিং, ভিডিও আর লেখা দেবেন যা ব্যবহার করার অনুমতি আপনার আছে। তা দিয়ে যা বানাবেন, তার দায় আপনার।",
+  "Voice models and voice APIs": "ভয়েস মডেল ও ভয়েস API",
+  "Every voice model and every voice API has terms of its own, and those count for you too. OmniVoice, the free model that speaks Bangla, may not be used to earn money.":
+    "প্রতিটি ভয়েস মডেল আর ভয়েস API-র নিজের শর্ত আছে, সেগুলোও আপনার জন্য খাটে। OmniVoice, যে ফ্রি মডেল বাংলা বলে, তা দিয়ে টাকা আয় করা যাবে না।",
+  "A voice API gets the text or the recording that you send with your key, and may charge you for it. This app itself never charges anything.":
+    "আপনার key দিয়ে যে লেখা বা রেকর্ডিং পাঠান, তা ওই ভয়েস API পায়, আর তারা টাকা কাটতে পারে। এই অ্যাপ নিজে কখনো টাকা নেয় না।",
+  "What is saved": "কী কী সেভ থাকে",
+  "Your name, your API keys (encrypted), and your password only as a code that cannot be turned back into it.":
+    "আপনার নাম, API key (এনক্রিপ্ট করা), আর পাসওয়ার্ড শুধু এমন একটি কোড হিসেবে যেখান থেকে আসল পাসওয়ার্ড বের করা যায় না।",
+  "The audio and video you made with their texts, what your computer wrote down from recordings, your list of voices, and the voice samples that you chose to keep.":
+    "আপনার বানানো অডিও ও ভিডিও আর তার লেখা, রেকর্ডিং থেকে আপনার কম্পিউটার যা লিখেছে, আপনার ভয়েসের তালিকা, আর গলার যে নমুনা আপনি রেখে দিতে বলেছেন।",
+  "Any other recording is deleted within two days after the work with it is done.": "অন্য সব রেকর্ডিং কাজ শেষ হওয়ার দুই দিনের মধ্যে মুছে যায়।",
+  "Of a computer you connected: its name, processor, memory, graphics card and free space, its list of voices, and the names of the folders you chose.":
+    "যুক্ত করা কম্পিউটারের নাম, প্রসেসর, মেমরি, গ্রাফিক্স কার্ড, খালি জায়গা, ভয়েসের তালিকা, আর আপনার বাছাই করা ফোল্ডারগুলোর নাম।",
+  "Your internet address for about a day, to stop people who guess passwords.": "আপনার ইন্টারনেট ঠিকানা (IP), প্রায় এক দিন। কেউ যেন আন্দাজে পাসওয়ার্ড বের করতে না পারে, সে জন্য।",
+  "Two cookies: one keeps you signed in, the other remembers your language. There are no ads, and nobody is followed.":
+    "দুটি কুকি: একটি আপনাকে সাইন ইন রাখে, অন্যটি ভাষা মনে রাখে। কোনো বিজ্ঞাপন নেই, কারও উপর নজরও রাখা হয় না।",
+  "Who can see it": "কে দেখতে পায়",
+  "No other user can see your voices, audio and API keys, or reach your computer.": "অন্য কোনো ব্যবহারকারী আপনার ভয়েস, অডিও বা API key দেখতে পায় না, আপনার কম্পিউটারেও ঢুকতে পারে না।",
+  "Online, everything is stored with the companies Vercel and Neon, in Singapore. The person who runs this app could technically reach what is saved.":
+    "অনলাইনে সব কিছু থাকে Vercel আর Neon কোম্পানির সার্ভারে, সিঙ্গাপুরে। যিনি এই অ্যাপ চালান, কারিগরি দিক থেকে তাঁর পক্ষে সেভ করা জিনিসে পৌঁছানো সম্ভব।",
+  Deleting: "মুছে ফেলা",
+  "You can delete your audio, voices, samples and API keys yourself at any time.": "নিজের অডিও, ভয়েস, নমুনা আর API key যেকোনো সময় নিজেই মুছতে পারবেন।",
+  "The owner of this app deletes your whole account when you ask for it, with everything that is saved in it. Voices that you cloned at a voice API stay in your account there.":
+    "আপনি চাইলে অ্যাপের মালিক পুরো অ্যাকাউন্ট মুছে দেবেন, তার ভেতরের সব কিছুসহ। তবে ভয়েস API-তে ক্লোন করা ভয়েস সেখানে আপনার অ্যাকাউন্টেই থেকে যাবে।",
+  "Good to know": "জেনে রাখুন",
+  "The app is free and comes without any guarantee. Something can go wrong, and the app can change or stop at any time. Download what you want to keep.":
+    "অ্যাপটি ফ্রি, কোনো গ্যারান্টি নেই। ভুল হতে পারে, আর অ্যাপ যেকোনো সময় বদলাতে বা বন্ধ হতে পারে। যা রাখতে চান, ডাউনলোড করে রাখুন।",
+  "If you are under 18, ask a parent or guardian first.": "বয়স 18-র কম হলে আগে মা-বাবা বা অভিভাবকের অনুমতি নিন।",
+  "An account that breaks these rules can be deleted.": "এই নিয়ম ভাঙলে অ্যাকাউন্ট মুছে দেওয়া হতে পারে।",
+  "When the rules change, the app asks you again.": "নিয়ম বদলালে অ্যাপ আপনাকে আবার জিজ্ঞেস করবে।",
+  Questions: "প্রশ্ন থাকলে",
+  "Is your voice used here without your permission, or do you have a question? Write on the page of this app on GitHub. Everybody can read what is written there.":
+    "অনুমতি ছাড়া আপনার গলা এখানে ব্যবহার হয়েছে, বা কোনো প্রশ্ন আছে? GitHub-এ এই অ্যাপের পেজে লিখুন। সেখানে যা লেখা হয়, সবাই পড়তে পারে।",
+  "Open the page on GitHub": "GitHub-এর পেজ খুলুন",
+  "Open the app": "অ্যাপ খুলুন",
+
   // Checks of a form
   "Check the form and try again.": "ফর্মটি দেখে আবার চেষ্টা করুন।",
   "Use at least {minimum} characters.": "অন্তত {minimum} অক্ষর দিন।",
@@ -604,6 +659,7 @@ export const bn = {
     "ওই কম্পিউটারে এটি ডাউনলোড করে ফাইলটি খুলুন। পুরোনোটির জায়গায় বসে যাবে, কম্পিউটারও যুক্ত থাকবে।",
   "Download the new version": "নতুনটি ডাউনলোড করুন",
   // A linked computer
+  "It was resting. This can take up to {seconds} seconds.": "কম্পিউটারটি বিশ্রামে ছিল। {seconds} সেকেন্ড পর্যন্ত লাগতে পারে।",
   "Link your computer": "আপনার কম্পিউটার যুক্ত করুন",
   "Download the app on the computer you want to connect": "যে কম্পিউটার যুক্ত করবেন, সেখানে অ্যাপটি ডাউনলোড করুন",
   "Download Voice TTS for Windows": "Windows-এর Voice TTS ডাউনলোড করুন",
@@ -660,7 +716,7 @@ export const bn = {
   "VoiceStudio is closing": "VoiceStudio বন্ধ হচ্ছে",
   "VoiceStudio needs much memory. After 10 minutes without work it closes by itself, unless its window is open on the computer.":
     "VoiceStudio অনেক মেমরি নেয়। 10 মিনিট কাজ না থাকলে নিজেই বন্ধ হয়ে যায়। তবে কম্পিউটারে তার উইন্ডো খোলা থাকলে বন্ধ হয় না।",
-  "Your computer is still making audio. Wait for it, or cancel it first.": "আপনার কম্পিউটার এখনো অডিও বানাচ্ছে। শেষ হতে দিন, নয়তো আগে বাতিল করুন।",
+  "Your computer is still working for you. Wait for it, or cancel it first.": "আপনার কম্পিউটার এখনো কাজ করছে। শেষ হতে দিন, নয়তো আগে বাতিল করুন।",
   "The computer could not be asked.": "কম্পিউটারকে বলা যায়নি।",
   Disconnect: "আলাদা করুন",
   "Disconnect {name}?": "{name} আলাদা করবেন?",
@@ -692,12 +748,41 @@ export const bn = {
   "Close this message": "এই লেখা সরান",
   Remove: "সরান",
   Removed: "সরানো হয়েছে",
-  "The text could not be removed.": "লেখাটি সরানো যায়নি।",
-  "Your computer already has {count} texts waiting. Wait for one to finish, or cancel one.":
-    "আপনার কম্পিউটারে আগে থেকেই {count}টি লেখা অপেক্ষায় আছে। একটি শেষ হতে দিন, নয়তো একটি বাতিল করুন।",
+  "It could not be removed.": "সরানো যায়নি।",
+  "Your computer already has {count} things to do. Wait for one to finish, or cancel one.":
+    "আপনার কম্পিউটারে আগে থেকেই {count}টি কাজ জমা আছে। একটি শেষ হতে দিন, নয়তো একটি বাতিল করুন।",
   "One part of the audio was too big to send. Use shorter sentences.": "অডিওর একটি অংশ পাঠানোর জন্য বেশি বড়। বাক্য ছোট করুন।",
   "VoiceStudio stopped while it was working. Its model may be too big for this computer.":
     "কাজের মাঝখানে VoiceStudio বন্ধ হয়ে গেছে। মডেলটি হয়তো এই কম্পিউটারের জন্য বেশি বড়।",
+
+  // Speech to text and dubbing on a linked computer
+  "This needs a speech-to-text model on your computer.": "এর জন্য আপনার কম্পিউটারে কথা থেকে লেখা বানানোর মডেল লাগে।",
+  "Your computer does this for free, up to {minutes} minutes at once. It goes on when you close this page.":
+    "আপনার কম্পিউটার এটি ফ্রিতে করে, একবারে সর্বোচ্চ {minutes} মিনিট। এই পেজ বন্ধ করলেও কাজ চলতে থাকে।",
+  "Sending to your computer...": "আপনার কম্পিউটারে পাঠানো হচ্ছে...",
+  "Listening, step {done} of {total}": "শোনা হচ্ছে, {total} ধাপের {done} নম্বর",
+  "Putting everything together...": "সব একসাথে জোড়া হচ্ছে...",
+  "Sent to your computer. The text appears below when it is ready.": "আপনার কম্পিউটারে পাঠানো হয়েছে। তৈরি হলে লেখা নিচে আসবে।",
+  "Sent to your computer. The lines appear here when they are ready.": "আপনার কম্পিউটারে পাঠানো হয়েছে। তৈরি হলে লাইনগুলো এখানে আসবে।",
+  "Sent to your computer. The dub appears below when it is ready.": "আপনার কম্পিউটারে পাঠানো হয়েছে। তৈরি হলে ডাবিং নিচে আসবে।",
+  "What was heard until then is here.": "ততক্ষণ যা শোনা গেছে তা এখানে আছে।",
+  "Written down by your computer": "আপনার কম্পিউটার যা লিখেছে",
+  "Delete text": "লেখা মুছুন",
+  "Delete this text?": "এই লেখা মুছবেন?",
+  "The text of {name} is gone then. Your recording stays where it is.": "তাহলে {name}-এর লেখা আর থাকবে না। আপনার রেকর্ডিং যেখানে আছে সেখানেই থাকবে।",
+  "Read by your computer": "আপনার কম্পিউটার যা পড়েছে",
+  "Check the lines, then choose a voice.": "লাইনগুলো দেখে নিন, তারপর ভয়েস বেছে নিন।",
+  "A recording is kept here for one day.": "রেকর্ডিং এখানে এক দিন থাকে।",
+  "Check the lines": "লাইন দেখুন",
+  "Delete lines": "লাইন মুছুন",
+  "Delete these lines?": "এই লাইনগুলো মুছবেন?",
+  "The lines of {name} are gone then. Your recording stays where it is.": "তাহলে {name}-এর লাইনগুলো আর থাকবে না। আপনার রেকর্ডিং যেখানে আছে সেখানেই থাকবে।",
+  "The lines could not be opened.": "লাইনগুলো খোলা যায়নি।",
+  "Your computer translates for free. The first time it downloads a language pack for it, about 70 to 200 MB. It translates simply, so check the lines.":
+    "আপনার কম্পিউটার ফ্রিতে অনুবাদ করে। প্রথমবার এর জন্য একটি ভাষার প্যাক নামায়, প্রায় 70 থেকে 200 MB। অনুবাদটি সাদামাটা হয়, তাই লাইনগুলো দেখে নিন।",
+  "Your computer could not download the language pack. Check its internet connection.": "আপনার কম্পিউটার ভাষার প্যাক নামাতে পারেনি। তার ইন্টারনেট সংযোগ দেখুন।",
+  "The app on your computer is too old for this. Get the newest one on the page On your computer.":
+    "আপনার কম্পিউটারের অ্যাপটি এই কাজের জন্য পুরোনো। ‘নিজের কম্পিউটার’ পেজ থেকে নতুনটি নিন।",
 
   // Files on a linked computer
   "From my computer": "কম্পিউটারের ফাইল থেকে",
@@ -760,6 +845,11 @@ export const bn = {
   "The full version of dots.tts. It does not run on Windows.": "dots.tts-এর পুরো সংস্করণ। Windows-এ চলে না।",
 
   // Users
+  "{count} of {maximum} accounts": "{maximum}টির মধ্যে {count}টি অ্যাকাউন্ট",
+  "{count} of {maximum} places for connected computers are taken.": "কম্পিউটার যুক্ত করার {maximum}টি জায়গার মধ্যে {count}টি ভরা।",
+  "Find a user": "ব্যবহারকারী খুঁজুন",
+  "Nobody here has this name.": "এই নামে কেউ নেই।",
+  "Show more": "আরও দেখুন",
   "Add a user": "ব্যবহারকারী যোগ করুন",
   "Add user": "যোগ করুন",
   "Adding...": "যোগ হচ্ছে...",

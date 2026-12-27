@@ -7,6 +7,7 @@ import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AgreeField } from "./AgreeField";
 import { NewPasswordFields } from "./NewPasswordFields";
 
 export function InviteForm({ token, name }: { token: string; name: string }) {
@@ -20,6 +21,7 @@ export function InviteForm({ token, name }: { token: string; name: string }) {
         <Input id="name" value={name} autoComplete="username" readOnly />
       </Field>
       <NewPasswordFields />
+      <AgreeField />
       {error && <Message isError>{t(error)}</Message>}
       <Button type="submit" className="w-full" disabled={isPending}>
         {t(isPending ? "Saving..." : "Save and open the app")}

@@ -68,7 +68,7 @@ export function ConnectionForm({ mayUseLocal, connection, onClose }: ConnectionF
           <Input id={idOf("transcribeModel")} name="transcribeModel" defaultValue={connection?.transcribeModel} autoComplete="off" />
         </Field>
       )}
-      {info.tasks.includes("translate") && (
+      {info.tasks.includes("translate") && !info.isOnThisComputer && (
         <Field id={idOf("translateModel")} label={t("Translation model for dubbing (optional)")} hint={defaultHint(info.translateModel)}>
           <Input id={idOf("translateModel")} name="translateModel" defaultValue={connection?.translateModel} autoComplete="off" />
         </Field>

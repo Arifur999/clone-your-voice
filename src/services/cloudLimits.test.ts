@@ -4,13 +4,15 @@ import type { Connection } from "@/types/tts.types";
 import type { User } from "@/types/user.types";
 import { assertRoom, recordRemoval, recordSave, recordUserRemoved } from "./budget.services";
 import { speakPieces } from "./speakPieces.services";
+import { createLinkCode, linkComputer, MAX_COMPUTERS, restComputer } from "./linkedComputer.services";
 import { forgetTries, takeTry } from "./throttle.services";
-import { readForm, startUpload } from "./uploads.services";
+import { dropUpload, keepUpload, openUpload, readForm, startUpload } from "./uploads.services";
 
-const { saved, blobs, synthesize } = vi.hoisted(() => ({
+const { saved, blobs, synthesize, remove } = vi.hoisted(() => ({
   saved: new Map<string, unknown>(),
   blobs: new Map<string, ArrayBuffer>(),
   synthesize: vi.fn(async () => Buffer.from("x")),
+  remove: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
@@ -23,9 +25,11 @@ vi.mock("./storage", () => ({
       const next = change(saved.get(key) ?? null);
       if (next !== null) saved.set(key, next);
     },
+    readFile: async (key: string) => blobs.get(key) ?? null,
+    remove,
   },
 }));
-vi.mock("./storage/blobs", () => ({ createUploadLink: async (key: string) => `https://blob.test/${key}`, readBlob: async (key: string) => blobs.get(key) ?? null }));
+vi.mock("./storage/blobs", () => ({ createUploadLink: async (key: string) => `https://blob.test/${key}` }));
 
 const user = (n: number): User => ({ id: `00000000-0000-4000-8000-00000000000${n}`, name: `user ${n}`, isOwner: false });
 const OWNER: User = { id: "owner", name: "admin", isOwner: true };
@@ -68,6 +72,29 @@ describe("the free storage", () => {
   });
 });
 
+describe("linked computers", () => {
+  const link = async (who: User) => linkComputer((await createLinkCode(who)).code, "PC");
+  const linkOthers = (count: number) => saved.set("computers.json", Array.from({ length: count }, (_, index) => `other ${index}`));
+
+  it("stop at the most that Vercel's free requests are enough for, with a place for the owner", async () => {
+    linkOthers(MAX_COMPUTERS - 2);
+    expect(await link(user(1))).toHaveProperty("token");
+    expect(await link(user(2))).toBe("full");
+    // The one that has a place can link again.
+    expect(await link(user(1))).toHaveProperty("token");
+    expect(await link(OWNER)).toHaveProperty("token");
+  });
+
+  it("ask less often when there are many", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+    await link(user(1));
+    vi.advanceTimersByTime(60 * 60_000);
+    expect(await restComputer(user(1))).toBe(20);
+    linkOthers(MAX_COMPUTERS);
+    expect(await restComputer(user(1))).toBe(200);
+  });
+});
+
 describe("uploads", () => {
   const formWith = (id: string) => {
     const form = new FormData();
@@ -85,6 +112,29 @@ describe("uploads", () => {
     expect(language).toBe("bn");
     expect(audio).toBeInstanceOf(File);
     expect(audio).toMatchObject({ name: "কথা.mp3", type: "audio/mpeg", size: 3 });
+  });
+
+  it("are kept for later work, and only saved once", async () => {
+    vi.stubGlobal("fetch", async (url: string, { body }: { body: File }) => {
+      blobs.set(new URL(url).pathname.slice(1), await body.arrayBuffer());
+      return new Response();
+    });
+    const { id } = await startUpload(user(1));
+    blobs.set(`users/${user(1).id}/uploads/${id}`, new Uint8Array([1, 2, 3]).buffer);
+    const { audio } = await readForm(user(1), formWith(id));
+    expect(await keepUpload(user(1), audio as File)).toBe(id);
+
+    // A small file comes in the form itself.
+    const small = await keepUpload(user(1), new File(["small"], "small.mp3"));
+    expect(blobs.size).toBe(2);
+    const opened = await openUpload(user(1), small);
+    expect(await opened.text()).toBe("small");
+    expect(await keepUpload(user(1), opened)).toBe(small);
+    await expect(openUpload(user(2), small)).rejects.toThrow("no longer there");
+    // Blob deletes it by itself, and the browser may still need it.
+    await dropUpload(user(1), id);
+    expect(remove).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it("cannot be read by another user, or point anywhere else", async () => {

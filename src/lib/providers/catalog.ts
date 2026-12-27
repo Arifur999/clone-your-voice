@@ -132,7 +132,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     summary: "Free models on your own computer, without a key. Set it up on the page On your computer.",
     defaultBaseUrl: VOICE_STUDIO.url,
     keyUrl: null,
-    tasks: ["speak", "clone", "transcribe"],
+    tasks: ["speak", "clone", "transcribe", "translate"],
     models: { speak: [{ id: "tts-1", label: "VoiceStudio", hint: "The model chosen there", hasSpeed: false }] },
     addedModelsFor: "speak",
     addableModels: LOCAL_MODELS.map(({ id, name }) => ({ id, label: name, hasSpeed: false })),

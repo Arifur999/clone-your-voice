@@ -3,31 +3,24 @@
 import { useState, type FormEvent } from "react";
 import { readLinesAction } from "@/app/_actions/dub.actions";
 import { AudioSourceInput } from "@/components/shared/AudioSourceInput";
+import { ComputerStatus } from "@/components/shared/ComputerStatus";
 import { FileNote } from "@/components/shared/FileNote";
 import { FilePlayer } from "@/components/shared/FilePlayer";
 import { useT } from "@/components/shared/Language";
 import { LanguageSelect } from "@/components/shared/LanguageSelect";
+import { useLinkedComputer } from "@/components/shared/LinkedComputer";
 import { Message } from "@/components/shared/Message";
 import { OptionSelect } from "@/components/shared/OptionSelect";
 import { SubmitButton } from "@/components/shared/SubmitButton";
 import { useAction } from "@/hooks/useAction";
-import type { AppText } from "@/lib/i18n/text";
 import { DEFAULT_LANGUAGE, type LanguageCode } from "@/lib/languages";
 import { MAX_DUB_SECONDS, MAX_VIDEO_BYTES } from "@/lib/limits";
 import { sendForm } from "@/lib/sendForm";
-import type { DubLine } from "@/types/tts.types";
+import type { DubDraft } from "@/types/tts.types";
 
-export interface DubSource {
-  recording: File;
-  from: LanguageCode;
-  to: LanguageCode;
-}
-
-export interface DubScript extends DubSource {
-  // For translating corrected lines again. Null when no API can translate.
-  translatorId: string | null;
-  lines: DubLine[];
-  translationProblem: AppText | null;
+export interface DubScript extends Omit<DubDraft, "recording"> {
+  // A file that was chosen here, or one that the linked computer has read.
+  recording: File | DubDraft["recording"];
 }
 
 interface ApiName {
@@ -54,8 +47,12 @@ export function SourceStep({ transcribers, translators, onRead }: SourceStepProp
   const [translatorId, setTranslatorId] = useState(translators[0]?.id ?? BY_HAND);
   const { run, isPending, problem } = useAction<Pick<DubScript, "lines" | "translationProblem">>(`${transcriberId} ${translatorId}`, [recording, from, to]);
 
+  const computer = useLinkedComputer();
+
   const isTooBig = recording !== null && recording.size > MAX_VIDEO_BYTES;
   const isSameLanguage = from === to;
+  const isListener = computer?.id === transcriberId;
+  const isTranslator = computer?.id === translatorId && !isSameLanguage;
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -68,7 +65,7 @@ export function SourceStep({ transcribers, translators, onRead }: SourceStepProp
     if (!isSameLanguage && translatorId !== BY_HAND) form.set("translatorId", translatorId);
     run(
       () => sendForm(readLinesAction, form),
-      ({ data }) => data && onRead({ recording, from, to, translatorId: translatorId === BY_HAND ? (translators[0]?.id ?? null) : translatorId, ...data }),
+      ({ data }) => data && onRead({ recording, from, to, translatorId: translatorId === BY_HAND ? null : translatorId, readingProblem: null, ...data }),
     );
   };
 
@@ -106,9 +103,26 @@ export function SourceStep({ transcribers, translators, onRead }: SourceStepProp
       {!isSameLanguage && translators.length === 0 && (
         <p className="text-sm text-muted-foreground">{t("Add Google Gemini in API settings to have the lines translated for you.")}</p>
       )}
+      {isTranslator && (
+        <p className="text-sm text-muted-foreground">
+          {t("Your computer translates for free. The first time it downloads a language pack for it, about 70 to 200 MB. It translates simply, so check the lines.")}
+        </p>
+      )}
+      {computer && (
+        <ComputerStatus
+          computer={computer}
+          isChosen={isListener || isTranslator}
+          listensFor={isListener ? "This needs a speech-to-text model on your computer." : null}
+        />
+      )}
       {problem && <Message isError>{t(problem.message)}</Message>}
 
-      <SubmitButton label={t("Read the recording")} pendingLabel={t("Listening...")} isPending={isPending} disabled={!recording || isTooBig} />
+      <SubmitButton
+        label={t("Read the recording")}
+        pendingLabel={t(isListener ? "Sending to your computer..." : "Listening...")}
+        isPending={isPending}
+        disabled={!recording || isTooBig}
+      />
     </form>
   );
 }

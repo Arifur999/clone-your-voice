@@ -3,6 +3,8 @@
 export interface Storage {
   // Null when nothing is saved under the key.
   readJson(key: string): Promise<unknown>;
+  // Only the entry with this id, from a JSON that is a long list. Null when it is not there.
+  readEntry(key: string, id: string): Promise<unknown>;
   // `change` gets what is saved now and returns the new value, or null to leave it alone. When
   // two changes collide it is called again, so it must not do anything else.
   changeJson(key: string, change: (current: unknown) => unknown): Promise<void>;

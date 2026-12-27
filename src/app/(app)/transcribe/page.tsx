@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ComputerTexts } from "@/components/modules/Transcribe/ComputerTexts";
 import { TranscribeForm } from "@/components/modules/Transcribe/TranscribeForm";
 import { LinkedComputerProvider } from "@/components/shared/LinkedComputer";
 import { NoApiYet } from "@/components/shared/NoApiYet";
@@ -6,19 +7,25 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { requireUser } from "@/lib/auth";
 import { pageTitle } from "@/lib/i18n/server";
-import { readComputerView } from "@/services/computerStudio.services";
-import { listConnectionsFor } from "@/services/connections.services";
+import { listHeardTexts } from "@/services/computerReadings.services";
+import { listWorkers, readComputerView } from "@/services/computerStudio.services";
 
 export const generateMetadata = pageTitle("Speech to text");
 
 async function Transcribe() {
   const user = await requireUser();
-  const [apis, computer] = await Promise.all([listConnectionsFor(user, "transcribe"), readComputerView(user)]);
-  if (apis.length === 0) return <NoApiYet reason="Add an API first. Fish Audio, Google Gemini and Cartesia all understand Bangla." hasLocalModels />;
+  const [apis, computer, texts] = await Promise.all([listWorkers(user, "transcribe"), readComputerView(user), listHeardTexts(user)]);
   return (
-    <LinkedComputerProvider computer={computer}>
-      <TranscribeForm apis={apis} />
-    </LinkedComputerProvider>
+    <div className="space-y-10">
+      {apis.length === 0 ? (
+        <NoApiYet reason="Add an API first. Fish Audio, Google Gemini and Cartesia all understand Bangla." hasLocalModels />
+      ) : (
+        <LinkedComputerProvider computer={computer}>
+          <TranscribeForm apis={apis} />
+        </LinkedComputerProvider>
+      )}
+      <ComputerTexts texts={texts} />
+    </div>
   );
 }
 

@@ -8,6 +8,7 @@ import { runAction, runFormAction } from "@/lib/runAction";
 import { uploadedFile } from "@/lib/uploadedFile";
 import { z } from "@/lib/zod";
 import { removeVoice } from "@/services/computerLists.services";
+import { queueText } from "@/services/computerReadings.services";
 import { forgetNewVoice, queueClone } from "@/services/computerSpeech.services";
 import { getSpeaker } from "@/services/computerStudio.services";
 import { getConnection } from "@/services/connections.services";
@@ -122,7 +123,12 @@ const transcribeSchema = z.object({ connectionId: z.uuid("Choose an API first." 
 
 export const transcribeAction = async (form: FormData): Promise<ActionResult<string>> =>
   runFormAction(transcribeSchema, form, "The audio could not be turned into text.", async ({ connectionId, ...input }, user) => {
-    const connection = await getConnection(user, connectionId);
+    const connection = await getSpeaker(user, connectionId);
+    if (connection.relay) {
+      await queueText(user, { connection, recording: input.audio, language: input.language });
+      refresh();
+      return { status: "success", message: "Sent to your computer. The text appears below when it is ready." };
+    }
     const text = await providerMethod(connection, "transcribe")(connection, input);
     return { status: "success", message: text ? "Text ready" : "No speech was found in that audio", data: text };
   });

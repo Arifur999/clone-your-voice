@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { cancelSpeechAction } from "@/app/_actions/computer.actions";
+import { removeJobAction } from "@/app/_actions/computer.actions";
 import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
 import { ProgressBar } from "@/components/shared/ProgressBar";
@@ -14,15 +14,20 @@ import { useComputer } from "@/hooks/useComputer";
 import { useQuickAction } from "@/hooks/useQuickAction";
 import { describeComputer } from "@/lib/computer/describeComputer";
 import { isOpen } from "@/lib/computer/isOpen";
-import type { ComputerView, SpeechJob } from "@/types/computer.types";
+import type { AppText } from "@/lib/i18n/text";
+import type { ComputerJob, ComputerView } from "@/types/computer.types";
 
-const describeProgress = ({ done, total, clone }: SpeechJob, isNow: boolean, t: ReturnType<typeof useT>) => {
+const DONE_TEXTS = { audio: "Audio ready", text: "Text ready", lines: "Lines ready to check", dub: "Dub ready" } as const satisfies Record<ComputerJob["makes"], AppText>;
+
+const describeProgress = ({ makes, done, total, clone, savingAt }: ComputerJob, isNow: boolean, t: ReturnType<typeof useT>) => {
+  if (savingAt !== null) return t("Putting everything together...");
   if (!isNow) return t("Waiting for its turn");
+  if (makes === "text" || makes === "lines") return t("Listening, step {done} of {total}", { done: done + 1, total });
   if (clone && !clone.voiceId) return t("Making your voice...");
   return total === 1 || clone ? t("Making the audio...") : t("Making part {part} of {total}", { part: done + 1, total });
 };
 
-function JobRow({ job, isNow, onRemove, isPending }: { job: SpeechJob; isNow: boolean; onRemove: () => void; isPending: boolean }) {
+function JobRow({ job, isNow, onRemove, isPending }: { job: ComputerJob; isNow: boolean; onRemove: () => void; isPending: boolean }) {
   const t = useT();
   const label = t(job.problem ? "Close this message" : "Cancel");
 
@@ -50,14 +55,14 @@ function JobRow({ job, isNow, onRemove, isPending }: { job: SpeechJob; isNow: bo
 
 interface ComputerStatusProps {
   computer: ComputerView;
-  // True when the form speaks with this computer.
+  // True when the form uses this computer.
   isChosen: boolean;
-  // Cloning needs one more model.
-  isCloning: boolean;
+  // Why the form needs a speech-to-text model on it. Null when it does not.
+  listensFor?: AppText | null;
 }
 
 // How the linked computer is doing, and what it still has to make.
-export function ComputerStatus({ computer: given, isChosen, isCloning }: ComputerStatusProps) {
+export function ComputerStatus({ computer: given, isChosen, listensFor = null }: ComputerStatusProps) {
   const t = useT();
   const router = useRouter();
   const { run, isPending } = useQuickAction();
@@ -70,7 +75,7 @@ export function ComputerStatus({ computer: given, isChosen, isCloning }: Compute
       if (after && ended.length === 0) return;
       // One that stopped is still in the list, with the reason.
       const finished = after && ended.find(({ id }) => !after.jobs.some((job) => job.id === id && job.problem));
-      if (finished && !isPending) toast.success(t(finished.clone ? "Your voice is ready" : "Audio ready"));
+      if (finished && !isPending) toast.success(t(finished.clone ? "Your voice is ready" : DONE_TEXTS[finished.makes]));
       router.refresh();
     },
   });
@@ -78,8 +83,8 @@ export function ComputerStatus({ computer: given, isChosen, isCloning }: Compute
   // The voices and models are asked again when somebody comes back after a while, and when the
   // computer could not make something.
   const hasAsked = useRef(false);
-  const lacksListening = isCloning && !computer.canListen;
-  const isOutdated = isChosen && computer.isOnline && computer.studio === "on" && (!computer.hasFreshLists || lacksListening);
+  const lack = computer.canListen ? null : listensFor;
+  const isOutdated = isChosen && computer.isOnline && computer.studio === "on" && (!computer.hasFreshLists || lack !== null);
   useEffect(() => {
     const isAsked = hasAsked.current;
     hasAsked.current = isOutdated;
@@ -109,15 +114,15 @@ export function ComputerStatus({ computer: given, isChosen, isCloning }: Compute
           )}
         </div>
       </div>
-      {isChosen && lacksListening && (
+      {isChosen && lack && (
         <Message>
-          {t("Cloning also needs a speech-to-text model, to know what your sample says.")} <Link href="/local/listening">{t("Download it on the page On your computer")}</Link>
+          {t(lack)} <Link href="/local/listening">{t("Download it on the page On your computer")}</Link>
         </Message>
       )}
       {jobs.length > 0 && (
         <ul className="space-y-3">
           {jobs.map((job) => (
-            <JobRow key={job.id} job={job} isNow={job.id === now} isPending={isPending} onRemove={() => run(() => cancelSpeechAction(job.id))} />
+            <JobRow key={job.id} job={job} isNow={job.id === now} isPending={isPending} onRemove={() => run(() => removeJobAction(job.id))} />
           ))}
         </ul>
       )}

@@ -48,6 +48,11 @@ const queue = globalThis as typeof globalThis & { lastStorageChange?: Promise<un
 export const localStorage: Storage = {
   readJson,
 
+  async readEntry(key, id) {
+    const list = (await readJson(key)) as { id: string }[] | null;
+    return list?.find((entry) => entry.id === id) ?? null;
+  },
+
   // One change at a time, so two people saving at once cannot undo each other.
   async changeJson(key, change) {
     const thisChange = (queue.lastStorageChange ?? Promise.resolve()).then(async () => {

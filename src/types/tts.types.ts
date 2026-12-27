@@ -169,6 +169,29 @@ export interface DubLine {
   translation: string;
 }
 
+// The lines that a linked computer found in a recording, which the app still has.
+export interface DubDraft {
+  recording: { draftId: string; name: string };
+  from: LanguageCode;
+  to: LanguageCode;
+  // Null when the user writes the translation.
+  translatorId: string | null;
+  lines: DubLine[];
+  translationProblem: AppText | null;
+  // Why it did not hear everything.
+  readingProblem: AppText | null;
+}
+
+// What a linked computer heard in a recording.
+export interface HeardText {
+  id: string;
+  // Of the recording.
+  name: string;
+  text: string;
+  // Why it is not everything.
+  problem: AppText | null;
+}
+
 export interface ActionResult<T = undefined> {
   // "partial": some of a long text was generated and saved before an error stopped it.
   status: "success" | "partial" | "error";

@@ -7,15 +7,18 @@ import type { Connection, Workspace } from "@/types/tts.types";
 import type { User } from "@/types/user.types";
 import { askComputer } from "./computerCalls.services";
 import { readLists } from "./computerLists.services";
-import { readQueue } from "./computerSpeech.services";
-import { getConnection, listWorkspaces, toPublic } from "./connections.services";
-import { findComputer, INSTALL_BEGINS, isOnline, type SavedComputer } from "./linkedComputer.services";
+import { readQueue } from "./computerQueue.services";
+import { getConnection, listConnectionsFor, listWorkspaces, toPublic } from "./connections.services";
+import { findComputer, getComputer, INSTALL_BEGINS, isOnline, wakeComputer, type SavedComputer } from "./linkedComputer.services";
 import { markSaved } from "./savedVoices.services";
 
 // A linked computer as something that speaks, next to the user's APIs.
 
 const PROVIDER = "voicestudio";
 const FRESH_MS = 10 * 60_000;
+// Vercel ends every request after 5 minutes, and the work itself comes after this.
+const LONGEST_START_MS = 45_000;
+const LOOK_EVERY_MS = 1_000;
 
 const toConnection = (user: User, { id, name }: SavedComputer, models: string[]): Connection => ({
   id,
@@ -43,16 +46,30 @@ export const getSpeaker = async (user: User, id: string): Promise<Connection> =>
   return linked?.id === id ? linked : getConnection(user, id);
 };
 
+// Turns VoiceStudio on, for a question that cannot wait in the queue. When it does not come on, the
+// question itself finds out why.
+export const turnOnStudio = async (user: User) => {
+  const until = Date.now() + LONGEST_START_MS;
+  const mayComeOn = async () => {
+    const computer = await getComputer(user);
+    return !isOnline(computer) || computer.studio === "off" || computer.studio === "starting";
+  };
+  if (!(await mayComeOn())) return;
+  await wakeComputer(user, "start");
+  while (Date.now() < until && (await mayComeOn())) await new Promise((resolve) => setTimeout(resolve, LOOK_EVERY_MS));
+};
+
 export const readComputerView = async (user: User): Promise<ComputerView | null> => {
   const [computer, jobs] = await Promise.all([findComputer(user), readQueue(user)]);
   if (!computer) return null;
   const at = Date.now();
-  const { id, name, studio, facts, listedAt, canListen, folders, version, command, install } = computer;
+  const { id, name, studio, facts, listedAt, canListen, folders, version, command, install, lookSeconds } = computer;
   return {
     at,
     id,
     name,
     isOnline: isOnline(computer),
+    lookSeconds,
     studio,
     facts,
     jobs,
@@ -77,4 +94,10 @@ export const readComputerWorkspace = async (user: User): Promise<Workspace | nul
 export const listSpeakers = async (user: User): Promise<Workspace[]> => {
   const [apis, computer] = await Promise.all([listWorkspaces(user), readComputerWorkspace(user)]);
   return computer ? [...apis, computer] : apis;
+};
+
+// What writes speech down or translates, by name: the user's APIs, and the computer they linked.
+export const listWorkers = async (user: User, task: "transcribe" | "translate"): Promise<{ id: string; name: string }[]> => {
+  const [apis, computer] = await Promise.all([listConnectionsFor(user, task), findComputer(user)]);
+  return [...apis, ...(computer ? [computer] : [])].map(({ id, name }) => ({ id, name }));
 };

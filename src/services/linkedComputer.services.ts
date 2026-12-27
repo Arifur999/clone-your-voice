@@ -24,8 +24,10 @@ const ONLINE_MS = 20_000;
 // Often enough to look online, without a write for every question.
 const SEEN_EVERY_MS = 8_000;
 const WAKE_EVERY_MS = 8_000;
-// Every computer looks at "wake" all day. More of them would use up Vercel's free requests.
-const MAX_COMPUTERS = 5;
+export const MAX_COMPUTERS = 50;
+// Every computer looks at "wake" all day, and Vercel gives 1,000,000 free requests a month to all
+// of them together. So the more there are, the less often each one looks.
+const LOOK_SECONDS = { least: 20, forEachComputer: 4 };
 
 const computerFactsSchema: z.ZodType<Computer> = z.object({
   system: z.enum(["windows", "mac", "linux", "phone"]).nullable(),
@@ -55,6 +57,8 @@ const savedSchema = z.object({
   command: z.enum(["start", "stop", "open", "install"]).nullable(),
   // When its voices and models were asked.
   listedAt: z.number(),
+  // How long it sleeps between two looks at "wake".
+  lookSeconds: z.number().default(LOOK_SECONDS.least),
   // Whether it had a speech-to-text model then.
   canListen: z.boolean().default(true),
   // The first helper did not tell these two.
@@ -81,6 +85,7 @@ export const isOnline = ({ seenAt }: SavedComputer) => seenAt > Date.now() - ONL
 
 const LINKED_KEY = "computers.json";
 const linkedSchema = z.array(z.string());
+export const countComputers = async () => (linkedSchema.safeParse(await storage.readJson(LINKED_KEY)).data ?? []).length;
 const changeLinked = async (change: (userIds: string[]) => string[] | null) =>
   storage.changeJson(LINKED_KEY, (saved) => change(linkedSchema.safeParse(saved).data ?? []));
 
@@ -177,15 +182,17 @@ export const recordLists = async (user: User, { canListen, isFresh }: { canListe
 // So that they are asked again the next time.
 export const outdateLists = async (user: User) => changeComputer(user, (computer) => ({ ...computer, listedAt: 0 }));
 
-// Lets it sleep when nobody uses it. False when somebody came back in the meantime. It counts as
-// not online from here on, so that the next visit wakes it at once.
-export const restComputer = async (user: User): Promise<boolean> => {
+// Lets it sleep when nobody uses it, and answers how many seconds it sleeps between two looks at
+// "wake". Null when somebody came back in the meantime. It counts as not online from here on, so
+// that the next visit wakes it at once.
+export const restComputer = async (user: User): Promise<number | null> => {
+  const lookSeconds = Math.max(LOOK_SECONDS.least, IS_CLOUD ? LOOK_SECONDS.forEachComputer * (await countComputers()) : 0);
   let isResting = false;
   await changeComputer(user, (computer) => {
     isResting = computer.activeUntil < Date.now();
-    return isResting ? { ...computer, seenAt: 0 } : null;
+    return isResting ? { ...computer, lookSeconds, seenAt: 0 } : null;
   });
-  return isResting;
+  return isResting ? lookSeconds : null;
 };
 
 // ---- Linking
@@ -246,6 +253,7 @@ export const linkComputer = async (code: string, name: string): Promise<{ token:
     facts: null,
     command: null,
     listedAt: 0,
+    lookSeconds: LOOK_SECONDS.least,
     canListen: true,
     version: null,
     folders: null,

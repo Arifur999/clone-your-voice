@@ -1,17 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { ApiModelFields } from "@/components/shared/ApiModelFields";
+import { ComputerStatus } from "@/components/shared/ComputerStatus";
 import { Field } from "@/components/shared/Field";
 import { useT } from "@/components/shared/Language";
 import { LanguageSelect } from "@/components/shared/LanguageSelect";
 import { Message } from "@/components/shared/Message";
+import { ModelLanguageNote } from "@/components/shared/ModelLanguageNote";
 import { NoApiYet } from "@/components/shared/NoApiYet";
-import { Button } from "@/components/ui/button";
+import { NoModelYet } from "@/components/shared/NoModelYet";
 import type { Engine } from "@/hooks/useEngine";
 import { SPEED } from "@/lib/limits";
-import { localModel } from "@/lib/local/models";
-import { ComputerStatus } from "./ComputerStatus";
 
 interface EngineFieldsProps {
   engine: Engine;
@@ -37,7 +36,13 @@ export function EngineFields({ engine, isCloning = false }: EngineFieldsProps) {
       />
     );
   }
-  const computer = engine.computer && <ComputerStatus computer={engine.computer} isChosen={workspace.computer !== undefined} isCloning={isCloning} />;
+  const computer = engine.computer && (
+    <ComputerStatus
+      computer={engine.computer}
+      isChosen={workspace.computer !== undefined}
+      listensFor={isCloning ? "Cloning also needs a speech-to-text model, to know what your sample says." : null}
+    />
+  );
   if (!engine.model) {
     return (
       <div className="@container space-y-5">
@@ -45,23 +50,10 @@ export function EngineFields({ engine, isCloning = false }: EngineFieldsProps) {
           <ApiModelFields choice={engine.choice} />
         </div>
         {computer}
-        <div className="space-y-4 rounded-lg border p-4">
-          <p>
-            {t(
-              isCloning
-                ? "This computer has no voice model yet that can clone. Download one, then it can copy your voice."
-                : "This computer has no voice model yet. Download one, then it can speak your text.",
-            )}
-          </p>
-          <Button asChild>
-            <Link href="/local/model">{t("Choose a model")}</Link>
-          </Button>
-        </div>
+        <NoModelYet isCloning={isCloning} />
       </div>
     );
   }
-
-  const local = localModel(engine.model.id);
 
   return (
     <div className="@container space-y-5">
@@ -88,9 +80,7 @@ export function EngineFields({ engine, isCloning = false }: EngineFieldsProps) {
           />
         </Field>
       </div>
-      {local && !local.speaks.includes(engine.language) && (
-        <Message>{t("{name} was not made for this language, so it may sound wrong. Choose another model or language.", { name: local.name })}</Message>
-      )}
+      <ModelLanguageNote modelId={engine.model.id} language={engine.language} />
       {workspace.error && <Message isError>{t(workspace.error)}</Message>}
       {computer}
     </div>
