@@ -24,6 +24,7 @@ export const describeProviderError = (api: string, httpStatus: number, body: unk
   // Google answers a wrong key with 400 instead of 401.
   if (httpStatus === 401 || message?.startsWith("API key not valid")) return { key: "{api} rejected the API key. Check it in API settings.", values: { api } };
   if (httpStatus === 429) return { key: "{api} is busy, or its request limit is used up. Try again in a minute.", values: { api } };
+  if (httpStatus === 503) return { key: "{api} is overloaded right now. It is not about your key or plan. Try again in a minute.", values: { api } };
   if (httpStatus >= 500) return { key: "{api} had a problem on its side. Try again in a minute.", values: { api } };
   return message
     ? { key: "{api} refused the request: {reason}", values: { api, reason: message } }

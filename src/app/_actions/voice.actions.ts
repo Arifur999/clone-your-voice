@@ -8,11 +8,18 @@ import { uploadedFile } from "@/lib/uploadedFile";
 import { z } from "@/lib/zod";
 import { getConnection } from "@/services/connections.services";
 import { providerMethod } from "@/services/providers";
+import { forgetVoice, saveVoice } from "@/services/savedVoices.services";
 import type { ActionResult, ClonedVoice } from "@/types/tts.types";
+
+const voiceName = z
+  .string()
+  .trim()
+  .min(1, "Give the voice a name." satisfies TextKey)
+  .max(60, "Keep the name under {maximum} characters." satisfies TextKey);
 
 const cloneSchema = z.object({
   connectionId: z.uuid("Choose an API first." satisfies TextKey),
-  name: z.string().trim().min(1, "Give the voice a name." satisfies TextKey).max(60, "Keep the name under {maximum} characters." satisfies TextKey),
+  name: voiceName,
   language: z.enum(LANGUAGE_CODES),
   clip: uploadedFile(),
   consentClip: uploadedFile().optional(),
@@ -31,12 +38,29 @@ export const cloneVoiceAction = async (form: FormData): Promise<ActionResult<Clo
     };
   });
 
-const deleteSchema = z.object({ connectionId: z.uuid(), voiceId: z.string().min(1) });
+const voiceSchema = z.object({ connectionId: z.uuid(), voiceId: z.string().min(1).max(200) });
+
+export const saveVoiceAction = async (values: unknown): Promise<ActionResult> =>
+  runAction(voiceSchema.extend({ name: voiceName }), values, "The voice could not be saved.", async ({ connectionId, ...voice }, user) => {
+    const { provider } = await getConnection(user, connectionId);
+    await saveVoice(user, { ...voice, provider });
+    refresh();
+    return { status: "success", message: "Voice saved" };
+  });
+
+export const forgetVoiceAction = async (values: unknown): Promise<ActionResult> =>
+  runAction(voiceSchema, values, "The voice could not be saved.", async ({ connectionId, voiceId }, user) => {
+    const { provider } = await getConnection(user, connectionId);
+    await forgetVoice(user, { provider, voiceId });
+    refresh();
+    return { status: "success", message: "Removed from saved voices" };
+  });
 
 export const deleteVoiceAction = async (values: unknown): Promise<ActionResult> =>
-  runAction(deleteSchema, values, "The voice could not be deleted.", async ({ connectionId, voiceId }, user) => {
+  runAction(voiceSchema, values, "The voice could not be deleted.", async ({ connectionId, voiceId }, user) => {
     const connection = await getConnection(user, connectionId);
     await providerMethod(connection, "deleteVoice")(connection, voiceId);
+    await forgetVoice(user, { provider: connection.provider, voiceId });
     refresh();
     return { status: "success", message: "Voice deleted" };
   });

@@ -8,7 +8,9 @@
 //   Other       http://localhost:4010/openai   (model "mock-tts", voice "mock-voice")
 // Text containing "[fail]" gets a "no credit" error, which also shows what happens halfway
 // through a long text. "[busy]" makes the fake Google refuse the first try, which the app
-// repeats after 20 seconds, except for the first piece. A Google translation model called "broken" answers nonsense. The fakes refuse requests that the real APIs would refuse.
+// repeats after 20 seconds, except for the first piece. In a line to translate, "[busy]" is
+// refused once and "[fail]" always. A Google translation model called "broken" answers
+// nonsense. The fakes refuse requests that the real APIs would refuse.
 import { execFile, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { Readable } from "node:stream";
@@ -54,8 +56,11 @@ const withoutMarks = (word) => ({ ...word, text: word.text.replace(/[.,?]/g, "")
 
 // ---- Fish Audio
 
-const fishVoices = [{ _id: "fish-mine-1", title: "আমার ভয়েস (mock)", state: "trained", samples: [{ audio: PREVIEW_URL }] }];
-const fishLibrary = [{ _id: "fish-library-1", title: "Library voice with a much longer name than usual", state: "trained", samples: [] }];
+const fishVoices = [{ _id: "fish-mine-1", title: "আমার ভয়েস (mock)", state: "trained", tags: ["male", "calm"], samples: [{ audio: PREVIEW_URL }] }];
+const fishLibrary = [
+  { _id: "fish-library-1", title: "Library voice with a much longer name than usual", state: "trained", tags: ["Female", "young"], samples: [] },
+  { _id: "fish-library-2", title: "Library man", state: "trained", tags: ["male"], samples: [] },
+];
 const fishRefuse = (status, message) => {
   throw new Refusal(status, { status, message });
 };
@@ -109,8 +114,8 @@ const fish = async (request, path, url) => {
 // ---- Cartesia
 
 const cartesiaVoices = [
-  { id: "cartesia-bn-1", name: "Bangla library voice", is_owner: false },
-  { id: "cartesia-bn-2", name: "Another Bangla voice", is_owner: false },
+  { id: "cartesia-bn-1", name: "Bangla library voice", is_owner: false, gender: "feminine" },
+  { id: "cartesia-bn-2", name: "Another Bangla voice", is_owner: false, gender: "masculine" },
 ];
 const cartesiaRefuse = (status, error_code, message) => {
   throw new Refusal(status, { error_code, title: "Error", message, request_id: "mock" });
@@ -169,7 +174,7 @@ const openai = async (request, path) => {
 // ---- Google Gemini. Speech comes back as WAV, and errors inside a list.
 
 const googleVoices = [{ id: "voice_mine1", display_name: "Amar Google voice (mock)", type: "replicated" }];
-const googleLibrary = [{ id: "bn-IN-Mock", display_name: "Bangla extra voice", type: "prebuilt" }];
+const googleLibrary = [{ id: "bn-IN-Mock", display_name: "Bangla extra voice", type: "prebuilt", gender: "male" }];
 const googleRefuse = (code, status, message) => {
   throw new Refusal(code, [{ error: { code, message, status } }]);
 };
@@ -195,6 +200,11 @@ const interact = async ({ model, input, response_format, generation_config, stor
   if (response_format?.mime_type === "application/json") {
     if (model === "broken") return answer({ type: "text", text: "Sorry, no." });
     const lines = JSON.parse(input.slice(input.lastIndexOf("\n\n")));
+    if (input.includes("[busy]") && !busyTexts.delete(input)) {
+      busyTexts.add(input);
+      googleRefuse(503, "UNAVAILABLE", "The model is overloaded.");
+    }
+    if (input.includes("[fail]")) googleRefuse(503, "UNAVAILABLE", "The model is overloaded.");
     return answer({ type: "text", text: JSON.stringify({ translations: lines.map((line) => `অনুবাদ: ${line}`) }) });
   }
   const { language_codes, mode } = generation_config?.transcription_config ?? {};

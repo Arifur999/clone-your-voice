@@ -67,7 +67,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     addedModelsFor: "speak",
     isCustom: false,
     consentSentence: GOOGLE_CONSENT,
-    cloneNote: "Google only clones voices for projects on a paid tier. With a free key, use another API here, such as Fish Audio.",
+    cloneNote: "Google only clones voices with a paid API key. A Google AI plan alone is not enough: billing has to be on for the key in AI Studio. With a free key, use Fish Audio here. Google listens to the first 30 seconds of the sample.",
     transcribeModel: "gemini-transcribe-1",
     translateModel: "gemini-3.8-flash",
   },
@@ -141,7 +141,9 @@ export const getModels = ({ provider, models }: WithProvider & Pick<PublicConnec
   const known = builtIn[task] ?? [];
   if (task !== addedModelsFor) return known;
   const added = models.filter((id) => !known.some((model) => model.id === id));
-  return [...known, ...added.map((id) => ({ id, label: id, hasSpeed: true }))];
+  // An added model is taken to be like the ones that the app knows from this provider.
+  const hasSpeed = known.length === 0 || known.some((model) => model.hasSpeed);
+  return [...known, ...added.map((id) => ({ id, label: id, hasSpeed }))];
 };
 
 const MODEL_TASKS: ModelTask[] = ["speak", "changeVoice", "soundEffects"];

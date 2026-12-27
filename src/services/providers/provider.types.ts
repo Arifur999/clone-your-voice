@@ -1,6 +1,6 @@
 import type { LanguageCode } from "@/lib/languages";
 import type { TranslationInput } from "@/lib/dub/translation";
-import type { Connection, SpeechOptions, TimedTranscript, Voice } from "@/types/tts.types";
+import type { Connection, ProviderVoice, SpeechOptions, TimedTranscript } from "@/types/tts.types";
 
 export interface SynthesizeInput extends SpeechOptions {
   text: string;
@@ -38,7 +38,7 @@ export interface SoundInput {
 export interface SpeechProvider {
   // A cheap call that fails when the key or the base URL is wrong.
   check(connection: Connection): Promise<void>;
-  listVoices?(connection: Connection): Promise<Voice[]>;
+  listVoices?(connection: Connection): Promise<ProviderVoice[]>;
   // Always an MP3, and always the same format for one connection, so pieces can be joined.
   synthesize?(connection: Connection, input: SynthesizeInput): Promise<Buffer>;
   cloneVoice?(connection: Connection, input: CloneInput): Promise<{ id: string; isReady: boolean }>;

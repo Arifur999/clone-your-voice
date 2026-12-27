@@ -10,6 +10,7 @@ import { SubmitButton } from "@/components/shared/SubmitButton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAction } from "@/hooks/useAction";
 import { useApiChoice, type ApiOption } from "@/hooks/useApiChoice";
+import { useShowNewAudio } from "@/hooks/useShowNewAudio";
 import { MAX_SOUND_PROMPT, SOUND_SECONDS } from "@/lib/limits";
 
 // Not translated, because the models want English.
@@ -20,11 +21,15 @@ export function SoundForm({ apis, start }: { apis: ApiOption[]; start?: { connec
   const choice = useApiChoice(apis, start);
   const [prompt, setPrompt] = useState("");
   const [seconds, setSeconds] = useState(SOUND_SECONDS.normal);
-  const { run, isPending, problem } = useAction();
+  const { run, isPending, problem } = useAction<string>();
+  const showNewAudio = useShowNewAudio();
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    run(() => makeSoundAction({ toolId: choice.api?.id, toolModelId: choice.model?.id, prompt, seconds }));
+    run(
+      () => makeSoundAction({ toolId: choice.api?.id, toolModelId: choice.model?.id, prompt, seconds }),
+      ({ data }) => showNewAudio(data),
+    );
   };
 
   return (

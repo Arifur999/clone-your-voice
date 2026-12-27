@@ -54,7 +54,7 @@ const runTool = async (tool: "ffmpeg" | "ffprobe", folder: string, args: string[
 const ffmpeg = async (folder: string, ...args: string[]) => runTool("ffmpeg", folder, ["-y", ...args]);
 
 export const checkTools = async () => {
-  for (const tool of ["ffmpeg", "ffprobe"]) await execute(`${TOOLS.folder}${tool}`, ["-version"], { env: TOOLS.env, windowsHide: true });
+  for (const tool of ["ffmpeg", "ffprobe"] as const) await runTool(tool, tmpdir(), ["-version"]);
 };
 
 // ffmpeg works on files, so each job gets a folder that is always removed afterwards.
@@ -76,6 +76,10 @@ const convert = async (input: Buffer, output: string, args: string[]) =>
 
 // Also takes the sound out of a video.
 export const toMp3 = async (input: Buffer) => convert(input, "output.mp3", ["-ar", String(SAMPLE_RATE), "-b:a", "128k"]);
+
+// Faster or slower, at the same pitch.
+export const changeTempo = async (mp3: Buffer, tempo: number) =>
+  convert(mp3, "output.mp3", ["-af", `atempo=${tempo.toFixed(4)}`, "-ar", String(SAMPLE_RATE), "-b:a", "128k"]);
 
 export const toSpeechWav = async (input: Buffer, maxSeconds: number) =>
   convert(input, "output.wav", ["-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", "-t", String(maxSeconds)]);

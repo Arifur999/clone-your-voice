@@ -23,7 +23,7 @@ export function useEngine(workspaces: Workspace[], start: EngineStart) {
     workspace,
     model: choice.model,
     language,
-    speed: choice.model?.hasSpeed ? speed : SPEED.normal,
+    speed,
     voices: workspace?.voices ?? [],
     setLanguage,
     setSpeed,

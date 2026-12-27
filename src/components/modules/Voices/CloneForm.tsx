@@ -1,57 +1,68 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { generateAudioAction } from "@/app/_actions/speech.actions";
 import { cloneVoiceAction } from "@/app/_actions/voice.actions";
 import { EngineFields } from "@/components/modules/Speech/EngineFields";
-import { AudioSourceInput } from "@/components/shared/AudioSourceInput";
-import { Field } from "@/components/shared/Field";
-import { FilePlayer } from "@/components/shared/FilePlayer";
 import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
 import { SpokenTextField } from "@/components/shared/SpokenTextField";
 import { SubmitButton } from "@/components/shared/SubmitButton";
-import { Input } from "@/components/ui/input";
 import { useAction } from "@/hooks/useAction";
 import { useEngine } from "@/hooks/useEngine";
+import { useShowNewAudio } from "@/hooks/useShowNewAudio";
 import type { PreparedClip } from "@/lib/audio/prepareClip";
+import type { AppText } from "@/lib/i18n/text";
+import { CLIP_SECONDS } from "@/lib/limits";
 import { PROVIDERS } from "@/lib/providers/catalog";
 import { sendForm } from "@/lib/sendForm";
 import type { EngineStart } from "@/lib/tts/pickStart";
 import type { ActionResult, ClonedVoice, Workspace } from "@/types/tts.types";
-import { ReadAloud } from "./ReadAloud";
+import { CloneResult } from "./CloneResult";
+import { ConsentDialog } from "./ConsentDialog";
 import { SampleField } from "./SampleField";
 
-const MAX_CONSENT_SECONDS = 30;
+interface Consent {
+  file: File;
+  sentence: string;
+}
 
-// A sample and a text in, the text in that voice out.
+// Tells clones apart that were never given a name of their own.
+const timeStamp = () => new Date().toLocaleString("en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+// A sample and a text in, the text in that voice out. The voice can then be saved.
 export function CloneForm({ workspaces, start }: { workspaces: Workspace[]; start: EngineStart }) {
   const t = useT();
   const engine = useEngine(workspaces, start);
   const [clip, setClip] = useState<PreparedClip | null>(null);
-  const [consentClip, setConsentClip] = useState<File | null>(null);
+  const [isAllowed, setIsAllowed] = useState(false);
+  const [consent, setConsent] = useState<Consent | null>(null);
+  const [isAskingConsent, setIsAskingConsent] = useState(false);
   const [clone, setClone] = useState<ClonedVoice | null>(null);
+  const [audioId, setAudioId] = useState<string | null>(null);
   const [text, setText] = useState("");
-  const { run, isPending, problem } = useAction();
+  const { run, isPending, problem } = useAction<string>();
+  const showNewAudio = useShowNewAudio();
 
   const api = engine.workspace?.connection;
   if (!api) return null;
 
   const { consentSentence, cloneNote } = PROVIDERS[api.provider];
   const sentence = consentSentence?.[engine.language];
-  const hasText = text.trim() !== "";
+  const consentFile = consent && consent.sentence === sentence ? consent.file : null;
   // A sample is cloned once for each API. After that, only new text is sent.
   const voice = clone?.connectionId === api.id ? clone : null;
-  const isSampleReady = clip !== null && !clip.isTooShort && (!sentence || consentClip !== null);
 
   const handleSample = (sample: PreparedClip | null) => {
     setClip(sample);
-    setConsentClip(null);
+    setConsent(null);
     setClone(null);
+    setAudioId(null);
   };
 
-  const speak = (voiceId: string) =>
-    generateAudioAction({
+  const speak = async (voiceId: string) => {
+    const result = await generateAudioAction({
       kind: "speech",
       connectionId: api.id,
       modelId: engine.model?.id,
@@ -59,83 +70,100 @@ export function CloneForm({ workspaces, start }: { workspaces: Workspace[]; star
       speed: engine.speed,
       lines: [{ voiceId, text }],
     });
+    if (result.data) setAudioId(result.data);
+    return result;
+  };
 
-  const cloneAndSpeak = async (form: FormData): Promise<ActionResult> => {
+  const cloneAndSpeak = async (form: FormData): Promise<ActionResult<string>> => {
     const { data, status, message } = await sendForm(cloneVoiceAction, form);
     if (!data) return { status, message };
     // Kept even when speaking fails, so the next try does not clone again.
     setClone(data);
-    return hasText && data.isReady ? speak(data.id) : { status, message };
+    setAudioId(null);
+    return text.trim() && data.isReady ? speak(data.id) : { status, message };
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (voice) return run(() => speak(voice.id));
+  const make = (action: () => Promise<ActionResult<string>>) => run(action, ({ data }) => showNewAudio(data));
 
-    const form = new FormData(event.currentTarget);
+  const startCloning = () => {
+    if (!clip) return;
+    const form = new FormData();
     form.set("connectionId", api.id);
+    form.set("name", `${t("My voice")} ${timeStamp()}`);
     form.set("language", engine.language);
-    if (clip) form.set("clip", clip.file);
-    if (sentence && consentClip) form.set("consentClip", consentClip);
-    run(() => cloneAndSpeak(form));
+    form.set("clip", clip.file);
+    form.set("hasConsent", "on");
+    if (consentFile) form.set("consentClip", consentFile);
+    make(() => cloneAndSpeak(form));
   };
 
-  const cloneLabel = hasText ? "Clone and generate audio" : "Clone voice";
+  const findMissing = (): AppText | null => {
+    if (!clip) return "Upload or record a voice sample first.";
+    if (clip.isTooShort) return { key: "This is too short. A clone needs at least {seconds} seconds of speech.", values: { seconds: CLIP_SECONDS.min } };
+    return isAllowed ? null : "Confirm that you may clone this voice.";
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (voice) return make(() => speak(voice.id));
+    const missing = findMissing();
+    if (missing) return run(async () => ({ status: "error", message: missing }));
+    if (sentence) return setIsAskingConsent(true);
+    startCloning();
+  };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <SampleField clip={clip} onChange={handleSample} />
-      {voice && (
-        <Message>
-          {voice.isReady
-            ? t("This sample is saved as {name}. Change the text as often as you like, it is not cloned again.", { name: voice.name })
-            : t("{name} is being prepared. Generate the audio in a minute.", { name: voice.name })}
-        </Message>
-      )}
+    <>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <SampleField clip={clip} onChange={handleSample} />
+        <SpokenTextField value={text} onChange={setText} />
+        <EngineFields engine={engine} />
 
-      <SpokenTextField value={text} onChange={setText} />
-
-      <EngineFields engine={engine}>
-        {!voice && (
-          <Field id="name" label={t("Voice name")}>
-            <Input id="name" name="name" defaultValue={t("My voice")} maxLength={60} autoComplete="off" />
-          </Field>
+        {!voice && cloneNote && (
+          <Message>
+            {t(cloneNote)} <Link href="/settings">{t("Open API settings")}</Link>
+          </Message>
         )}
-      </EngineFields>
 
-      {!voice && cloneNote && <Message>{t(cloneNote)}</Message>}
+        {!voice && (
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" checked={isAllowed} onChange={(event) => setIsAllowed(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-primary" />
+            {t("This is my own voice, or this person clearly agreed to have it cloned.")}
+          </label>
+        )}
 
-      {!voice && sentence && (
-        <div className="space-y-3">
-          <div className="space-y-2">
-            <p className="text-sm font-medium">{t("Consent recording")}</p>
-            <p className="text-sm text-muted-foreground">
-              {t("{api} only clones a voice after the same person reads this sentence aloud, word for word. It uses the first 30 seconds of the sample.", {
-                api: api.name,
-              })}
-            </p>
-          </div>
-          <ReadAloud text={sentence} language={engine.language} />
-          <AudioSourceInput label={t("Consent recording")} maxSeconds={MAX_CONSENT_SECONDS} onSelect={setConsentClip} />
-          {consentClip && <FilePlayer file={consentClip} label={t("Your consent recording")} />}
+        {problem && <Message isError={problem.status === "error"}>{t(problem.message)}</Message>}
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <SubmitButton label={t(voice ? "Generate audio" : "Clone voice")} pendingLabel={t(voice ? "Generating..." : "Cloning...")} isPending={isPending} />
+          <p role="status" className="text-sm text-muted-foreground">
+            {isPending && t("This can take a minute or two. Keep the page open.")}
+          </p>
         </div>
+      </form>
+
+      {sentence && (
+        <ConsentDialog
+          isOpen={isAskingConsent}
+          onOpenChange={setIsAskingConsent}
+          apiName={api.name}
+          sentence={sentence}
+          language={engine.language}
+          file={consentFile}
+          onFile={(file) => setConsent({ file, sentence })}
+          onConfirm={startCloning}
+        />
       )}
 
-      {!voice && (
-        <label className="flex items-start gap-3 text-sm">
-          <input type="checkbox" name="hasConsent" className="mt-0.5 size-4 shrink-0 accent-primary" />
-          {t("This is my own voice, or this person clearly agreed to have it cloned.")}
-        </label>
+      {voice && (
+        <CloneResult
+          key={voice.id}
+          voice={voice}
+          audioId={audioId}
+          // The provider may need a moment before it lists a new voice.
+          savedName={engine.voices.find(({ id, isSaved }) => id === voice.id && isSaved)?.name}
+        />
       )}
-
-      {problem && <Message isError={problem.status === "error"}>{t(problem.message)}</Message>}
-
-      <SubmitButton
-        label={t(voice ? "Generate audio" : cloneLabel)}
-        pendingLabel={t(voice ? "Generating..." : "Cloning...")}
-        isPending={isPending}
-        disabled={!voice && !isSampleReady}
-      />
-    </form>
+    </>
   );
 }

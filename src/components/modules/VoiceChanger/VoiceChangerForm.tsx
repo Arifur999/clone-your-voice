@@ -14,6 +14,7 @@ import { SubmitButton } from "@/components/shared/SubmitButton";
 import { VoiceSelect } from "@/components/shared/VoiceSelect";
 import { useAction } from "@/hooks/useAction";
 import { useApiChoice, type ApiOption } from "@/hooks/useApiChoice";
+import { useShowNewAudio } from "@/hooks/useShowNewAudio";
 import { MAX_UPLOAD_BYTES } from "@/lib/limits";
 import { sendForm } from "@/lib/sendForm";
 import { pickVoice } from "@/lib/tts/pickStart";
@@ -27,7 +28,8 @@ export function VoiceChangerForm({ changers, workspaces }: { changers: ApiOption
   const [recording, setRecording] = useState<File | null>(null);
   const [speakerId, setSpeakerId] = useState("");
   const [voiceId, setVoiceId] = useState("");
-  const { run, isPending, problem } = useAction();
+  const { run, isPending, problem } = useAction<string>();
+  const showNewAudio = useShowNewAudio();
 
   const speaker = workspaces.find(({ connection }) => connection.id === speakerId) ?? workspaces[0];
   const voice = pickVoice(speaker?.voices ?? [], voiceId);
@@ -43,7 +45,10 @@ export function VoiceChangerForm({ changers, workspaces }: { changers: ApiOption
     form.set("connectionId", speaker?.connection.id ?? "");
     form.set("modelId", speaker?.models[0]?.id ?? "");
     form.set("voiceId", voice?.id ?? "");
-    run(() => sendForm(changeVoiceAction, form));
+    run(
+      () => sendForm(changeVoiceAction, form),
+      ({ data }) => showNewAudio(data),
+    );
   };
 
   return (

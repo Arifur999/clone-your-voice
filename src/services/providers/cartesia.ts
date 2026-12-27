@@ -1,5 +1,6 @@
 import "server-only";
 import { transcribeModelOf } from "@/lib/providers/catalog";
+import { readGender } from "@/lib/providers/gender";
 import type { Connection } from "@/types/tts.types";
 import { callProvider, jsonBody, readAudio, TIMEOUT_MS } from "./http";
 import type { SpeechProvider, TranscribeInput } from "./provider.types";
@@ -14,6 +15,7 @@ interface CartesiaVoice {
   id: string;
   name: string;
   is_owner: boolean;
+  gender?: string | null;
 }
 
 const loadVoices = async (connection: Connection, filter: Record<string, string>, maxPages: number) => {
@@ -60,6 +62,7 @@ export const cartesiaProvider: SpeechProvider = {
       name: voice.name,
       isMine: voice.is_owner,
       isReady: true,
+      gender: readGender([voice.gender]),
       previewUrl: null,
     }));
   },

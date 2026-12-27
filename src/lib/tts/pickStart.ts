@@ -6,19 +6,22 @@ export interface EngineStart {
   voiceId: string;
 }
 
-// The wanted voice, else one of the user's own, else any voice that is ready.
+// The wanted voice, else a saved one, else another of the user's own, else any that is ready.
 export const pickVoice = (voices: Voice[], wantedId: string): Voice | undefined => {
   const ready = voices.filter((voice) => voice.isReady);
-  return ready.find((voice) => voice.id === wantedId) ?? ready.find((voice) => voice.isMine) ?? ready[0];
+  return ready.find((voice) => voice.id === wantedId) ?? ready.find((voice) => voice.isSaved) ?? ready.find((voice) => voice.isMine) ?? ready[0];
 };
 
 // Forms open with what was used last time to speak. A sound effect or a changed voice came
 // from an API that cannot speak, so those are skipped.
-export const pickStart = (workspaces: Workspace[], generations: Generation[]): EngineStart => {
-  const last = generations.find(({ connectionId }) => workspaces.some(({ connection }) => connection.id === connectionId));
+// `wanted` is a voice that the user chose on another page.
+export const pickStart = (workspaces: Workspace[], generations: Generation[], wanted?: { connectionId: string; voiceId: string }): EngineStart => {
+  const isHere = (id: string) => workspaces.some(({ connection }) => connection.id === id);
+  const chosen = wanted && isHere(wanted.connectionId) ? wanted : undefined;
+  const last = generations.find(({ connectionId }) => (chosen ? connectionId === chosen.connectionId : isHere(connectionId)));
   return {
-    connectionId: last?.connectionId ?? workspaces[0]?.connection.id ?? "",
+    connectionId: chosen?.connectionId ?? last?.connectionId ?? workspaces[0]?.connection.id ?? "",
     modelId: last?.modelId ?? "",
-    voiceId: last?.voiceId ?? "",
+    voiceId: chosen?.voiceId ?? last?.voiceId ?? "",
   };
 };

@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useT } from "@/components/shared/Language";
+import { VoiceSample } from "@/components/shared/VoiceSample";
+import { groupVoices } from "@/lib/tts/groupVoices";
 import type { Voice } from "@/types/tts.types";
 
 interface VoiceSelectProps {
@@ -12,36 +15,38 @@ interface VoiceSelectProps {
   onChange: (voiceId: string) => void;
 }
 
-const GROUPS = [
-  { label: "My voices", isMine: true },
-  { label: "Library", isMine: false },
-] as const;
-
+// Choosing a voice also plays a short sample of it.
 export function VoiceSelect({ id, label, voices, value, onChange }: VoiceSelectProps) {
   const t = useT();
-  const ready = voices.filter((voice) => voice.isReady);
+  const [playedId, setPlayedId] = useState("");
+  const sampleUrl = voices.find((voice) => voice.id === value)?.previewUrl;
+  const groups = groupVoices(voices.filter((voice) => voice.isReady));
+
+  const handleChange = (voiceId: string) => {
+    setPlayedId(voiceId);
+    onChange(voiceId);
+  };
 
   return (
-    <Select value={value} onValueChange={onChange} disabled={ready.length === 0}>
-      <SelectTrigger id={id} aria-label={label} className="w-full min-w-0">
-        <SelectValue placeholder={t("No voices yet")} />
-      </SelectTrigger>
-      <SelectContent position="popper" className="max-h-80">
-        {GROUPS.map((group) => {
-          const items = ready.filter((voice) => voice.isMine === group.isMine);
-          if (items.length === 0) return null;
-          return (
+    <div className="flex gap-2">
+      <Select value={value} onValueChange={handleChange} disabled={groups.length === 0}>
+        <SelectTrigger id={id} aria-label={label} className="min-w-0 flex-1">
+          <SelectValue placeholder={t("No voices yet")} />
+        </SelectTrigger>
+        <SelectContent position="popper" className="max-h-80">
+          {groups.map((group) => (
             <SelectGroup key={group.label}>
               <SelectLabel>{t(group.label)}</SelectLabel>
-              {items.map((voice) => (
+              {group.voices.map((voice) => (
                 <SelectItem key={voice.id} value={voice.id}>
                   {voice.name}
                 </SelectItem>
               ))}
             </SelectGroup>
-          );
-        })}
-      </SelectContent>
-    </Select>
+          ))}
+        </SelectContent>
+      </Select>
+      {sampleUrl && <VoiceSample key={value} url={sampleUrl} isAutomatic={value === playedId} />}
+    </div>
   );
 }

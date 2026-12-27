@@ -1,14 +1,14 @@
 import { Suspense } from "react";
 import { CloneForm } from "@/components/modules/Voices/CloneForm";
-import { MyVoices } from "@/components/modules/Voices/MyVoices";
-import { HistoryList } from "@/components/shared/HistoryList";
+import { SavedVoices } from "@/components/modules/Voices/SavedVoices";
 import { NoApiYet } from "@/components/shared/NoApiYet";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { requireUser } from "@/lib/auth";
 import { pageTitle } from "@/lib/i18n/server";
-import { canDo } from "@/lib/providers/catalog";
+import { canDo, PROVIDERS } from "@/lib/providers/catalog";
 import { pickStart } from "@/lib/tts/pickStart";
+import { withSamples } from "@/lib/tts/withSamples";
 import { listWorkspaces } from "@/services/connections.services";
 import { listGenerations } from "@/services/generations.services";
 
@@ -20,14 +20,13 @@ async function Voices() {
   const cloning = workspaces.filter(({ connection }) => canDo(connection, "clone"));
   if (cloning.length === 0) return <NoApiYet reason="Add an API that can clone voices, such as Fish Audio." />;
 
+  // The form does not open with an API that may refuse to clone while there is another.
+  const withoutNote = cloning.filter(({ connection }) => !PROVIDERS[connection.provider].cloneNote);
+
   return (
     <>
-      <CloneForm workspaces={cloning} start={pickStart(cloning, generations)} />
-      <HistoryList
-        generations={generations.filter(({ kind }) => kind === "speech")}
-        emptyText="Audio you generate is saved here, ready to play or download."
-      />
-      <MyVoices workspaces={cloning} />
+      <CloneForm workspaces={cloning} start={pickStart(withoutNote.length > 0 ? withoutNote : cloning, generations)} />
+      <SavedVoices workspaces={withSamples(cloning, generations)} />
     </>
   );
 }
@@ -35,7 +34,7 @@ async function Voices() {
 export default function VoicesPage() {
   return (
     <>
-      <PageHeader title="Clone voice" description="Give a sample of your voice and a text, and hear the text in your voice." />
+      <PageHeader title="Clone voice" description="Give a voice sample and a text, choose a model, and hear the text in that voice. Then save the voice for later." />
       <Suspense fallback={<PageSkeleton />}>
         <Voices />
       </Suspense>

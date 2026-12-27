@@ -7,6 +7,7 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { requireUser } from "@/lib/auth";
 import { pageTitle } from "@/lib/i18n/server";
 import { pickStart } from "@/lib/tts/pickStart";
+import { withSamples } from "@/lib/tts/withSamples";
 import { listConnectionsFor, listWorkspaces } from "@/services/connections.services";
 import { listGenerations } from "@/services/generations.services";
 
@@ -26,7 +27,12 @@ async function Dubbing() {
       {workspaces.length === 0 || transcribers.length === 0 ? (
         <NoApiYet reason="Add an API first. Google Gemini alone can do every step: listen, translate and speak." />
       ) : (
-        <DubbingStudio workspaces={workspaces} start={pickStart(workspaces, generations)} transcribers={transcribers} translators={translators} />
+        <DubbingStudio
+          workspaces={withSamples(workspaces, generations)}
+          start={pickStart(workspaces, generations)}
+          transcribers={transcribers}
+          translators={translators}
+        />
       )}
       <HistoryList generations={generations.filter(({ kind }) => kind === "dub")} emptyText="Dubbed videos and audio are saved here." />
     </>

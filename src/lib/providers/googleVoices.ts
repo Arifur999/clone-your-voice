@@ -1,37 +1,51 @@
 import type { LanguageCode } from "@/lib/languages";
+import type { Gender } from "@/types/tts.types";
 
-// Gemini's 30 studio voices and how Google describes each one. They speak every language.
-export const GOOGLE_STUDIO_VOICES: Record<string, string> = {
-  Zephyr: "Bright",
-  Puck: "Upbeat",
-  Charon: "Informative",
-  Kore: "Firm",
-  Fenrir: "Excitable",
-  Leda: "Youthful",
-  Orus: "Firm",
-  Aoede: "Breezy",
-  Callirrhoe: "Easy-going",
-  Autonoe: "Bright",
-  Enceladus: "Breathy",
-  Iapetus: "Clear",
-  Umbriel: "Easy-going",
-  Algieba: "Smooth",
-  Despina: "Smooth",
-  Erinome: "Clear",
-  Algenib: "Gravelly",
-  Rasalgethi: "Informative",
-  Laomedeia: "Upbeat",
-  Achernar: "Soft",
-  Alnilam: "Firm",
-  Schedar: "Even",
-  Gacrux: "Mature",
-  Pulcherrima: "Forward",
-  Achird: "Friendly",
-  Zubenelgenubi: "Casual",
-  Vindemiatrix: "Gentle",
-  Sadachbia: "Lively",
-  Sadaltager: "Knowledgeable",
-  Sulafat: "Warm",
+// Gemini's 30 studio voices and how Google describes each one. They speak every language. Who is
+// a man and who a woman comes from https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd,
+// where the same voices are listed.
+export const GOOGLE_STUDIO_VOICES: Record<Gender, Record<string, string>> = {
+  male: {
+    Puck: "Upbeat",
+    Charon: "Informative",
+    Fenrir: "Excitable",
+    Orus: "Firm",
+    Enceladus: "Breathy",
+    Iapetus: "Clear",
+    Umbriel: "Easy-going",
+    Algieba: "Smooth",
+    Algenib: "Gravelly",
+    Rasalgethi: "Informative",
+    Alnilam: "Firm",
+    Schedar: "Even",
+    Achird: "Friendly",
+    Zubenelgenubi: "Casual",
+    Sadachbia: "Lively",
+    Sadaltager: "Knowledgeable",
+  },
+  female: {
+    Zephyr: "Bright",
+    Kore: "Firm",
+    Leda: "Youthful",
+    Aoede: "Breezy",
+    Callirrhoe: "Easy-going",
+    Autonoe: "Bright",
+    Despina: "Smooth",
+    Erinome: "Clear",
+    Laomedeia: "Upbeat",
+    Achernar: "Soft",
+    Gacrux: "Mature",
+    Pulcherrima: "Forward",
+    Vindemiatrix: "Gentle",
+    Sulafat: "Warm",
+  },
+};
+
+// The samples on that same page. The API itself has none, and making one would use the user's limit.
+export const studioSampleUrl = (name: string) => {
+  // Google wrote this one file name wrong.
+  const fileName = name === "Aoede" ? "aoeda" : name.toLowerCase();
+  return `https://docs.cloud.google.com/static/text-to-speech/docs/audio/chirp3-hd-${fileName}.wav`;
 };
 
 // Google only clones a voice after the same person reads this exact sentence aloud. The words

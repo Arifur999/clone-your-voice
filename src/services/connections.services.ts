@@ -7,6 +7,7 @@ import { z } from "@/lib/zod";
 import type { Connection, PublicConnection, Workspace } from "@/types/tts.types";
 import type { User } from "@/types/user.types";
 import { PROVIDER_CLIENTS, ProviderError, providerMethod } from "./providers";
+import { markSaved } from "./savedVoices.services";
 import { storage } from "./storage";
 import { userKey } from "./userFolder";
 
@@ -77,7 +78,8 @@ export const deleteConnection = async (user: User, id: string) => {
   await writeConnections(user, (await listConnections(user)).filter((item) => item.id !== id));
 };
 
-export const listVoices = async (connection: Connection) => providerMethod(connection, "listVoices")(connection);
+export const listVoices = async (user: User, connection: Connection) =>
+  markSaved(user, connection.provider, await providerMethod(connection, "listVoices")(connection));
 
 const toPublic = ({ apiKey, isLocalAllowed, ...connection }: Connection): PublicConnection => ({ ...connection, hasKey: apiKey !== "" });
 
@@ -99,7 +101,7 @@ export const listWorkspaces = async (user: User): Promise<Workspace[]> =>
       .map(async (connection) => {
         const base = { connection: toPublic(connection), models: getModels(connection, "speak") };
         try {
-          return { ...base, voices: await listVoices(connection), error: null };
+          return { ...base, voices: await listVoices(user, connection), error: null };
         } catch (error) {
           if (!(error instanceof ProviderError)) throw error;
           return { ...base, voices: [], error: error.text };

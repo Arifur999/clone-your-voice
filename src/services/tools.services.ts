@@ -11,6 +11,8 @@ import { providerMethod } from "./providers";
 const REFERENCE_TEXT =
   "Good morning, and thank you for being here today. I would like to tell you a short story about a quiet town by the river, where the evenings are long and nobody is ever in a hurry.";
 
+// Both answer with the id of the saved audio.
+
 interface ChangeVoiceInput {
   changer: Connection;
   modelId: string;
@@ -21,12 +23,12 @@ interface ChangeVoiceInput {
   speech: SpeechOptions;
 }
 
-export const changeVoice = async (user: User, { changer, modelId, recording, speaker, voice, speech }: ChangeVoiceInput) => {
+export const changeVoice = async (user: User, { changer, modelId, recording, speaker, voice, speech }: ChangeVoiceInput): Promise<string> => {
   await assertRoom(user);
   const source = await toMp3(Buffer.from(await recording.arrayBuffer()));
   const reference = await providerMethod(speaker, "synthesize")(speaker, { ...speech, text: REFERENCE_TEXT, voiceId: voice.id });
   const mp3 = await providerMethod(changer, "changeVoice")(changer, { modelId, recording: source, reference });
-  await saveGeneration(
+  return saveGeneration(
     user,
     {
       kind: "changed",
@@ -42,10 +44,10 @@ export const changeVoice = async (user: User, { changer, modelId, recording, spe
   );
 };
 
-export const makeSound = async (user: User, connection: Connection, sound: { modelId: string; prompt: string; seconds: number }) => {
+export const makeSound = async (user: User, connection: Connection, sound: { modelId: string; prompt: string; seconds: number }): Promise<string> => {
   await assertRoom(user);
   const mp3 = await providerMethod(connection, "makeSound")(connection, sound);
-  await saveGeneration(
+  return saveGeneration(
     user,
     {
       kind: "sound",

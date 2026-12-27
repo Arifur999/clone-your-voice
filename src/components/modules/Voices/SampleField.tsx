@@ -58,7 +58,9 @@ export function SampleField({ clip, onChange }: SampleFieldProps) {
       <div className="space-y-2">
         <p className="text-sm font-medium">{t("Voice sample")}</p>
         <p className="text-sm text-muted-foreground">
-          {t("30 to 60 seconds of one person speaking in a quiet room. Your text is spoken in the same voice and tone.")}
+          {t("One person speaking in a quiet room. 30 to 60 seconds is enough, but it may be longer, up to {minutes} minutes. Your text is spoken in the same voice and tone.", {
+            minutes: CLIP_SECONDS.max / 60,
+          })}
         </p>
       </div>
       <AudioSourceInput label={t("Voice sample")} maxSeconds={CLIP_SECONDS.max} onSelect={handleAudio} />

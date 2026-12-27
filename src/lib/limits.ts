@@ -10,8 +10,9 @@ export const MAX_DIALOGUE_LINES = 50;
 
 export const SPEED = { min: 0.7, max: 1.3, step: 0.05, normal: 1 };
 
-// Every provider asks for at least 10 seconds, and none uses more than about two minutes.
-export const CLIP_SECONDS = { min: 10, max: 120 };
+// Every provider asks for at least 10 seconds. Three minutes is about the most that fits in
+// Cartesia's 16 MB, and more does not make a clone better.
+export const CLIP_SECONDS = { min: 10, max: 180 };
 
 export const MAX_SOUND_PROMPT = 500;
 export const SOUND_SECONDS = { min: 1, max: 30, normal: 8 };

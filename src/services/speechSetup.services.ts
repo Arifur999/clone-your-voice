@@ -21,6 +21,8 @@ export const voiceIdSchema = z.string().min(1, "Choose a voice first." satisfies
 interface SpeechSetup {
   connection: Connection;
   options: SpeechOptions;
+  // What the app still has to do to the speed, because the model cannot. 1 changes nothing.
+  tempo: number;
   // In the order of the ids.
   voices: Voice[];
 }
@@ -35,7 +37,7 @@ export const loadSpeechSetup = async (
   const model = getModels(connection, "speak").find((item) => item.id === modelId);
   if (!model) throw new ProviderError("That model is no longer in API settings. Reload the page and choose another.");
 
-  const available = new Map((await listVoices(connection)).map((voice) => [voice.id, voice]));
+  const available = new Map((await listVoices(user, connection)).map((voice) => [voice.id, voice]));
   const voices = voiceIds.map((id) => {
     const voice = available.get(id);
     if (!voice) {
@@ -46,5 +48,6 @@ export const loadSpeechSetup = async (
     }
     return voice;
   });
-  return { connection, options: { modelId, language, speed: model.hasSpeed ? speed : SPEED.normal }, voices };
+  const [modelSpeed, tempo] = model.hasSpeed ? [speed, 1] : [SPEED.normal, speed];
+  return { connection, options: { modelId, language, speed: modelSpeed }, tempo, voices };
 };

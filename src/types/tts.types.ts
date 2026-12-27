@@ -26,18 +26,28 @@ export interface ModelOption {
   id: string;
   label: string;
   hint?: AppText;
-  // False when the API refuses any speed but the normal one.
+  // False when the API only speaks at normal speed. The app then changes the speed itself.
   hasSpeed: boolean;
 }
 
-export interface Voice {
+export type Gender = "male" | "female";
+
+// A voice as the provider knows it.
+export interface ProviderVoice {
   id: string;
   name: string;
   // Cloned or made by the user, as opposed to the provider's own library.
   isMine: boolean;
   // False while the provider is still preparing a new clone.
   isReady: boolean;
+  // Null when the provider does not say.
+  gender: Gender | null;
   previewUrl: string | null;
+}
+
+export interface Voice extends ProviderVoice {
+  // Kept by the user, under a name of their own.
+  isSaved: boolean;
 }
 
 // A new clone, and the connection it was made with.

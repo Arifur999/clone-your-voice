@@ -8,11 +8,11 @@ import { Message } from "@/components/shared/Message";
 import { SpokenTextField } from "@/components/shared/SpokenTextField";
 import { SubmitButton } from "@/components/shared/SubmitButton";
 import { useAction } from "@/hooks/useAction";
+import { useShowNewAudio } from "@/hooks/useShowNewAudio";
 import { pickVoice, type EngineStart } from "@/lib/tts/pickStart";
 import type { Workspace } from "@/types/tts.types";
 import { EngineFields } from "./EngineFields";
 import { useEngine } from "@/hooks/useEngine";
-import { VoiceSample } from "@/components/shared/VoiceSample";
 import { VoiceSelect } from "@/components/shared/VoiceSelect";
 
 export function SpeechForm({ workspaces, start }: { workspaces: Workspace[]; start: EngineStart }) {
@@ -20,21 +20,24 @@ export function SpeechForm({ workspaces, start }: { workspaces: Workspace[]; sta
   const engine = useEngine(workspaces, start);
   const [text, setText] = useState("");
   const [voiceId, setVoiceId] = useState(start.voiceId);
-  const { run, isPending, problem } = useAction();
+  const { run, isPending, problem } = useAction<string>();
+  const showNewAudio = useShowNewAudio();
 
   const voice = pickVoice(engine.voices, voiceId);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    run(() =>
-      generateAudioAction({
-        kind: "speech",
-        connectionId: engine.workspace?.connection.id,
-        modelId: engine.model?.id,
-        language: engine.language,
-        speed: engine.speed,
-        lines: [{ voiceId: voice?.id ?? "", text }],
-      }),
+    run(
+      () =>
+        generateAudioAction({
+          kind: "speech",
+          connectionId: engine.workspace?.connection.id,
+          modelId: engine.model?.id,
+          language: engine.language,
+          speed: engine.speed,
+          lines: [{ voiceId: voice?.id ?? "", text }],
+        }),
+      ({ data }) => showNewAudio(data),
     );
   };
 
@@ -44,10 +47,7 @@ export function SpeechForm({ workspaces, start }: { workspaces: Workspace[]; sta
 
       <EngineFields engine={engine}>
         <Field id="voice" label={t("Voice")}>
-          <div className="flex gap-2">
-            <VoiceSelect id="voice" voices={engine.voices} value={voice?.id ?? ""} onChange={setVoiceId} />
-            {voice?.previewUrl && <VoiceSample key={voice.id} url={voice.previewUrl} />}
-          </div>
+          <VoiceSelect id="voice" voices={engine.voices} value={voice?.id ?? ""} onChange={setVoiceId} />
         </Field>
       </EngineFields>
 

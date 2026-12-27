@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { requireUser } from "@/lib/auth";
 import { pageTitle } from "@/lib/i18n/server";
+import { withSamples } from "@/lib/tts/withSamples";
 import { listApiOptions, listWorkspaces } from "@/services/connections.services";
 import { listGenerations } from "@/services/generations.services";
 
@@ -22,7 +23,7 @@ async function VoiceChanger() {
       ) : workspaces.length === 0 ? (
         <NoApiYet reason="Add an API with voices too, such as Fish Audio or Google Gemini. The new voice comes from there." />
       ) : (
-        <VoiceChangerForm changers={changers} workspaces={workspaces} />
+        <VoiceChangerForm changers={changers} workspaces={withSamples(workspaces, generations)} />
       )}
       <HistoryList generations={generations.filter(({ kind }) => kind === "changed")} emptyText="Recordings with a changed voice are saved here." />
     </>

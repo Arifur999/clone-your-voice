@@ -18,6 +18,25 @@ import { speakPieces } from "./speakPieces.services";
 
 const LINES_PER_TRANSLATION = 60;
 
+// An API that is overloaded often has room again a few seconds later. It does not charge for a
+// request that it refuses, so a translation is tried again. Not for long, because Vercel ends the
+// whole request after 5 minutes.
+const RETRY_WAITS_MS = [2_000, 5_000, 10_000];
+const MAX_RETRY_MS = 25_000;
+
+const translateWhenFree = async (translate: () => Promise<string>, lastTryAt: number) => {
+  for (const wait of RETRY_WAITS_MS) {
+    try {
+      return await translate();
+    } catch (error) {
+      const status = error instanceof ProviderError ? (error.httpStatus ?? 0) : 0;
+      if ((status !== 429 && status < 500) || Date.now() + wait > lastTryAt) throw error;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+  return translate();
+};
+
 interface ReadLinesInput {
   recording: File;
   from: LanguageCode;
@@ -27,12 +46,20 @@ interface ReadLinesInput {
   translator: Connection | null;
 }
 
-const translateAll = async (translator: Connection, texts: string[], from: LanguageCode, to: LanguageCode) => {
+interface TranslateInput {
+  translator: Connection;
+  texts: string[];
+  from: LanguageCode;
+  to: LanguageCode;
+}
+
+export const translateLines = async ({ translator, texts, from, to }: TranslateInput) => {
   const translate = providerMethod(translator, "translate");
   const translations: string[] = [];
+  const lastTryAt = Date.now() + MAX_RETRY_MS;
   for (let start = 0; start < texts.length; start += LINES_PER_TRANSLATION) {
     const batch = texts.slice(start, start + LINES_PER_TRANSLATION);
-    const answer = parseTranslations(await translate(translator, { texts: batch, from, to }), batch.length);
+    const answer = parseTranslations(await translateWhenFree(() => translate(translator, { texts: batch, from, to }), lastTryAt), batch.length);
     if (!answer) throw new ProviderError({ key: "{api} did not translate every line.", values: { api: translator.name } });
     translations.push(...answer);
   }
@@ -64,7 +91,7 @@ export const readLines = async ({ recording, from, to, transcriber, translator }
   if (from === to) return { lines: lines.map((line) => ({ ...line, translation: line.text })), translationProblem: null };
   if (!translator) return { lines, translationProblem: null };
   try {
-    const translations = await translateAll(translator, texts, from, to);
+    const translations = await translateLines({ translator, texts, from, to });
     return { lines: lines.map((line, index) => ({ ...line, translation: translations[index] ?? "" })), translationProblem: null };
   } catch (error) {
     if (!(error instanceof ProviderError)) throw error;
@@ -105,7 +132,7 @@ export const makeDub = async (user: User, { recording, lines, connection, option
   });
 
   const text = spoken.map((line) => line.translation).join(" ");
-  await saveGeneration(
+  const id = await saveGeneration(
     user,
     {
       kind: "dub",
@@ -120,5 +147,5 @@ export const makeDub = async (user: User, { recording, lines, connection, option
     mp3,
     video,
   );
-  return { piecesDone: audio.length, piecesTotal: lines.length, stoppedBy: stoppedBy ?? videoProblem };
+  return { id, piecesDone: audio.length, piecesTotal: lines.length, stoppedBy: stoppedBy ?? videoProblem };
 };

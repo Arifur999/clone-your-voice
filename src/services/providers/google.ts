@@ -2,9 +2,10 @@ import "server-only";
 import { translationPrompt } from "@/lib/dub/translation";
 import { languageLocale } from "@/lib/languages";
 import { transcribeModelOf, translateModelOf } from "@/lib/providers/catalog";
-import { GOOGLE_STUDIO_VOICES } from "@/lib/providers/googleVoices";
+import { readGender } from "@/lib/providers/gender";
+import { GOOGLE_STUDIO_VOICES, studioSampleUrl } from "@/lib/providers/googleVoices";
 import { toMp3, toSpeechWav } from "@/services/ffmpeg.services";
-import type { Connection, TimedText, Voice } from "@/types/tts.types";
+import type { Connection, ProviderVoice, TimedText } from "@/types/tts.types";
 import { callProvider, jsonBody, ProviderError, TIMEOUT_MS } from "./http";
 import type { SpeechProvider, TranscribeInput } from "./provider.types";
 
@@ -17,6 +18,9 @@ const MAX_CLONE_SECONDS = 30;
 interface GoogleVoice {
   id: string;
   display_name?: string;
+  // The reference and Google's own example disagree about where this is.
+  gender?: string;
+  prompted?: { gender?: string };
 }
 
 interface WordInfo {
@@ -83,13 +87,19 @@ export const googleProvider: SpeechProvider = {
       listVoicesBy(connection, [["type", "replicated"], ["type", "prompted"]]),
       listVoicesBy(connection, [["type", "prebuilt"], ["language_code", "bn-BD"], ["language_code", "bn-IN"]]),
     ]);
-    const toVoice = (id: string, name: string, isMine: boolean): Voice => ({ id, name, isMine, isReady: true, previewUrl: null });
-    const studio = Object.entries(GOOGLE_STUDIO_VOICES).map(([name, style]) => toVoice(name, `${name} (${style})`, false));
-    return [
-      ...mine.map(({ id, display_name }) => toVoice(id, display_name || id, true)),
-      ...studio,
-      ...bangla.filter(({ id }) => !(id in GOOGLE_STUDIO_VOICES)).map(({ id, display_name }) => toVoice(id, display_name || id, false)),
-    ];
+    const toVoice = ({ id, display_name, gender, prompted }: GoogleVoice, isMine: boolean, previewUrl: string | null = null): ProviderVoice => ({
+      id,
+      name: display_name || id,
+      isMine,
+      isReady: true,
+      gender: readGender([gender, prompted?.gender]),
+      previewUrl,
+    });
+    const studio = Object.entries(GOOGLE_STUDIO_VOICES).flatMap(([gender, voices]) =>
+      Object.entries(voices).map(([id, style]) => ({ id, display_name: `${id} (${style})`, gender })),
+    );
+    const extra = bangla.filter(({ id }) => !studio.some((voice) => voice.id === id));
+    return [...mine.map((voice) => toVoice(voice, true)), ...studio.map((voice) => toVoice(voice, false, studioSampleUrl(voice.id))), ...extra.map((voice) => toVoice(voice, false))];
   },
 
   // Gemini hears the language from the text itself and has no speed setting.

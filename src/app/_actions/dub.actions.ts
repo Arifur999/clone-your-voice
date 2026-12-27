@@ -4,11 +4,11 @@ import { refresh } from "next/cache";
 import type { TextKey } from "@/lib/i18n/text";
 import { LANGUAGE_CODES } from "@/lib/languages";
 import { MAX_DUB_LINES, MAX_VIDEO_BYTES, PIECE_LENGTH } from "@/lib/limits";
-import { describeResult, runFormAction } from "@/lib/runAction";
+import { describeResult, runAction, runFormAction } from "@/lib/runAction";
 import { uploadedFile } from "@/lib/uploadedFile";
 import { z } from "@/lib/zod";
 import { getConnection } from "@/services/connections.services";
-import { makeDub, readLines, type ReadLinesResult } from "@/services/dubbing.services";
+import { makeDub, readLines, translateLines, type ReadLinesResult } from "@/services/dubbing.services";
 import { loadSpeechSetup, speechSetupSchema, voiceIdSchema } from "@/services/speechSetup.services";
 import type { ActionResult } from "@/types/tts.types";
 
@@ -29,6 +29,20 @@ export const readLinesAction = async (form: FormData): Promise<ActionResult<Read
     const translator = translatorId ? await getConnection(user, translatorId) : null;
     const data = await readLines({ ...input, transcriber, translator });
     return { status: "success", message: "Lines ready to check", data };
+  });
+
+const translateSchema = z.object({
+  translatorId: z.uuid(),
+  from: z.enum(LANGUAGE_CODES),
+  to: z.enum(LANGUAGE_CODES),
+  texts: z.array(z.string().trim().min(1).max(PIECE_LENGTH)).min(1).max(MAX_DUB_LINES),
+});
+
+// One translation for each text, in the same order.
+export const translateLinesAction = async (values: unknown): Promise<ActionResult<string[]>> =>
+  runAction(translateSchema, values, "The lines could not be translated.", async ({ translatorId, ...input }, user) => {
+    const data = await translateLines({ ...input, translator: await getConnection(user, translatorId) });
+    return { status: "success", message: "Translation ready", data };
   });
 
 const linesSchema = z
@@ -53,7 +67,7 @@ const dubSchema = speechSetupSchema.extend({
   lines: z.preprocess(parseJson, linesSchema),
 });
 
-export const makeDubAction = async (form: FormData): Promise<ActionResult> =>
+export const makeDubAction = async (form: FormData): Promise<ActionResult<string>> =>
   runFormAction(dubSchema, form, "The dub could not be made or saved.", async ({ recording: file, keepsOriginal, lines, ...setup }, user) => {
     const { connection, options, voices } = await loadSpeechSetup(user, setup, lines.map((line) => line.voiceId));
     const result = await makeDub(user, {
@@ -64,5 +78,5 @@ export const makeDubAction = async (form: FormData): Promise<ActionResult> =>
       lines: lines.map((line, index) => ({ ...line, voice: voices[index]! })),
     });
     refresh();
-    return describeResult(result, "Dub ready");
+    return { ...describeResult(result, "Dub ready"), data: result.id };
   });

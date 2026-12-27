@@ -1,11 +1,10 @@
 "use client";
 
-import { Download, Film } from "lucide-react";
-import type { ReactNode } from "react";
+import { Film } from "lucide-react";
 import { deleteGenerationAction } from "@/app/_actions/speech.actions";
 import { DeleteButton } from "@/components/shared/DeleteButton";
 import { useLanguage, useT } from "@/components/shared/Language";
-import { Button } from "@/components/ui/button";
+import { DownloadLink, SavedAudio } from "@/components/shared/SavedAudio";
 import { UI_LANGUAGES } from "@/lib/i18n/language";
 import type { AppText } from "@/lib/i18n/text";
 import type { Generation } from "@/types/tts.types";
@@ -22,16 +21,6 @@ function SavedAt({ date }: { date: string }) {
     <time dateTime={date} suppressHydrationWarning>
       {text}
     </time>
-  );
-}
-
-function DownloadLink({ href, label, children }: { href: string; label: string; children: ReactNode }) {
-  return (
-    <Button asChild variant="outline" size="icon">
-      <a href={`${href}?download`} aria-label={label} title={label}>
-        {children}
-      </a>
-    </Button>
   );
 }
 
@@ -68,16 +57,7 @@ export function HistoryList({ generations, emptyText }: { generations: Generatio
                   aria-label={t("Dubbed video")}
                 />
               )}
-              <div className="flex items-center gap-2">
-                <audio
-                  controls
-                  preload={index < PRELOADED_ITEMS ? "metadata" : "none"}
-                  src={`/api/audio/${generation.id}`}
-                  className="h-10 min-w-0 flex-1"
-                />
-                <DownloadLink href={`/api/audio/${generation.id}`} label={t("Download MP3")}>
-                  <Download aria-hidden="true" />
-                </DownloadLink>
+              <SavedAudio id={generation.id} isPreloaded={index < PRELOADED_ITEMS}>
                 {generation.hasVideo && (
                   <DownloadLink href={`/api/video/${generation.id}`} label={t("Download video")}>
                     <Film aria-hidden="true" />
@@ -89,7 +69,7 @@ export function HistoryList({ generations, emptyText }: { generations: Generatio
                   consequence={t("It is removed from the app. Making it again uses your API again.")}
                   action={deleteGenerationAction.bind(null, generation.id)}
                 />
-              </div>
+              </SavedAudio>
             </li>
           ))}
         </ul>

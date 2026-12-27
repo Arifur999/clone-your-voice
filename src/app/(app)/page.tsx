@@ -6,12 +6,13 @@ import { pageTitle } from "@/lib/i18n/server";
 
 export const generateMetadata = pageTitle("Text to speech");
 
-export default function SpeechPage() {
+// The Use button of a saved voice opens /?api=<connection>&voice=<voice>.
+export default function SpeechPage({ searchParams }: PageProps<"/">) {
   return (
     <>
       <PageHeader title="Text to speech" description="Write text and hear it in any of your voices." />
       <Suspense fallback={<PageSkeleton />}>
-        <SpeechStudio kind="speech" />
+        <SpeechStudio kind="speech" searchParams={searchParams} />
       </Suspense>
     </>
   );

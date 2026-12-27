@@ -41,7 +41,7 @@ export const openaiCompatibleProvider: SpeechProvider = {
   },
 
   async listVoices(connection) {
-    return connection.voices.map((name) => ({ id: name, name, isMine: false, isReady: true, previewUrl: null }));
+    return connection.voices.map((name) => ({ id: name, name, isMine: false, isReady: true, gender: null, previewUrl: null }));
   },
 
   async synthesize(connection, { text, voiceId, modelId, speed }) {

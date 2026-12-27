@@ -17,13 +17,13 @@ const changeSchema = speechSetupSchema
   .omit({ language: true, speed: true })
   .extend({ ...toolSchema.shape, voiceId: voiceIdSchema, recording: uploadedFile() });
 
-export const changeVoiceAction = async (form: FormData): Promise<ActionResult> =>
+export const changeVoiceAction = async (form: FormData): Promise<ActionResult<string>> =>
   runFormAction(changeSchema, form, "The voice could not be changed.", async ({ toolId, toolModelId, voiceId, recording, ...setup }, user) => {
     const changer = await getConnection(user, toolId);
     const { connection, options, voices } = await loadSpeechSetup(user, { ...setup, language: "en", speed: 1 }, [voiceId]);
-    await changeVoice(user, { changer, modelId: toolModelId, recording, speaker: connection, voice: voices[0]!, speech: options });
+    const data = await changeVoice(user, { changer, modelId: toolModelId, recording, speaker: connection, voice: voices[0]!, speech: options });
     refresh();
-    return { status: "success", message: "Voice changed" };
+    return { status: "success", message: "Voice changed", data };
   });
 
 const soundSchema = toolSchema.extend({
@@ -35,9 +35,9 @@ const soundSchema = toolSchema.extend({
   seconds: z.number().int().min(SOUND_SECONDS.min).max(SOUND_SECONDS.max),
 });
 
-export const makeSoundAction = async (values: unknown): Promise<ActionResult> =>
+export const makeSoundAction = async (values: unknown): Promise<ActionResult<string>> =>
   runAction(soundSchema, values, "The sound could not be made.", async ({ toolId, toolModelId, ...sound }, user) => {
-    await makeSound(user, await getConnection(user, toolId), { ...sound, modelId: toolModelId });
+    const data = await makeSound(user, await getConnection(user, toolId), { ...sound, modelId: toolModelId });
     refresh();
-    return { status: "success", message: "Sound ready" };
+    return { status: "success", message: "Sound ready", data };
   });

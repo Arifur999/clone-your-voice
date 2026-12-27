@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { encodeWav } from "@/lib/audio/wav";
-import { getSeconds, toMp3 } from "./ffmpeg.services";
+import { changeTempo, getSeconds, toMp3 } from "./ffmpeg.services";
 
 vi.mock("server-only", () => ({}));
 
@@ -21,6 +21,12 @@ afterAll(async () => rm(folder, { recursive: true, force: true }));
 it.skipIf(!hasFfmpeg)("opens a normal recording", async () => {
   expect(await getSeconds(wav)).toBeCloseTo(1, 1);
   expect((await toMp3(wav)).length).toBeGreaterThan(1_000);
+});
+
+it.skipIf(!hasFfmpeg)("makes speech faster and slower", async () => {
+  const mp3 = await toMp3(Buffer.from(encodeWav(new Float32Array(44_100 * 6).fill(0.2), 44_100)));
+  expect(await getSeconds(await changeTempo(mp3, 1.2))).toBeCloseTo(5, 0);
+  expect(await getSeconds(await changeTempo(mp3, 0.75))).toBeCloseTo(8, 0);
 });
 
 // An upload like this is a list that points at another file on the computer.

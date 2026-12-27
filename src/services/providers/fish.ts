@@ -1,6 +1,7 @@
 import "server-only";
 import { transcribeModelOf } from "@/lib/providers/catalog";
-import type { Connection, TimedText, Voice } from "@/types/tts.types";
+import { readGender } from "@/lib/providers/gender";
+import type { Connection, ProviderVoice, TimedText } from "@/types/tts.types";
 import { callProvider, jsonBody, readAudio, TIMEOUT_MS } from "./http";
 import type { SpeechProvider, TranscribeInput } from "./provider.types";
 
@@ -10,14 +11,16 @@ interface FishVoice {
   _id: string;
   title: string;
   state: "created" | "training" | "trained" | "failed";
+  tags?: string[];
   samples?: { audio?: string }[];
 }
 
-const toVoice = (voice: FishVoice, isMine: boolean): Voice => ({
+const toVoice = (voice: FishVoice, isMine: boolean): ProviderVoice => ({
   id: voice._id,
   name: voice.title,
   isMine,
   isReady: voice.state === "trained",
+  gender: readGender(voice.tags ?? []),
   previewUrl: voice.samples?.[0]?.audio ?? null,
 });
 

@@ -4,12 +4,12 @@ A personal text-to-speech app that speaks in your own cloned voice. You bring th
 
 | Screen | What it does |
 |---|---|
-| Text to speech | Up to 20,000 characters. Long text is made in parts and joined into one MP3 |
+| Text to speech | Up to 20,000 characters, from 0.7x to 1.3x speed. Long text is made in parts and joined into one MP3 |
 | Dialogue | Several lines, each with its own voice, as one MP3 |
 | Voice changer | Keeps the words, tone and timing of a recording, in another voice |
 | Sound effects | Makes a sound of 1 to 30 seconds from a description |
 | Dubbing | Gives a video or recording (up to 15 minutes, 200 MB) a new voice, in the same or another language |
-| Clone voice | Takes a sample (a file or a recording) and a text, and speaks the text in that voice. The voice is saved for the other screens |
+| Clone voice | Takes a sample (a file or a recording, up to 3 minutes) and a text, and speaks the text in that voice. Save the voice under a name, and it is at the top of every voice list |
 | Speech to text | Turns a recording into text |
 | API settings | Add providers, change keys and base URLs, add new model ids |
 
@@ -26,6 +26,7 @@ A personal text-to-speech app that speaks in your own cloned voice. You bring th
 - Fish Audio's `s3-pro-free` model is $0 with fair-use limits. Its other models are paid.
 - Google Gemini has a free tier, where Google may use what you send to improve its products. Cloning needs a paid tier and a second recording, in which the same person reads a consent sentence.
 - fal.ai is paid per use, about $0.02 for a minute of voice changing and $0.01 for a sound.
+- Choosing a voice plays its first 5 seconds. A voice whose provider has no sample, such as a clone, plays the last audio you made with it.
 - "Other" is any API or local server with `/audio/speech`. Speech to text and translation work if it also has `/audio/transcriptions` and `/chat/completions`.
 
 Prices and limits change. Check the provider's own page.
@@ -33,7 +34,7 @@ Prices and limits change. Check the provider's own page.
 ## How dubbing works
 
 1. The recording is turned into lines, each with its time and speaker, and the lines are translated.
-2. You correct the lines and pick a voice for each speaker. Nothing has been spoken yet.
+2. You correct the lines and pick a voice for each speaker. A line whose original you changed can be translated again. Nothing has been spoken yet.
 3. Each line is spoken and placed where the original was. A line that is too long is sped up by at most 35%, and after that the next line waits.
 
 Each line is one request, and free plans allow only a few a minute. When an API says "too fast", the app waits 20 seconds and goes on, up to 4 times for a line. So a long dub on a free plan can take many minutes: keep the page open.

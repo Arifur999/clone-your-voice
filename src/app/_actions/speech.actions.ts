@@ -21,17 +21,19 @@ const speechSchema = speechSetupSchema.extend({
     ),
 });
 
-export const generateAudioAction = async (values: unknown): Promise<ActionResult> =>
+// Answers with the id of the saved audio.
+export const generateAudioAction = async (values: unknown): Promise<ActionResult<string>> =>
   runAction(speechSchema, values, "The audio could not be generated or saved.", async ({ kind, lines, ...setup }, user) => {
-    const { connection, options, voices } = await loadSpeechSetup(user, setup, lines.map((line) => line.voiceId));
+    const { connection, options, tempo, voices } = await loadSpeechSetup(user, setup, lines.map((line) => line.voiceId));
     const result = await generateAudio(user, {
       kind,
       connection,
       options,
+      tempo,
       lines: lines.map(({ text }, index) => ({ text, voice: voices[index]! })),
     });
     refresh();
-    return describeResult(result, "Audio ready");
+    return { ...describeResult(result, "Audio ready"), data: result.id };
   });
 
 export const deleteGenerationAction = async (id: string): Promise<ActionResult> =>

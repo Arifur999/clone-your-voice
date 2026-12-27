@@ -7,8 +7,9 @@ import { splitText } from "@/lib/tts/splitText";
 import { z } from "@/lib/zod";
 import { GENERATION_KINDS, type Connection, type Generation, type GenerationKind, type SpeechOptions } from "@/types/tts.types";
 import type { User } from "@/types/user.types";
-import { speakPieces, type SpokenLine } from "./speakPieces.services";
 import { assertRoom, recordRemoval, recordSave } from "./budget.services";
+import { changeTempo, checkTools } from "./ffmpeg.services";
+import { speakPieces, type SpokenLine } from "./speakPieces.services";
 import { storage } from "./storage";
 import { userKey } from "./userFolder";
 
@@ -59,6 +60,7 @@ export const saveGeneration = async (
   if (video) await storage.saveFile(fileKey(user, generation.id, "mp4"), video);
   await storage.changeJson(fileKey(user, generation.id, "json"), () => generation);
   await recordSave(user, { files: video ? 2 : 1, bytes });
+  return generation.id;
 };
 
 export const deleteGeneration = async (user: User, id: string) => {
@@ -73,11 +75,14 @@ interface GenerateInput {
   kind: Extract<GenerationKind, "speech" | "dialogue">;
   connection: Connection;
   options: SpeechOptions;
+  tempo: number;
   // Plain speech is a single line.
   lines: SpokenLine[];
 }
 
 export interface GenerateResult {
+  // Of the saved audio.
+  id: string;
   piecesDone: number;
   piecesTotal: number;
   // Why it stopped early. Null when everything was generated.
@@ -87,13 +92,26 @@ export interface GenerateResult {
 const toHistoryText = (kind: GenerateInput["kind"], lines: SpokenLine[]) =>
   kind === "dialogue" ? lines.map(({ voice, text }) => `${voice.name}: ${text}`).join("\n") : lines.map(({ text }) => text).join("\n\n");
 
-export const generateAudio = async (user: User, { kind, connection, options, lines }: GenerateInput): Promise<GenerateResult> => {
+const atTempo = async (audio: Buffer[], tempo: number) => {
+  if (tempo === 1) return audio;
+  try {
+    const changed: Buffer[] = [];
+    for (const piece of audio) changed.push(await changeTempo(piece, tempo));
+    return changed;
+  } catch {
+    // It is paid for, so it is saved at its normal speed rather than lost.
+    return audio;
+  }
+};
+
+export const generateAudio = async (user: User, { kind, connection, options, tempo, lines }: GenerateInput): Promise<GenerateResult> => {
   await assertRoom(user);
+  if (tempo !== 1) await checkTools();
   const pieces = lines.flatMap(({ voice, text }) => splitText(text, PIECE_LENGTH).map((piece) => ({ voice, text: piece })));
   const { audio, stoppedBy } = await speakPieces(connection, options, pieces);
 
   const spoken = stoppedBy ? pieces.slice(0, audio.length) : lines;
-  await saveGeneration(
+  const id = await saveGeneration(
     user,
     {
       kind,
@@ -105,7 +123,7 @@ export const generateAudio = async (user: User, { kind, connection, options, lin
       voiceId: spoken[0]?.voice.id ?? "",
       voiceName: [...new Set(spoken.map(({ voice }) => voice.name))].join(", "),
     },
-    joinMp3(audio),
+    joinMp3(await atTempo(audio, tempo)),
   );
-  return { piecesDone: audio.length, piecesTotal: pieces.length, stoppedBy };
+  return { id, piecesDone: audio.length, piecesTotal: pieces.length, stoppedBy };
 };

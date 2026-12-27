@@ -12,8 +12,8 @@ import { SPEED } from "@/lib/limits";
 // `children` is the voice field, which only plain speech has here.
 export function EngineFields({ engine, children }: { engine: Engine; children?: ReactNode }) {
   const t = useT();
-  const { workspace, model, speed } = engine;
-  if (!workspace || !model) return null;
+  const { workspace, speed } = engine;
+  if (!workspace || !engine.model) return null;
 
   return (
     <div className="space-y-5">
@@ -28,7 +28,6 @@ export function EngineFields({ engine, children }: { engine: Engine; children?: 
               {t("Speed")} <span className="font-normal text-muted-foreground tabular-nums">{`${speed.toFixed(2)}x`}</span>
             </>
           }
-          hint={model.hasSpeed ? undefined : t("{model} only speaks at normal speed.", { model: model.label })}
         >
           <input
             id="speed"
@@ -37,9 +36,8 @@ export function EngineFields({ engine, children }: { engine: Engine; children?: 
             max={SPEED.max}
             step={SPEED.step}
             value={speed}
-            disabled={!model.hasSpeed}
             onChange={(event) => engine.setSpeed(Number(event.target.value))}
-            className="block h-9 w-full accent-primary disabled:opacity-50"
+            className="block h-9 w-full accent-primary"
           />
         </Field>
       </div>

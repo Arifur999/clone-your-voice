@@ -1,7 +1,8 @@
 "use client";
 
+import { Languages } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { makeDubAction } from "@/app/_actions/dub.actions";
+import { makeDubAction, translateLinesAction } from "@/app/_actions/dub.actions";
 import { ApiModelFields } from "@/components/shared/ApiModelFields";
 import { Field } from "@/components/shared/Field";
 import { useT } from "@/components/shared/Language";
@@ -11,6 +12,7 @@ import { VoiceSelect } from "@/components/shared/VoiceSelect";
 import { Button } from "@/components/ui/button";
 import { useAction } from "@/hooks/useAction";
 import { useEngine } from "@/hooks/useEngine";
+import { useShowNewAudio } from "@/hooks/useShowNewAudio";
 import { languageLabel } from "@/lib/languages";
 import { PIECE_LENGTH, SPEED } from "@/lib/limits";
 import { sendForm } from "@/lib/sendForm";
@@ -26,21 +28,55 @@ interface LinesStepProps {
   onBack: () => void;
 }
 
+interface EditedLine extends DubLine {
+  // The original that the translation belongs to. Null while there is no translation.
+  translatedText: string | null;
+}
+
 // Step 2: correct the lines, give each speaker a voice, and make the dub.
 export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps) {
   const t = useT();
   const engine = useEngine(workspaces, start);
-  const [lines, setLines] = useState(script.lines);
+  const [lines, setLines] = useState<EditedLine[]>(() => script.lines.map((line) => ({ ...line, translatedText: line.translation ? line.text : null })));
   // The chosen voice id of each speaker.
   const [voiceIds, setVoiceIds] = useState<Record<number, string>>({});
-  const { run, isPending, problem } = useAction();
+  const { run, isPending, problem } = useAction<string>();
+  const showNewAudio = useShowNewAudio();
+  const translating = useAction<string[]>();
+  const [firstProblem, setFirstProblem] = useState(script.translationProblem);
 
   const speakers = [...new Set(lines.map((line) => line.speaker))].sort((a, b) => a - b);
   const voiceIdOf = (speaker: number) => pickVoice(engine.voices, voiceIds[speaker] ?? start.voiceId)?.id ?? "";
   const emptyLines = lines.filter((line) => !line.translation.trim()).length;
 
+  // Nothing to translate when the language stays the same or no API can do it.
+  const translatorId = script.from === script.to ? null : script.translatorId;
+  const needsTranslation = (line: EditedLine) => line.text.trim() !== "" && line.text !== line.translatedText;
+  const isOutdated = (line: EditedLine) => translatorId !== null && needsTranslation(line);
+  // Gone as soon as every line has its translation, also when the user wrote it.
+  const translationProblem = lines.some(needsTranslation) ? (translating.problem?.message ?? firstProblem) : null;
+  const outdated = lines.flatMap((line, index) => (isOutdated(line) ? [index] : []));
+
+  const translate = (indexes: number[]) => {
+    const texts = indexes.map((index) => lines[index]?.text ?? "");
+    setFirstProblem(null);
+    translating.run(
+      () => translateLinesAction({ translatorId, from: script.from, to: script.to, texts }),
+      ({ data }) =>
+        setLines((current) =>
+          current.map((line, index) => {
+            const place = indexes.indexOf(index);
+            return place === -1 ? line : { ...line, translation: data?.[place] ?? "", translatedText: texts[place] ?? null };
+          }),
+        ),
+    );
+  };
+
   const updateLine = (index: number, change: Partial<DubLine>) =>
-    setLines((current) => current.map((line, i) => (i === index ? { ...line, ...change } : line)));
+    setLines((current) =>
+      // What the user writes themselves counts as the translation of the text as it is now.
+      current.map((line, i) => (i === index ? { ...line, ...change, ...(change.translation !== undefined && { translatedText: line.text }) } : line)),
+    );
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -52,7 +88,10 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
     form.set("language", script.to);
     form.set("speed", String(SPEED.normal));
     form.set("lines", JSON.stringify(lines.map(({ start, translation, speaker }) => ({ start, translation, voiceId: voiceIdOf(speaker) }))));
-    run(() => sendForm(makeDubAction, form));
+    run(
+      () => sendForm(makeDubAction, form),
+      ({ data }) => showNewAudio(data),
+    );
   };
 
   return (
@@ -65,12 +104,14 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
           {t("Use another recording")}
         </Button>
       </div>
-      {script.translationProblem && (
-        <Message isError>
-          {t("{reason} The lines are below, so you can write the translation yourself, or go back and try again.", {
-            reason: { text: script.translationProblem },
-          })}
-        </Message>
+      {translationProblem && (
+        <Message isError>{t("{reason} You can translate the lines again, or write the translation yourself.", { reason: { text: translationProblem } })}</Message>
+      )}
+      {outdated.length > 1 && (
+        <Button type="button" variant="outline" onClick={() => translate(outdated)} disabled={translating.isPending}>
+          <Languages aria-hidden="true" />
+          {translating.isPending ? t("Translating...") : t("Translate {count} lines", { count: outdated.length })}
+        </Button>
       )}
 
       <ol className="space-y-3">
@@ -84,6 +125,8 @@ export function LinesStep({ script, workspaces, start, onBack }: LinesStepProps)
             // One more than there are, so a speaker the API missed can be added.
             speakerCount={Math.max(...speakers) + 1}
             onChange={(change) => updateLine(index, change)}
+            onTranslate={isOutdated(line) ? () => translate([index]) : undefined}
+            isTranslating={translating.isPending}
           />
         ))}
       </ol>

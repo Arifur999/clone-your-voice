@@ -9,6 +9,7 @@ import { SubmitButton } from "@/components/shared/SubmitButton";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAction } from "@/hooks/useAction";
+import { useShowNewAudio } from "@/hooks/useShowNewAudio";
 import { MAX_DIALOGUE_LINES, MAX_TEXT_LENGTH } from "@/lib/limits";
 import { pickVoice, type EngineStart } from "@/lib/tts/pickStart";
 import type { Workspace } from "@/types/tts.types";
@@ -29,7 +30,8 @@ export function DialogueForm({ workspaces, start }: { workspaces: Workspace[]; s
     { key: 1, voiceId: "", text: "" },
     { key: 2, voiceId: "", text: "" },
   ]);
-  const { run, isPending, problem } = useAction();
+  const { run, isPending, problem } = useAction<string>();
+  const showNewAudio = useShowNewAudio();
 
   const voiceIdOf = (line: Line) => pickVoice(engine.voices, line.voiceId)?.id ?? "";
 
@@ -54,15 +56,17 @@ export function DialogueForm({ workspaces, start }: { workspaces: Workspace[]; s
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    run(() =>
-      generateAudioAction({
-        kind: "dialogue",
-        connectionId: engine.workspace?.connection.id,
-        modelId: engine.model?.id,
-        language: engine.language,
-        speed: engine.speed,
-        lines: lines.map((line) => ({ voiceId: voiceIdOf(line), text: line.text })),
-      }),
+    run(
+      () =>
+        generateAudioAction({
+          kind: "dialogue",
+          connectionId: engine.workspace?.connection.id,
+          modelId: engine.model?.id,
+          language: engine.language,
+          speed: engine.speed,
+          lines: lines.map((line) => ({ voiceId: voiceIdOf(line), text: line.text })),
+        }),
+      ({ data }) => showNewAudio(data),
     );
   };
 

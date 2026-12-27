@@ -1,6 +1,8 @@
 "use client";
 
+import { Languages } from "lucide-react";
 import { useT } from "@/components/shared/Language";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatTime } from "@/lib/formatTime";
 import { languageLabel } from "@/lib/languages";
@@ -14,10 +16,15 @@ interface DubLineEditorProps {
   maxLength: number;
   speakerCount: number;
   onChange: (change: Partial<DubLine>) => void;
+  // Only given while the translation does not belong to the original as it is now.
+  onTranslate?: () => void;
+  isTranslating: boolean;
 }
 
-export function DubLineEditor({ number, line, script: { from, to }, maxLength, speakerCount, onChange }: DubLineEditorProps) {
+export function DubLineEditor({ number, line, script: { from, to }, maxLength, speakerCount, onChange, onTranslate, isTranslating }: DubLineEditorProps) {
   const t = useT();
+  const isSameLanguage = from === to;
+
   return (
     <li className="space-y-2 rounded-lg border p-3">
       <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
@@ -38,10 +45,27 @@ export function DubLineEditor({ number, line, script: { from, to }, maxLength, s
           ))}
         </select>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <p lang={from} dir="auto" className="leading-relaxed break-words">
-          {line.text}
-        </p>
+      {/* In the same language there is only one text, the one that is spoken. */}
+      <div className={isSameLanguage ? undefined : "grid gap-3 sm:grid-cols-2"}>
+        {!isSameLanguage && (
+          <div className="space-y-2">
+            <Textarea
+              lang={from}
+              dir="auto"
+              value={line.text}
+              onChange={(event) => onChange({ text: event.target.value })}
+              maxLength={maxLength}
+              aria-label={t("Line {number} in {language}", { number, language: t(languageLabel(from)) })}
+              className="min-h-16 text-base leading-relaxed md:text-base"
+            />
+            {onTranslate && (
+              <Button type="button" variant="outline" size="sm" onClick={onTranslate} disabled={isTranslating}>
+                <Languages aria-hidden="true" />
+                {t(isTranslating ? "Translating..." : "Translate this line")}
+              </Button>
+            )}
+          </div>
+        )}
         <Textarea
           lang={to}
           dir="auto"

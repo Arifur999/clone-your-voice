@@ -24,6 +24,8 @@ export interface DubSource {
 }
 
 export interface DubScript extends DubSource {
+  // For translating corrected lines again. Null when no API can translate.
+  translatorId: string | null;
   lines: DubLine[];
   translationProblem: AppText | null;
 }
@@ -66,7 +68,7 @@ export function SourceStep({ transcribers, translators, onRead }: SourceStepProp
     if (!isSameLanguage && translatorId !== BY_HAND) form.set("translatorId", translatorId);
     run(
       () => sendForm(readLinesAction, form),
-      ({ data }) => data && onRead({ recording, from, to, ...data }),
+      ({ data }) => data && onRead({ recording, from, to, translatorId: translatorId === BY_HAND ? (translators[0]?.id ?? null) : translatorId, ...data }),
     );
   };
 
