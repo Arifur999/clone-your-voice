@@ -16,5 +16,7 @@ export function useAccountForm(send: (form: FormData) => Promise<AppText | null>
   const [answer, submit, isPending] = useActionState(async (_: Answer, form: FormData): Promise<Answer> => ({ problem: await send(form) }), NO_ANSWER);
   const [outdated, setOutdated] = useState(NO_ANSWER);
 
-  return { formProps: { action: submit, onChange: () => setOutdated(answer) }, isPending, problem: answer === outdated ? null : answer.problem };
+  // Not onChange: React empties the fields after an answer, and then leaves out the event when the same
+  // password is pasted again.
+  return { formProps: { action: submit, onInput: () => setOutdated(answer) }, isPending, problem: answer === outdated ? null : answer.problem };
 }
