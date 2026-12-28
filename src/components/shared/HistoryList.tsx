@@ -4,26 +4,16 @@ import { Film, Pencil } from "lucide-react";
 import Link from "next/link";
 import { deleteGenerationAction } from "@/app/_actions/speech.actions";
 import { DeleteButton } from "@/components/shared/DeleteButton";
-import { useLanguage, useT } from "@/components/shared/Language";
+import { useT } from "@/components/shared/Language";
+import { SavedAt } from "@/components/shared/SavedAt";
 import { DownloadLink, SavedAudio } from "@/components/shared/SavedAudio";
 import { Button } from "@/components/ui/button";
-import { formatDate } from "@/lib/i18n/language";
 import type { AppText } from "@/lib/i18n/text";
 import { modelName } from "@/lib/providers/catalog";
 import type { Generation } from "@/types/tts.types";
 
 // The browser loads every player's length up front, so older audio waits until it is played.
 const PRELOADED_ITEMS = 10;
-
-function SavedAt({ date }: { date: string }) {
-  const { language } = useLanguage();
-  // The server and the browser may write a Bangla date a little differently.
-  return (
-    <time dateTime={date} suppressHydrationWarning>
-      {formatDate(date, language)}
-    </time>
-  );
-}
 
 // Who said what is not known of a dialogue from before the app kept the parts.
 const canChange = ({ kind, speech }: Generation) => kind === "speech" || speech !== null;

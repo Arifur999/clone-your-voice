@@ -71,7 +71,7 @@ export const readComputerView = async (user: User): Promise<ComputerView | null>
   const [computer, jobs] = await Promise.all([findComputer(user), readQueue(user)]);
   if (!computer) return null;
   const at = Date.now();
-  const { id, name, studio, facts, listedAt, canListen, folders, version, command, install, lookSeconds } = computer;
+  const { id, name, studio, facts, madeAt, listedAt, canListen, folders, version, command, install, lookSeconds } = computer;
   return {
     at,
     id,
@@ -81,6 +81,7 @@ export const readComputerView = async (user: User): Promise<ComputerView | null>
     studio,
     facts,
     jobs,
+    madeAt,
     hasFreshLists: listedAt > at - FRESH_MS,
     canListen,
     folders,

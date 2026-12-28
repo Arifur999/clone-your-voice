@@ -5,6 +5,7 @@ import { correctTextAction } from "@/app/_actions/voice.actions";
 import { DeleteButton } from "@/components/shared/DeleteButton";
 import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
+import { SavedAt } from "@/components/shared/SavedAt";
 import { useShowNewResults } from "@/hooks/useShowNewResults";
 import { MAX_READINGS } from "@/lib/limits";
 import type { HeardText as Heard } from "@/types/tts.types";
@@ -27,10 +28,22 @@ export function ComputerTexts({ texts }: { texts: Heard[] }) {
         </p>
       </div>
       <ul className="space-y-8">
-        {texts.map(({ id, name, text, problem }) => (
+        {texts.map(({ id, name, sentAt, text, problem }) => (
           <li key={id} className="space-y-3">
             {problem && <Message isError>{t(problem)}</Message>}
-            <HeardText id={`heard-${id}`} label={name} given={text} onSave={(corrected) => correctTextAction({ id, text: corrected })}>
+            <HeardText
+              id={`heard-${id}`}
+              label={
+                <span className="min-w-0 leading-normal">
+                  <span className="break-words">{name}</span>{" "}
+                  <span className="font-normal text-muted-foreground">
+                    <SavedAt date={sentAt} />
+                  </span>
+                </span>
+              }
+              given={text}
+              onSave={(corrected) => correctTextAction({ id, text: corrected })}
+            >
               <DeleteButton
                 label={t("Delete text")}
                 title={t("Delete this text?")}

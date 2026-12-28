@@ -20,7 +20,7 @@ const PROBLEMS = {
 } as const;
 
 // Resolves to what went wrong. Success signs the user in and redirects instead.
-export const signUpAction = async (_previous: AppText | null, formData: FormData): Promise<AppText | null> => {
+export const signUpAction = async (formData: FormData): Promise<AppText | null> => {
   const { data, error } = signUpSchema.safeParse(Object.fromEntries(formData));
   if (!data) return firstProblem(error);
   if (!(await getSettings()).isSignUpOpen) return "New accounts are closed. Ask the owner for an invite link.";

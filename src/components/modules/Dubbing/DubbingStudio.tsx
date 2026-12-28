@@ -2,14 +2,14 @@
 
 import { useState, type ComponentProps } from "react";
 import type { EngineStart } from "@/lib/tts/pickStart";
-import type { Recorded, Workspace } from "@/types/tts.types";
+import type { RecordedLines, Workspace } from "@/types/tts.types";
 import { DraftList } from "./DraftList";
 import { LinesStep } from "./LinesStep";
 import { SourceStep, type DubScript } from "./SourceStep";
 
 interface DubbingStudioProps extends Omit<ComponentProps<typeof SourceStep>, "onRead"> {
   workspaces: Workspace[];
-  drafts: Recorded[];
+  drafts: RecordedLines[];
   start: EngineStart;
 }
 

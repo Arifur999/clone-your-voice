@@ -35,7 +35,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <p lang="bn">{"Voice TTS চালাতে JavaScript লাগে। ব্রাউজারে এটি চালু করে পেজটি আবার খুলুন।"}</p>
           </div>
         </noscript>
-        <Toaster position="top-center" />
+        {/* At the top it would hide the menu and the name of the page. */}
+        <Toaster position="bottom-center" />
       </body>
     </html>
   );

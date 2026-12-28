@@ -12,17 +12,17 @@ import { InviteLink } from "./InviteLink";
 
 export function AddUserForm() {
   const t = useT();
+  const [name, setName] = useState("");
   const [token, setToken] = useState<string | null>(null);
-  const { run, isPending, problem } = useAction<string>();
+  const { run, isPending, problem } = useAction<string>("", [name]);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const form = event.currentTarget;
     setToken(null);
     run(
-      () => addUserAction(String(new FormData(form).get("name"))),
+      () => addUserAction(name),
       ({ data }) => {
-        form.reset();
+        setName("");
         setToken(data ?? null);
       },
     );
@@ -31,7 +31,7 @@ export function AddUserForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <Field id="name" label={t("Name")} hint={t("The user signs in with this name.")}>
-        <Input id="name" name="name" maxLength={60} autoComplete="off" />
+        <Input id="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={60} autoComplete="off" />
       </Field>
       {problem && <Message isError>{t(problem.message)}</Message>}
       <SubmitButton label={t("Add user")} pendingLabel={t("Adding...")} isPending={isPending} />

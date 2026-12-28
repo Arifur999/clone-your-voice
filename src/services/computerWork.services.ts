@@ -31,7 +31,7 @@ import { saveSpoken } from "./computerSpeech.services";
 import { readAnswer, toRequest, type Step } from "./computerSteps.services";
 import { toMp3 } from "./ffmpeg.services";
 import { atTempo } from "./generations.services";
-import { outdateLists } from "./linkedComputer.services";
+import { outdateLists, recordMade } from "./linkedComputer.services";
 import { ProviderError } from "./providers/http";
 import { saveVoice } from "./savedVoices.services";
 
@@ -116,6 +116,7 @@ const trySaving = async (user: User, job: ComputerJob) => {
     const mayTryAgain = !(error instanceof ProviderError) && !job.isSecondTry;
     await (mayTryAgain ? updateEntry(user, job.id, { savingAt: 0 }) : showProblem(user, job, problem));
   }
+  await recordMade(user);
 };
 
 // Saving may take a while, and meanwhile the computer and the page go on asking. So only one of

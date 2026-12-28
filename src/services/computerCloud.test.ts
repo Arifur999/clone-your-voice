@@ -74,7 +74,7 @@ const answerNext = async (answer: HelperAnswer) => takeAnswer(RAHIM, (await ask(
 const later = (hours: number) => vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + hours * HOUR });
 const problems = async () => (await readQueue(RAHIM)).map(({ problem }) => problem);
 
-const read = async () => queueLines(RAHIM, { connection: (await connectComputer(RAHIM))!, recording: new File(["talk"], "talk.mp4"), from: "bn", to: "bn", translatorId: null });
+const read = async (to: "bn" | "en" = "bn") => queueLines(RAHIM, { connection: (await connectComputer(RAHIM))!, recording: new File(["talk"], "talk.mp4"), from: "bn", to, translatorId: null });
 const dub = async (recording = new File(["talk"], "talk.mp4")) =>
   queueDub(RAHIM, {
     recording,
@@ -113,6 +113,19 @@ it("saves all lines when the recording went away while they were spoken", async 
   await answerNext(sound);
   expect(await listGenerations(RAHIM)).toHaveLength(1);
   expect(await problems()).toMatchObject([{ key: "Only the sound could be made. {reason}" }]);
+});
+
+it("tells the lines of the same recording apart", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-10T08:00:00Z") });
+  await read();
+  await answerNext(heard);
+  later(1);
+  await read("en");
+  await answerNext(heard);
+  expect(await listDrafts(RAHIM)).toMatchObject([
+    { name: "talk.mp4", sentAt: "2027-01-10T09:00:00.000Z", languages: { from: "bn", to: "en" } },
+    { name: "talk.mp4", sentAt: "2027-01-10T08:00:00.000Z", languages: { from: "bn", to: "bn" } },
+  ]);
 });
 
 it("shows lines only as long as their recording is there, and counts from when that was sent", async () => {

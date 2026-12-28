@@ -16,7 +16,7 @@ const loginSchema = z.object({ name: z.string().max(60).transform(toLoginName), 
 const WRONG: AppText = "That name or password is not right. If you forgot the password, ask the owner of this app for a new link.";
 
 // Resolves to what went wrong. Success redirects instead.
-export const loginAction = async (_previous: AppText | null, formData: FormData): Promise<AppText | null> => {
+export const loginAction = async (formData: FormData): Promise<AppText | null> => {
   const { data } = loginSchema.safeParse(Object.fromEntries(formData));
   if (!data) return WRONG;
   const who = `${await getVisitor()} ${data.name}`;

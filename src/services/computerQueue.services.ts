@@ -74,7 +74,12 @@ const queueSchema = z.array(
     id: z.uuid(),
     makes: z.enum(JOB_RESULTS).default("audio"),
     at: z.number().default(0),
+    sentAt: z.number().nullable().default(null),
     text: z.string(),
+    languages: z
+      .object({ from: z.enum(LANGUAGE_CODES), to: z.enum(LANGUAGE_CODES) })
+      .nullable()
+      .default(null),
     done: z.number(),
     total: z.number(),
     problem: z.custom<AppText>().nullable(),
@@ -177,13 +182,26 @@ const findOutdated = (jobs: ComputerJob[], entry: ComputerJob) => {
   return jobs.filter((job) => (entry.clone && job.clone && !isOpen(job)) || (job.isFinished && isTooOld(job)) || surplus.includes(job));
 };
 
-interface NewJob extends Pick<ComputerJob, "id" | "makes" | "text"> {
-  clone?: ComputerJob["clone"];
-  recordingId?: ComputerJob["recordingId"];
-}
+interface NewJob extends Pick<ComputerJob, "id" | "makes" | "text">, Partial<Pick<ComputerJob, "clone" | "recordingId" | "languages">> {}
 
-export const addJob = async (user: User, { text, clone = null, recordingId = null, ...about }: NewJob, job: Job) => {
-  const entry: ComputerJob = { ...about, at: Date.now(), text: text.slice(0, TITLE_LENGTH), done: 0, total: job.steps.length, problem: null, clone, recordingId, savingAt: null, stoppedBy: null, isSecondTry: false, isFinished: false };
+export const addJob = async (user: User, { text, clone = null, recordingId = null, languages = null, ...about }: NewJob, job: Job) => {
+  const now = Date.now();
+  const entry: ComputerJob = {
+    ...about,
+    at: now,
+    sentAt: now,
+    text: text.slice(0, TITLE_LENGTH),
+    languages,
+    done: 0,
+    total: job.steps.length,
+    problem: null,
+    clone,
+    recordingId,
+    savingAt: null,
+    stoppedBy: null,
+    isSecondTry: false,
+    isFinished: false,
+  };
   await saveJob(user, entry.id, job);
   let isFull = false;
   let outdated: ComputerJob[] = [];

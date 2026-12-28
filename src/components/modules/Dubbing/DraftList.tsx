@@ -6,18 +6,23 @@ import { readDraftAction } from "@/app/_actions/dub.actions";
 import { DeleteButton } from "@/components/shared/DeleteButton";
 import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
+import { SavedAt } from "@/components/shared/SavedAt";
 import { Button } from "@/components/ui/button";
 import { useAction } from "@/hooks/useAction";
 import { useShowNewResults } from "@/hooks/useShowNewResults";
+import { languageLabel } from "@/lib/languages";
 import { IS_CLOUD, MAX_READINGS } from "@/lib/limits";
-import type { DubDraft, Recorded } from "@/types/tts.types";
+import type { DubDraft, RecordedLines } from "@/types/tts.types";
 
 // Recordings that the linked computer has read. The user checks the lines before they are spoken.
-export function DraftList({ drafts, onOpen }: { drafts: Recorded[]; onOpen: (draft: DubDraft) => void }) {
+export function DraftList({ drafts, onOpen }: { drafts: RecordedLines[]; onOpen: (draft: DubDraft) => void }) {
   const t = useT();
   const { run, isPending, problem } = useAction<DubDraft>();
   useShowNewResults(drafts.map(({ id }) => id));
   if (drafts.length === 0) return null;
+
+  const describe = ({ name, languages }: Pick<RecordedLines, "name" | "languages">) =>
+    languages ? t("{file}, {from} to {to}", { file: name, from: t(languageLabel(languages.from)), to: t(languageLabel(languages.to)) }) : name;
 
   return (
     <section aria-labelledby="drafts-title" className="mb-8 space-y-3 rounded-lg border border-primary p-4">
@@ -30,9 +35,14 @@ export function DraftList({ drafts, onOpen }: { drafts: Recorded[]; onOpen: (dra
         </p>
       </div>
       <ul className="space-y-2">
-        {drafts.map(({ id, name }) => (
+        {drafts.map(({ id, name, languages, sentAt }) => (
           <li key={id} id={id} className="flex flex-wrap items-center gap-2 border-t pt-2">
-            <span className="min-w-32 flex-1 text-sm break-all">{name}</span>
+            <div className="min-w-32 flex-1 text-sm">
+              <p className="break-words">{describe({ name, languages })}</p>
+              <p className="text-muted-foreground">
+                <SavedAt date={sentAt} />
+              </p>
+            </div>
             <Button type="button" disabled={isPending} onClick={() => run(async () => readDraftAction(id), ({ data }) => data && onOpen(data))}>
               <ListChecks aria-hidden="true" />
               {t("Check the lines")}

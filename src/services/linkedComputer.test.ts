@@ -201,6 +201,19 @@ describe("speaking on the computer", () => {
     expect(files.filter((file) => /speech-(jobs|parts).*\.json$/.test(file))).toEqual([]);
   });
 
+  it("tells every open page that there is something new, also after a short job", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+    const token = await link(RAHIM);
+    const before = (await readComputerView(RAHIM))!;
+    await speak(RAHIM, "One");
+    expect((await readComputerView(RAHIM))?.madeAt).toBe(before.madeAt);
+    await takeAnswer(RAHIM, (await ask(token)).tasks[0]!.id, sound("one"));
+    const after = (await readComputerView(RAHIM))!;
+    // The job itself came and went between the two looks.
+    expect([before.jobs, after.jobs]).toEqual([[], []]);
+    expect(after.madeAt).toBeGreaterThan(before.madeAt);
+  });
+
   it("saves the finished part when a later one fails, and says why", async () => {
     const token = await link(RAHIM);
     await speak(RAHIM, LONG_TEXT);

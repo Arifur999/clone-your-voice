@@ -1,27 +1,25 @@
 "use client";
 
-import { useActionState } from "react";
 import { agreeAction } from "@/app/(auth)/agree/_action";
 import { useT } from "@/components/shared/Language";
 import { Message } from "@/components/shared/Message";
 import { Button } from "@/components/ui/button";
+import { useAccountForm } from "@/hooks/useAccountForm";
 import { NEXT_PAGE } from "@/lib/nextPage";
 import { AgreeField } from "./AgreeField";
 
 export function AgreeForm() {
   const t = useT();
-  const [error, submit, isPending] = useActionState(agreeAction, null);
-
-  const agree = (form: FormData) => {
+  const { formProps, isPending, problem } = useAccountForm(async (form) => {
     form.set(NEXT_PAGE, new URLSearchParams(window.location.search).get(NEXT_PAGE) ?? "");
-    submit(form);
-  };
+    return agreeAction(form);
+  });
 
   return (
     <>
-      <form action={agree} className="space-y-4">
+      <form {...formProps} className="space-y-4">
         <AgreeField />
-        {error && <Message isError>{t(error)}</Message>}
+        {problem && <Message isError>{t(problem)}</Message>}
         <Button type="submit" className="w-full" disabled={isPending}>
           {t(isPending ? "Saving..." : "Agree and open the app")}
         </Button>

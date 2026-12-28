@@ -958,6 +958,8 @@ export const bn = {
   "Stop: {title}": "থামান: {title}",
   "A computer made both voices, so no real person is heard here. The second one comes from OmniVoice, a free model that can run on your computer.":
     "দুটি গলাই কম্পিউটারে বানানো, এখানে কোনো আসল মানুষের গলা নেই। পরেরটি বানিয়েছে OmniVoice, একটি ফ্রি মডেল যা আপনার কম্পিউটারেও চলতে পারে।",
+  "It copies a voice from about the first 10 seconds, so a short recording is enough here. With 30 to 60 seconds there is enough for every model.":
+    "এটি প্রথম 10 সেকেন্ডের মতো শুনেই গলা কপি করে, তাই এখানে ছোট রেকর্ডিংই যথেষ্ট। 30 থেকে 60 সেকেন্ড দিলে সব মডেলের জন্যই যথেষ্ট হয়।",
   "Learning video": "শেখার ভিডিও",
   "Learn it in two minutes": "দুই মিনিটে শিখে নিন",
   "From the first account to your own voice, step by step. The waiting is left out.": "অ্যাকাউন্ট খোলা থেকে নিজের গলা পাওয়া পর্যন্ত, ধাপে ধাপে। অপেক্ষার সময়টুকু বাদ দেওয়া হয়েছে।",

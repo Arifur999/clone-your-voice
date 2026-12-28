@@ -1,4 +1,5 @@
 import type { AppText } from "@/lib/i18n/text";
+import type { LanguageCode } from "@/lib/languages";
 import type { Computer } from "@/lib/local/computer";
 
 // A computer that somebody linked to their account. The helper program on it asks this app for
@@ -25,8 +26,12 @@ export interface ComputerJob {
   makes: (typeof JOB_RESULTS)[number];
   // When it was added, or sooner when an earlier job uses the same recording: how old that is.
   at: number;
+  // When it was added. Null for one from before this was kept.
+  sentAt: number | null;
   // The start of the text, or the name of the new voice or of the recording.
   text: string;
+  // Of the lines for a dub. Null for anything else.
+  languages: { from: LanguageCode; to: LanguageCode } | null;
   done: number;
   total: number;
   // Why it stopped. Null while it waits or runs.
@@ -75,6 +80,8 @@ export interface ComputerView {
   studio: StudioPower | null;
   facts: Computer | null;
   jobs: ComputerJob[];
+  // When something that it made was saved last. A short job may begin and end between two looks.
+  madeAt: number;
   // False when its voices and models should be asked again.
   hasFreshLists: boolean;
   // False when it has no speech-to-text model, which cloning needs.

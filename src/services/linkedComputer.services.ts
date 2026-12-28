@@ -57,6 +57,8 @@ const savedSchema = z.object({
   command: z.enum(["start", "stop", "open", "install"]).nullable(),
   // When its voices and models were asked.
   listedAt: z.number(),
+  // When something that it made was saved last.
+  madeAt: z.number().default(0),
   // How long it sleeps between two looks at "wake".
   lookSeconds: z.number().default(LOOK_SECONDS.least),
   // Whether it had a speech-to-text model then.
@@ -179,6 +181,9 @@ export const recordReport = async (user: User, seen: SavedComputer, { facts, ...
 export const recordLists = async (user: User, { canListen, isFresh }: { canListen: boolean; isFresh: boolean }) =>
   changeComputer(user, (computer) => ({ ...computer, canListen, listedAt: isFresh ? Date.now() : 0 }));
 
+// So that every open page shows it, also one that did not see the job.
+export const recordMade = async (user: User) => changeComputer(user, (computer) => ({ ...computer, madeAt: Date.now() }));
+
 // So that they are asked again the next time.
 export const outdateLists = async (user: User) => changeComputer(user, (computer) => ({ ...computer, listedAt: 0 }));
 
@@ -253,6 +258,7 @@ export const linkComputer = async (code: string, name: string): Promise<{ token:
     facts: null,
     command: null,
     listedAt: 0,
+    madeAt: 0,
     lookSeconds: LOOK_SECONDS.least,
     canListen: true,
     version: null,

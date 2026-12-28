@@ -20,7 +20,7 @@ const CLIPS: Clip[] = [
 function ClipPlayer({ name, title }: Clip) {
   const t = useT();
   const { language } = useLanguage();
-  const { text, peaks } = WELCOME_MEDIA[language][name];
+  const { seconds, text, peaks } = WELCOME_MEDIA[language][name];
   const audio = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   // From 0 to 1
@@ -34,7 +34,9 @@ function ClipPlayer({ name, title }: Clip) {
 
   return (
     <figure>
-      <figcaption className="text-sm text-muted-foreground">{t(title)}</figcaption>
+      <figcaption className="text-sm text-muted-foreground">
+        {t(title)}, {t("{count} seconds", { count: seconds })}
+      </figcaption>
       <div className="mt-3 flex items-center gap-4">
         <button
           type="button"
@@ -79,7 +81,8 @@ export function VoiceDemo() {
         <ClipPlayer key={`${clip.name}-${language}`} {...clip} />
       ))}
       <p className="text-sm text-muted-foreground">
-        {t("A computer made both voices, so no real person is heard here. The second one comes from OmniVoice, a free model that can run on your computer.")}
+        {t("A computer made both voices, so no real person is heard here. The second one comes from OmniVoice, a free model that can run on your computer.")}{" "}
+        {t("It copies a voice from about the first 10 seconds, so a short recording is enough here. With 30 to 60 seconds there is enough for every model.")}
       </p>
     </section>
   );

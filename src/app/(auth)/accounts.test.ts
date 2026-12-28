@@ -33,7 +33,7 @@ const formWith = (values: Record<string, string>) => {
   return form;
 };
 const PASSWORD = "a long password";
-const signUp = async (name: string) => signUpAction(null, formWith({ name, password: PASSWORD, repeated: PASSWORD, [AGREE_FIELD]: "on" }));
+const signUp = async (name: string) => signUpAction(formWith({ name, password: PASSWORD, repeated: PASSWORD, [AGREE_FIELD]: "on" }));
 
 it("lets somebody look for a free name without using up the accounts of the day", async () => {
   for (let i = 0; i < 6; i += 1) {
@@ -52,7 +52,7 @@ it("stops somebody who tries out many names", async () => {
 
 it("goes to the page that was wanted, after the terms when they are new", async () => {
   vi.mocked(checkLogin).mockResolvedValue(RAHIM);
-  const login = async (next: string) => loginAction(null, formWith({ name: "Rahim", password: PASSWORD, [NEXT_PAGE]: next }));
+  const login = async (next: string) => loginAction(formWith({ name: "Rahim", password: PASSWORD, [NEXT_PAGE]: next }));
   await expect(login("/voices")).rejects.toThrow(/^to \/voices$/);
 
   vi.mocked(checkLogin).mockResolvedValue({ ...RAHIM, mustAgree: true });

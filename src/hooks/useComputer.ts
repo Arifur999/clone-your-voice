@@ -10,9 +10,9 @@ const ASK_MS = { busy: 2_500, calm: 8_000 };
 const mayBeSilent = ({ lookSeconds }: ComputerView) => (2 * lookSeconds * 1000) / ASK_MS.busy;
 
 // Undefined when the app could not be reached, and null when no computer is linked any more.
-const askApp = async (): Promise<ComputerView | null | undefined> => {
+const askApp = async (keepsAwake: boolean): Promise<ComputerView | null | undefined> => {
   try {
-    const response = await fetch("/api/computer", { method: "POST" });
+    const response = await fetch("/api/computer", keepsAwake ? { method: "POST" } : { cache: "no-store" });
     return response.ok ? ((await response.json()) as ComputerView | null) : undefined;
   } catch {
     return undefined;
@@ -25,7 +25,8 @@ interface UseComputerOptions {
   onChange: (before: ComputerView, after: ComputerView | null) => void;
 }
 
-// Follows a linked computer, and keeps it awake as long as the page is on the screen.
+// Follows a linked computer, and keeps it awake as long as the page is on the screen. One that is
+// not needed is only looked at when somebody comes back to the page.
 export function useComputer(given: ComputerView, { isNeeded, onChange }: UseComputerOptions) {
   const [asked, setAsked] = useState(given);
   const [misses, setMisses] = useState(0);
@@ -40,22 +41,22 @@ export function useComputer(given: ComputerView, { isNeeded, onChange }: UseComp
     onChange(computer, next);
     if (!next) return;
     setAsked(next);
+    if (!isFollowed) return;
     setMisses(next.isOnline ? 0 : misses + 1);
     if (!next.isOnline) tellDesktop({ type: "look" });
   });
 
   useEffect(() => {
-    if (!isFollowed) return;
     let isOver = false;
     let timer: ReturnType<typeof setTimeout>;
     const look = async () => {
-      const next = document.visibilityState === "visible" ? await askApp() : undefined;
+      const next = document.visibilityState === "visible" ? await askApp(isFollowed) : undefined;
       if (isOver) return;
       if (next !== undefined) receive(next);
       clearTimeout(timer);
-      timer = setTimeout(look, waitMs);
+      if (isFollowed) timer = setTimeout(look, waitMs);
     };
-    void look();
+    if (isFollowed) void look();
     // Somebody comes back to the page.
     const lookNow = () => {
       if (document.visibilityState !== "visible") return;

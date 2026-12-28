@@ -7,7 +7,7 @@ import { LANGUAGE_CODES, type LanguageCode } from "@/lib/languages";
 import { MAX_DUB_SECONDS, MAX_LISTENING_SECONDS, SPEED } from "@/lib/limits";
 import { z } from "@/lib/zod";
 import type { ComputerJob } from "@/types/computer.types";
-import type { Connection, DubDraft, DubLine, HeardText, Recorded, TimedText, TimedTranscript } from "@/types/tts.types";
+import type { Connection, DubDraft, DubLine, HeardText, Recorded, RecordedLines, TimedText, TimedTranscript } from "@/types/tts.types";
 import type { User } from "@/types/user.types";
 import { addJob, dubLinesSchema, isTooOld, readOutput, readQueue, readResult, saveResult, saveSound, toJob, type Job } from "./computerQueue.services";
 import { transcriptSchema, type Step } from "./computerSteps.services";
@@ -45,7 +45,8 @@ const queueReading = async (user: User, { connection, recording, language, maxSe
   const steps: Step[] = parts.map((_, part) => ({ do: "listen", isLastTry: false, part, isTimed: dub !== null }));
   const reading: Job["reading"] = { parts: parts.map(({ start, seconds }) => ({ start, seconds })), dub: dub && { from: language, ...dub, lines: null } };
   const options = { modelId: "", language, speed: SPEED.normal };
-  await addJob(user, { id, makes: dub ? "lines" : "text", text: recording.name, recordingId }, toJob({ connection, options, tempo: 1 }, { steps, reading }));
+  const languages = dub && { from: language, to: dub.to };
+  await addJob(user, { id, makes: dub ? "lines" : "text", text: recording.name, recordingId, languages }, toJob({ connection, options, tempo: 1 }, { steps, reading }));
 };
 
 export const queueText = async (user: User, input: Pick<ReadingInput, "connection" | "recording" | "language">) =>
@@ -163,20 +164,21 @@ const draftSchema = z.object({
   readingProblem: problemSchema,
 });
 
+const toRecorded = ({ id, text, sentAt, at }: ComputerJob): Recorded => ({ id, name: text, sentAt: new Date(sentAt ?? at).toISOString() });
 const isReady = ({ isFinished, makes }: ComputerJob, wanted: ComputerJob["makes"]) => isFinished && makes === wanted;
 
 // The newest one first, here and below.
 export const listHeardTexts = async (user: User): Promise<HeardText[]> => {
   const jobs = (await readQueue(user)).filter((job) => isReady(job, "text")).reverse();
-  const results = await Promise.all(jobs.map(async ({ id, text: name }) => ({ id, name, ...textSchema.safeParse(await readResult(user, id)).data })));
+  const results = await Promise.all(jobs.map(async (job) => ({ ...toRecorded(job), ...textSchema.safeParse(await readResult(user, job.id)).data })));
   return results.filter((result): result is HeardText => result.text !== undefined);
 };
 
 // Those whose recording is still there.
-export const listDrafts = async (user: User): Promise<Recorded[]> =>
+export const listDrafts = async (user: User): Promise<RecordedLines[]> =>
   (await readQueue(user))
     .filter((job) => isReady(job, "lines") && !isTooOld(job))
-    .map(({ id, text: name }) => ({ id, name }))
+    .map((job) => ({ ...toRecorded(job), languages: job.languages }))
     .reverse();
 
 // What the user corrected in one of them.

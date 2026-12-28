@@ -14,7 +14,7 @@ import type { ActionResult } from "@/types/tts.types";
 
 interface HeardTextProps {
   id: string;
-  label: string;
+  label: ReactNode;
   given: string;
   // Left out for a text that is not kept.
   onSave?: (text: string) => Promise<ActionResult>;

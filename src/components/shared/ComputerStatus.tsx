@@ -73,7 +73,7 @@ export function ComputerStatus({ computer: given, isChosen, listensFor = null }:
     onChange: (before, after) => {
       const left = after?.jobs.filter(isOpen).map(({ id }) => id) ?? [];
       const ended = before.jobs.filter((job) => isOpen(job) && !left.includes(job.id));
-      if (after && ended.length === 0) return;
+      if (after && ended.length === 0 && after.madeAt === before.madeAt) return;
       // One that stopped is still in the list, with the reason.
       const finished = after && ended.find(({ id }) => !after.jobs.some((job) => job.id === id && job.problem));
       if (finished && !isPending) toast.success(t(finished.clone ? "Your voice is ready" : DONE_TEXTS[finished.makes]));

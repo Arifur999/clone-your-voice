@@ -188,7 +188,14 @@ export interface DubDraft {
 // A recording that a linked computer has listened to.
 export interface Recorded {
   id: string;
+  // Two of them may have the same name.
   name: string;
+  sentAt: string;
+}
+
+// One whose lines the user still has to check.
+export interface RecordedLines extends Recorded {
+  languages: { from: LanguageCode; to: LanguageCode } | null;
 }
 
 // What it heard in there.

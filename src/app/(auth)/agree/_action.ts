@@ -10,7 +10,7 @@ import { z } from "@/lib/zod";
 import { agreeToTerms } from "@/services/users.services";
 
 // Resolves to what went wrong. Success redirects instead.
-export const agreeAction = async (_previous: AppText | null, formData: FormData): Promise<AppText | null> => {
+export const agreeAction = async (formData: FormData): Promise<AppText | null> => {
   const user = await requireUser();
   const { error } = z.object(agreeSchema).safeParse(Object.fromEntries(formData));
   if (error) return firstProblem(error);
